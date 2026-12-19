@@ -25,22 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BluetoothSearching
-import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.FileUpload
-import androidx.compose.material.icons.rounded.Keyboard
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Sensors
-import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -74,6 +58,7 @@ import com.wxwuming.carmate.ui.compose.components.AiryPill
 import com.wxwuming.carmate.ui.compose.components.AirySectionHeader
 import com.wxwuming.carmate.ui.compose.components.AirySwitchRow
 import com.wxwuming.carmate.ui.compose.components.AiryTone
+import com.wxwuming.carmate.ui.compose.components.CarMateIcons
 import com.wxwuming.carmate.ui.compose.state.CarMateActions
 import com.wxwuming.carmate.ui.compose.state.CarMateUiState
 import com.wxwuming.carmate.ui.compose.theme.CarMateColors
@@ -154,7 +139,7 @@ fun LabScreen(
                             .background(palette.accentTint),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.FileUpload, contentDescription = null, tint = palette.accentText)
+                    Icon(CarMateIcons.Upload, contentDescription = null, tint = palette.accentText)
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -206,7 +191,7 @@ fun LabScreen(
             AiryNavRow(
                 title = stringResource(R.string.carlife_self_test_title),
                 subtitle = state.carLifeSelfTestDesc,
-                icon = Icons.Rounded.BugReport,
+                icon = CarMateIcons.Bug,
                 iconTone = if (state.carLifeSelfTestRunning) AiryTone.OK else AiryTone.NEUTRAL,
                 trailingText =
                     stringResource(
@@ -219,7 +204,7 @@ fun LabScreen(
             AiryNavRow(
                 title = stringResource(R.string.carlife_hu_bridge_title),
                 subtitle = state.externalHuDesc,
-                icon = Icons.Rounded.Sensors,
+                icon = CarMateIcons.Sensors,
                 iconTone = if (state.externalHuRunning) AiryTone.ACCENT else AiryTone.NEUTRAL,
                 trailingText =
                     stringResource(
@@ -232,7 +217,7 @@ fun LabScreen(
             AiryNavRow(
                 title = stringResource(R.string.diag_notification_access_title),
                 subtitle = state.notificationAccessDesc,
-                icon = Icons.Rounded.NotificationsActive,
+                icon = CarMateIcons.Bell,
                 iconTone = if (state.notificationAccessGranted) AiryTone.OK else AiryTone.WARN,
                 badgeText =
                     stringResource(
@@ -245,7 +230,7 @@ fun LabScreen(
             AiryNavRow(
                 title = stringResource(R.string.btsnoop_title),
                 subtitle = stringResource(R.string.btsnoop_entry_desc),
-                icon = Icons.Rounded.BluetoothSearching,
+                icon = CarMateIcons.Bluetooth,
                 iconTone = AiryTone.ACCENT,
                 onClick = actions::onOpenBtSnoop,
             )
@@ -253,7 +238,7 @@ fun LabScreen(
             AirySwitchRow(
                 title = stringResource(R.string.cds_hid_raw_title),
                 subtitle = stringResource(R.string.cds_hid_raw_sub),
-                icon = Icons.Rounded.Keyboard,
+                icon = CarMateIcons.Keyboard,
                 checked = state.hidRawLogEnabled,
                 onCheckedChange = actions::onToggleHidRawLog,
             )
@@ -314,7 +299,7 @@ fun LabScreen(
                     singleLine = true,
                     leadingIcon = {
                         Icon(
-                            Icons.Rounded.Search,
+                            CarMateIcons.Search,
                             contentDescription = null,
                             tint = palette.textMuted,
                             modifier = Modifier.size(18.dp),
@@ -339,14 +324,14 @@ fun LabScreen(
                         ),
                 )
                 IconButton(onClick = actions::onCopyLog) {
-                    Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = palette.textSecondary)
+                    Icon(CarMateIcons.Copy, contentDescription = null, tint = palette.textSecondary)
                 }
                 IconButton(onClick = actions::onClearLog) {
-                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = palette.textSecondary)
+                    Icon(CarMateIcons.Trash, contentDescription = null, tint = palette.textSecondary)
                 }
                 IconButton(onClick = { followLatest = !followLatest }) {
                     Icon(
-                        Icons.Rounded.VerticalAlignBottom,
+                        CarMateIcons.ScrollBottom,
                         contentDescription = stringResource(R.string.lab_log_follow),
                         tint = if (followLatest) palette.accentText else palette.textMuted,
                     )
@@ -411,7 +396,7 @@ fun LabScreen(
                         .padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.Terminal, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(20.dp))
+                Icon(CarMateIcons.Terminal, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = stringResource(R.string.lab_section_shell),
@@ -420,7 +405,7 @@ fun LabScreen(
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
-                    imageVector = if (shellExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    imageVector = if (shellExpanded) CarMateIcons.ExpandLess else CarMateIcons.ExpandMore,
                     contentDescription = null,
                     tint = palette.textMuted,
                 )
@@ -451,7 +436,7 @@ fun LabScreen(
                             shape = RoundedCornerShape(999.dp),
                             border = BorderStroke(1.dp, palette.border),
                         ) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(CarMateIcons.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.lab_shell_refresh), fontWeight = FontWeight.Medium)
                         }
@@ -462,7 +447,7 @@ fun LabScreen(
                             border = BorderStroke(1.dp, palette.error.copy(alpha = 0.45f)),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.errorText),
                         ) {
-                            Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(CarMateIcons.Reset, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.lab_shell_reset), fontWeight = FontWeight.Medium)
                         }

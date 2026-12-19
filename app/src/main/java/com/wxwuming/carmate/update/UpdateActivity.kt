@@ -28,14 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Cancel
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.InstallMobile
-import androidx.compose.material.icons.rounded.OpenInBrowser
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,6 +62,7 @@ import com.wxwuming.carmate.ui.compose.components.AiryIconBadge
 import com.wxwuming.carmate.ui.compose.components.AiryPill
 import com.wxwuming.carmate.ui.compose.components.AirySwitchRow
 import com.wxwuming.carmate.ui.compose.components.AiryTone
+import com.wxwuming.carmate.ui.compose.components.CarMateIcons
 import com.wxwuming.carmate.ui.compose.theme.CarMateColors
 import com.wxwuming.carmate.ui.compose.theme.CarMateTheme
 import com.wxwuming.carmate.util.Bg
@@ -387,7 +380,7 @@ private fun UpdateScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = CarMateIcons.ArrowBack,
                             contentDescription = stringResource(R.string.cd_back),
                             tint = palette.text,
                         )
@@ -411,7 +404,7 @@ private fun UpdateScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    AiryIconBadge(icon = Icons.Rounded.SystemUpdate, tone = AiryTone.ACCENT)
+                    AiryIconBadge(icon = CarMateIcons.SystemUpdate, tone = AiryTone.ACCENT)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = statusText.ifBlank { stringResource(R.string.update_checking) },
@@ -456,7 +449,7 @@ private fun UpdateScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = palette.ok, contentColor = palette.onAccent),
                             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                         ) {
-                            Icon(Icons.Rounded.InstallMobile, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(CarMateIcons.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.update_install))
                         }
@@ -468,7 +461,7 @@ private fun UpdateScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = palette.accentFill, contentColor = palette.onAccent),
                             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                         ) {
-                            Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(CarMateIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.update_download))
                         }
@@ -481,7 +474,7 @@ private fun UpdateScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = palette.accentFill, contentColor = palette.onAccent),
                             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                         ) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(CarMateIcons.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.update_check))
                         }
@@ -496,7 +489,7 @@ private fun UpdateScreen(
                             border = BorderStroke(1.dp, palette.error),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.errorText),
                         ) {
-                            Icon(Icons.Rounded.Cancel, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(CarMateIcons.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(stringResource(R.string.action_cancel))
                         }
@@ -508,7 +501,7 @@ private fun UpdateScreen(
                             border = BorderStroke(1.dp, palette.border),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.text),
                         ) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(CarMateIcons.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -554,7 +547,7 @@ private fun UpdateScreen(
                 border = BorderStroke(1.dp, palette.border),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.accentText),
             ) {
-                Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(CarMateIcons.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.update_releases))
             }

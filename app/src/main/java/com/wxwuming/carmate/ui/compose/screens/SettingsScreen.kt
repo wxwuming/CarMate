@@ -16,16 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Brightness2
-import androidx.compose.material.icons.rounded.CloudSync
-import androidx.compose.material.icons.rounded.DisplaySettings
-import androidx.compose.material.icons.rounded.Gavel
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.ScreenLockPortrait
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -46,6 +36,7 @@ import com.wxwuming.carmate.ui.compose.components.AirySectionHeader
 import com.wxwuming.carmate.ui.compose.components.AirySegmentedControl
 import com.wxwuming.carmate.ui.compose.components.AirySwitchRow
 import com.wxwuming.carmate.ui.compose.components.AiryTone
+import com.wxwuming.carmate.ui.compose.components.CarMateIcons
 import com.wxwuming.carmate.ui.compose.state.CarMateActions
 import com.wxwuming.carmate.ui.compose.state.CarMateUiState
 import com.wxwuming.carmate.ui.compose.theme.CarMateColors
@@ -97,7 +88,7 @@ fun SettingsScreen(
             AiryNavRow(
                 title = stringResource(R.string.settings_car_display_title),
                 subtitle = stringResource(R.string.settings_car_display_desc),
-                icon = Icons.Rounded.DisplaySettings,
+                icon = CarMateIcons.DisplaySettings,
                 iconTone = AiryTone.ACCENT,
                 onClick = actions::onOpenCarDisplaySettings,
             )
@@ -109,7 +100,7 @@ fun SettingsScreen(
             AirySwitchRow(
                 title = stringResource(R.string.main_always_on_title),
                 subtitle = stringResource(R.string.main_always_on_desc),
-                icon = Icons.Rounded.ScreenLockPortrait,
+                icon = CarMateIcons.PhoneStayOn,
                 checked = state.alwaysOnEnabled,
                 onCheckedChange = actions::onToggleAlwaysOn,
             )
@@ -117,7 +108,7 @@ fun SettingsScreen(
             AiryNavRow(
                 title = stringResource(R.string.settings_dim_now_title),
                 subtitle = stringResource(R.string.settings_dim_now_desc),
-                icon = Icons.Rounded.Brightness2,
+                icon = CarMateIcons.Moon,
                 iconTone = AiryTone.NEUTRAL,
                 onClick = actions::onDimNow,
             )
@@ -125,7 +116,7 @@ fun SettingsScreen(
             AirySwitchRow(
                 title = stringResource(R.string.main_auto_play_title),
                 subtitle = stringResource(R.string.main_auto_play_desc),
-                icon = Icons.Rounded.MusicNote,
+                icon = CarMateIcons.Music,
                 checked = state.autoPlayMusicEnabled,
                 onCheckedChange = actions::onToggleAutoPlayMusic,
             )
@@ -163,7 +154,7 @@ fun SettingsScreen(
             AiryNavRow(
                 title = stringResource(R.string.language_title),
                 subtitle = state.languageLabel,
-                icon = Icons.Rounded.Language,
+                icon = CarMateIcons.Globe,
                 iconTone = AiryTone.NEUTRAL,
                 onClick = actions::onPickLanguage,
             )
@@ -171,7 +162,7 @@ fun SettingsScreen(
             AiryNavRow(
                 title = stringResource(R.string.update_title),
                 subtitle = stringResource(R.string.main_update_desc),
-                icon = Icons.Rounded.SystemUpdate,
+                icon = CarMateIcons.SystemUpdate,
                 iconTone = AiryTone.ACCENT,
                 onClick = actions::onCheckUpdates,
             )
@@ -179,7 +170,7 @@ fun SettingsScreen(
             AiryNavRow(
                 title = stringResource(R.string.main_disclaimer_title),
                 subtitle = stringResource(R.string.main_disclaimer_desc),
-                icon = Icons.Rounded.Gavel,
+                icon = CarMateIcons.Gavel,
                 iconTone = AiryTone.NEUTRAL,
                 onClick = actions::onOpenDisclaimer,
             )
@@ -193,7 +184,7 @@ fun SettingsScreen(
                     AiryNavRow(
                         title = stringResource(R.string.main_bridge_title),
                         subtitle = stringResource(R.string.main_bridge_desc),
-                        icon = Icons.Rounded.CloudSync,
+                        icon = CarMateIcons.Cloud,
                         iconTone = AiryTone.ACCENT,
                         onClick = actions::onOpenRemoteBridge,
                     )
@@ -205,7 +196,7 @@ fun SettingsScreen(
                     AiryNavRow(
                         title = stringResource(R.string.main_wired_title),
                         subtitle = stringResource(R.string.main_wired_desc),
-                        icon = Icons.Rounded.Usb,
+                        icon = CarMateIcons.Usb,
                         iconTone = AiryTone.WARN,
                         onClick = actions::onOpenWiredUsb,
                     )

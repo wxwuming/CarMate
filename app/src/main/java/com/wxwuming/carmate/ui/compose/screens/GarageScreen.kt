@@ -15,16 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +34,7 @@ import com.wxwuming.carmate.ui.compose.components.AiryNavRow
 import com.wxwuming.carmate.ui.compose.components.AirySectionHeader
 import com.wxwuming.carmate.ui.compose.components.AirySwitchRow
 import com.wxwuming.carmate.ui.compose.components.AiryTone
+import com.wxwuming.carmate.ui.compose.components.CarMateIcons
 import com.wxwuming.carmate.ui.compose.state.CarMateActions
 import com.wxwuming.carmate.ui.compose.state.CarMateUiState
 import com.wxwuming.carmate.ui.compose.theme.CarMateColors
@@ -83,7 +74,7 @@ fun GarageScreen(
             AiryNavRow(
                 title = stringResource(R.string.main_bt_title),
                 subtitle = state.btDesc.ifBlank { stringResource(R.string.ma_bt_none) },
-                icon = Icons.Rounded.Bluetooth,
+                icon = CarMateIcons.Bluetooth,
                 iconTone = if (state.btBadgeReady) AiryTone.OK else AiryTone.WARN,
                 badgeText = state.btBadgeText.takeIf { it.isNotBlank() },
                 badgeTone = if (state.btBadgeReady) AiryTone.OK else AiryTone.WARN,
@@ -94,7 +85,7 @@ fun GarageScreen(
             AiryNavRow(
                 title = stringResource(R.string.main_detection_title),
                 subtitle = state.receiverDetectionDesc.ifBlank { stringResource(R.string.main_detection_idle) },
-                icon = Icons.Rounded.AutoAwesome,
+                icon = CarMateIcons.Sparkle,
                 iconTone = AiryTone.ACCENT,
                 onClick = actions::onOpenReceiverDetection,
             )
@@ -102,7 +93,7 @@ fun GarageScreen(
             AiryNavRow(
                 title = stringResource(R.string.main_vehicle_title),
                 subtitle = state.vehiclePresetDesc.ifBlank { stringResource(R.string.main_vehicle_auto) },
-                icon = Icons.Rounded.DirectionsCar,
+                icon = CarMateIcons.Car,
                 iconTone = AiryTone.NEUTRAL,
                 onClick = actions::onOpenVehiclePreset,
             )
@@ -111,7 +102,7 @@ fun GarageScreen(
                 AiryNavRow(
                     title = stringResource(R.string.garage_carwith_settings),
                     subtitle = stringResource(R.string.car_source_current, state.videoSourceLabel),
-                    icon = Icons.Rounded.Tune,
+                    icon = CarMateIcons.Tune,
                     iconTone = AiryTone.NEUTRAL,
                     onClick = actions::onOpenCarWithSettings,
                 )
@@ -126,7 +117,7 @@ fun GarageScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Wifi,
+                    imageVector = CarMateIcons.Wifi,
                     contentDescription = null,
                     tint = palette.accentText,
                     modifier = Modifier.size(20.dp),
@@ -181,7 +172,7 @@ fun GarageScreen(
             AiryNavRow(
                 title = stringResource(R.string.main_audio_title),
                 subtitle = state.audioDesc,
-                icon = Icons.Rounded.GraphicEq,
+                icon = CarMateIcons.AudioWave,
                 iconTone = if (state.audioReady) AiryTone.OK else AiryTone.ACCENT,
                 trailingText = state.audioActionText,
                 showChevron = false,
@@ -191,7 +182,7 @@ fun GarageScreen(
             AirySwitchRow(
                 title = stringResource(R.string.main_internet_network_title),
                 subtitle = state.networkPrefDesc,
-                icon = Icons.Rounded.Public,
+                icon = CarMateIcons.Globe,
                 checked = state.carNetworkPreferred,
                 onCheckedChange = actions::onToggleCarNetwork,
             )
@@ -203,7 +194,7 @@ fun GarageScreen(
             AiryNavRow(
                 title = stringResource(R.string.garage_shizuku_title),
                 subtitle = state.shizukuStatusText,
-                icon = Icons.Rounded.Security,
+                icon = CarMateIcons.Shield,
                 iconTone = if (state.shizukuReady) AiryTone.OK else AiryTone.WARN,
                 badgeText = state.shizukuBadgeText.takeIf { it.isNotBlank() },
                 badgeTone = if (state.shizukuReady) AiryTone.OK else AiryTone.WARN,
@@ -213,7 +204,7 @@ fun GarageScreen(
             AiryNavRow(
                 title = stringResource(R.string.main_bt_identity_title),
                 subtitle = state.btIdentityDesc,
-                icon = Icons.Rounded.Fingerprint,
+                icon = CarMateIcons.Fingerprint,
                 iconTone = if (state.btIdentityReady) AiryTone.OK else AiryTone.WARN,
                 badgeText = state.btIdentityBadgeText.takeIf { it.isNotBlank() },
                 badgeTone = if (state.btIdentityReady) AiryTone.OK else AiryTone.WARN,

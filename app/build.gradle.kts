@@ -208,6 +208,17 @@ android {
         }
     }
 
+    packaging {
+        dex {
+            // 未启用 R8 裁剪时开启 DEX ZIP 压缩，大幅减小 APK 分发体积
+            useLegacyPackaging = true
+        }
+        resources {
+            // 剔除未使用的 BouncyCastle 后量子 picnic 静态表
+            excludes += "org/bouncycastle/pqc/crypto/picnic/**"
+        }
+    }
+
     lint {
         // 新代码引入 lint 问题（error 级）直接使构建失败；存量问题在基线文件中豁免。
         //  ./gradlew :app:lintStandardDebug  —— 检查（.githooks/pre-commit 提交前自动执行）
@@ -293,7 +304,6 @@ dependencies {
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
     // CarPlay 风格桌面：分页网格
     implementation("androidx.viewpager2:viewpager2:1.1.0")

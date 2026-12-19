@@ -34,12 +34,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.BluetoothSearching
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DeveloperMode
-import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,6 +65,7 @@ import com.wxwuming.carmate.diagnostics.btsnoop.BtSnoopReport
 import com.wxwuming.carmate.ui.compose.components.AiryCard
 import com.wxwuming.carmate.ui.compose.components.AiryIconBadge
 import com.wxwuming.carmate.ui.compose.components.AiryTone
+import com.wxwuming.carmate.ui.compose.components.CarMateIcons
 import com.wxwuming.carmate.ui.compose.theme.CarMateColors
 import com.wxwuming.carmate.ui.compose.theme.CarMateTheme
 import com.wxwuming.carmate.util.Bg
@@ -244,7 +239,7 @@ private fun BtSnoopScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = CarMateIcons.ArrowBack,
                             contentDescription = stringResource(R.string.cd_back),
                             tint = palette.text,
                         )
@@ -268,7 +263,7 @@ private fun BtSnoopScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    AiryIconBadge(icon = Icons.Rounded.BluetoothSearching, tone = AiryTone.ACCENT)
+                    AiryIconBadge(icon = CarMateIcons.Bluetooth, tone = AiryTone.ACCENT)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.btsnoop_guide_title),
@@ -309,7 +304,7 @@ private fun BtSnoopScreen(
                         border = BorderStroke(1.dp, palette.border),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.text),
                     ) {
-                        Icon(Icons.Rounded.DeveloperMode, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Icon(CarMateIcons.Code, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.btsnoop_open_developer), style = MaterialTheme.typography.labelLarge)
                     }
@@ -321,7 +316,7 @@ private fun BtSnoopScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = palette.accentFill, contentColor = palette.onAccent),
                         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                     ) {
-                        Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Icon(CarMateIcons.Folder, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.btsnoop_pick), style = MaterialTheme.typography.labelLarge)
                     }
@@ -347,7 +342,7 @@ private fun BtSnoopScreen(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.accentText),
                         ) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Icon(CarMateIcons.Copy, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(stringResource(R.string.btsnoop_copy), style = MaterialTheme.typography.labelMedium)
                         }

@@ -31,20 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Brightness2
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.FileUpload
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.LayersClear
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PowerSettingsNew
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -77,6 +63,7 @@ import com.wxwuming.carmate.ui.compose.components.AiryCard
 import com.wxwuming.carmate.ui.compose.components.AiryDivider
 import com.wxwuming.carmate.ui.compose.components.AiryPill
 import com.wxwuming.carmate.ui.compose.components.AiryTone
+import com.wxwuming.carmate.ui.compose.components.CarMateIcons
 import com.wxwuming.carmate.ui.compose.components.LinkOrbState
 import com.wxwuming.carmate.ui.compose.components.LiveLinkOrbCanvas
 import com.wxwuming.carmate.ui.compose.state.CarMateActions
@@ -255,7 +242,7 @@ private fun DriveTopBar(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.DirectionsCar,
+                    imageVector = CarMateIcons.Car,
                     contentDescription = null,
                     tint = if (state.targetDeviceName != null) palette.accentText else palette.textMuted,
                     modifier = Modifier.size(15.dp),
@@ -361,7 +348,7 @@ private fun DriveHeroStage(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.SwapHoriz,
+                            imageVector = CarMateIcons.SwapHoriz,
                             contentDescription = null,
                             tint = palette.accentText,
                             modifier = Modifier.size(16.dp),
@@ -399,7 +386,7 @@ private fun DriveHeroStage(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
                                 Icon(
-                                    imageVector = if (state.audioActive) Icons.Rounded.GraphicEq else Icons.Rounded.VolumeOff,
+                                    imageVector = if (state.audioActive) CarMateIcons.AudioWave else CarMateIcons.VolumeOff,
                                     contentDescription = null,
                                     tint = if (state.audioActive) palette.okText else palette.textMuted,
                                     modifier = Modifier.size(14.dp),
@@ -438,7 +425,7 @@ private fun DrivePrimaryButton(
                     ),
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
             ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(CarMateIcons.Play, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.main_cta_start),
@@ -459,7 +446,7 @@ private fun DrivePrimaryButton(
                         contentColor = palette.accentText,
                     ),
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(CarMateIcons.Close, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.ma_cancel_connect),
@@ -480,7 +467,7 @@ private fun DrivePrimaryButton(
                         contentColor = palette.errorText,
                     ),
             ) {
-                Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(CarMateIcons.Power, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.ma_cta_disconnect),
@@ -514,7 +501,7 @@ private fun DriveDynamicDetails(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = palette.warnText)
+                Icon(CarMateIcons.Warning, contentDescription = null, tint = palette.warnText)
                 Text(
                     text = stringResource(R.string.hero_screen_borrowed_banner),
                     style = MaterialTheme.typography.bodyMedium,
@@ -540,7 +527,7 @@ private fun DriveDynamicDetails(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.WarningAmber,
+                    imageVector = CarMateIcons.Warning,
                     contentDescription = null,
                     tint = palette.warnText,
                     modifier = Modifier.padding(top = 2.dp).size(18.dp),
@@ -567,7 +554,7 @@ private fun DriveDynamicDetails(
         ) {
             if (state.connectionState == DriveConnectionState.CONNECTED) {
                 QuickActionChip(
-                    icon = Icons.Rounded.Brightness2,
+                    icon = CarMateIcons.Moon,
                     label = stringResource(R.string.drive_quick_dim),
                     tone = AiryTone.NEUTRAL,
                     onClick = actions::onDimNow,
@@ -575,7 +562,7 @@ private fun DriveDynamicDetails(
             }
             if (state.residualDisplayCount > 0) {
                 QuickActionChip(
-                    icon = Icons.Rounded.LayersClear,
+                    icon = CarMateIcons.LayersClear,
                     label = stringResource(R.string.drive_quick_cleanup),
                     tone = AiryTone.WARN,
                     onClick = actions::onCleanResidualDisplays,
@@ -583,7 +570,7 @@ private fun DriveDynamicDetails(
             }
             if (state.hasDiagnosticReport) {
                 QuickActionChip(
-                    icon = Icons.Rounded.FileUpload,
+                    icon = CarMateIcons.Upload,
                     label = stringResource(R.string.drive_quick_export),
                     tone = AiryTone.ACCENT,
                     onClick = { actions.onExportDiagnostics(false) },
@@ -759,7 +746,7 @@ private fun ReadinessSheetContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    imageVector = if (item.ready) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                    imageVector = if (item.ready) CarMateIcons.CheckCircle else CarMateIcons.RadioUnchecked,
                     contentDescription = null,
                     tint = if (item.ready) palette.ok else palette.warn,
                     modifier = Modifier.size(22.dp),

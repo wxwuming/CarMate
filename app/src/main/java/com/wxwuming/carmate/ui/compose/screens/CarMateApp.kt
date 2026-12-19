@@ -17,15 +17,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material.icons.outlined.Garage
-import androidx.compose.material.icons.outlined.MonitorHeart
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Garage
-import androidx.compose.material.icons.rounded.MonitorHeart
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +41,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.wxwuming.carmate.R
+import com.wxwuming.carmate.ui.compose.components.CarMateIcons
 import com.wxwuming.carmate.ui.compose.state.CarMateActions
 import com.wxwuming.carmate.ui.compose.state.CarMateDestination
 import com.wxwuming.carmate.ui.compose.state.CarMateUiState
@@ -64,10 +56,10 @@ private data class NavEntry(
 
 private val TopNavEntries =
     listOf(
-        NavEntry(CarMateDestination.DRIVE, R.string.nav_drive, Icons.Rounded.DirectionsCar, Icons.Outlined.DirectionsCar),
-        NavEntry(CarMateDestination.GARAGE, R.string.nav_garage, Icons.Rounded.Garage, Icons.Outlined.Garage),
-        NavEntry(CarMateDestination.LAB, R.string.nav_lab, Icons.Rounded.MonitorHeart, Icons.Outlined.MonitorHeart),
-        NavEntry(CarMateDestination.SETTINGS, R.string.nav_settings, Icons.Rounded.Tune, Icons.Outlined.Tune),
+        NavEntry(CarMateDestination.DRIVE, R.string.nav_drive, CarMateIcons.Car, CarMateIcons.Car),
+        NavEntry(CarMateDestination.GARAGE, R.string.nav_garage, CarMateIcons.Garage, CarMateIcons.Garage),
+        NavEntry(CarMateDestination.LAB, R.string.nav_lab, CarMateIcons.Pulse, CarMateIcons.Pulse),
+        NavEntry(CarMateDestination.SETTINGS, R.string.nav_settings, CarMateIcons.Tune, CarMateIcons.Tune),
     )
 
 @Composable

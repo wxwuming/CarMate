@@ -20,15 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AutoMode
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.PowerSettingsNew
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -82,6 +73,7 @@ import com.wxwuming.carmate.ui.compose.components.AirySegmentedControl
 import com.wxwuming.carmate.ui.compose.components.AirySliderRow
 import com.wxwuming.carmate.ui.compose.components.AirySwitchRow
 import com.wxwuming.carmate.ui.compose.components.AiryTone
+import com.wxwuming.carmate.ui.compose.components.CarMateIcons
 import com.wxwuming.carmate.ui.compose.theme.CarMateColors
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -205,7 +197,7 @@ fun CarDisplaySettingsScreen(
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                imageVector = CarMateIcons.ArrowBack,
                                 contentDescription = stringResource(R.string.cd_back),
                                 tint = palette.text,
                             )
@@ -254,7 +246,7 @@ fun CarDisplaySettingsScreen(
                 AirySwitchRow(
                     title = stringResource(R.string.cds_auto_connect_title),
                     subtitle = stringResource(R.string.cds_auto_connect_sub),
-                    icon = Icons.Rounded.AutoMode,
+                    icon = CarMateIcons.Sparkle,
                     checked = autoConnect,
                     onCheckedChange = { enabled ->
                         autoConnect = enabled
@@ -347,7 +339,7 @@ fun CarDisplaySettingsScreen(
                 AirySwitchRow(
                     title = stringResource(R.string.cds_screen_off_title),
                     subtitle = stringResource(R.string.cds_screen_off_sub),
-                    icon = Icons.Rounded.PowerSettingsNew,
+                    icon = CarMateIcons.Power,
                     checked = screenOff,
                     onCheckedChange = { enabled ->
                         screenOff = enabled
@@ -562,7 +554,7 @@ fun CarDisplaySettingsScreen(
                             .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.Tune, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(20.dp))
+                    Icon(CarMateIcons.Tune, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -583,7 +575,7 @@ fun CarDisplaySettingsScreen(
                         )
                     }
                     Icon(
-                        imageVector = if (advancedExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        imageVector = if (advancedExpanded) CarMateIcons.ExpandLess else CarMateIcons.ExpandMore,
                         contentDescription = null,
                         tint = palette.textMuted,
                     )
@@ -602,7 +594,7 @@ fun CarDisplaySettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Icon(
-                                    Icons.Rounded.Info,
+                                    CarMateIcons.Info,
                                     contentDescription = null,
                                     tint = palette.accentText,
                                     modifier = Modifier.size(16.dp).padding(top = 1.dp),
@@ -623,7 +615,7 @@ fun CarDisplaySettingsScreen(
                             border = BorderStroke(1.dp, palette.border),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.text),
                         ) {
-                            Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Icon(CarMateIcons.Reset, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.cds_reset_defaults), style = MaterialTheme.typography.labelLarge)
                         }
