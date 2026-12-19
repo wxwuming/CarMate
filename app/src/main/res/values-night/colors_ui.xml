@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CarMate（车伴）HyperOS 生态融合风深色令牌：OLED 纯黑底 + 冷石墨圆润卡片 + 亮海蓝强调。 -->
+    <color name="ui_bg">#000000</color>
+    <color name="ui_card">#181A1F</color>
+    <color name="ui_field">#23262E</color>
+    <color name="ui_track">#2E323C</color>
+    <color name="ui_text">#F2F5F9</color>
+    <color name="ui_text_secondary">#9099A6</color>
+    <color name="ui_text_disabled">#5A6270</color>
+    <color name="ui_accent">#2D93FF</color>
+    <color name="ui_accent_fill">#0B74E5</color>
+    <color name="ui_accent_text">#4DA3FF</color>
+    <color name="ui_on_accent">#FFFFFF</color>
+    <color name="ui_accent_tint">#242D93FF</color>
+    <color name="ui_accent_soft">#662D93FF</color>
+    <color name="ui_ok">#22C984</color>
+    <color name="ui_ok_text">#3AD997</color>
+    <color name="ui_ok_tint">#2422C984</color>
+    <color name="ui_error">#FF5757</color>
+    <color name="ui_error_text">#FF7070</color>
+    <color name="ui_error_tint">#26FF5757</color>
+    <color name="ui_warn">#FFA033</color>
+    <color name="ui_warn_text">#FFB156</color>
+    <color name="ui_warn_tint">#24FFA033</color>
+    <color name="ui_ripple">#1F4DA3FF</color>
+    <!-- 英雄卡微渐变与细描边令牌（深色模式） -->
+    <color name="ui_hero_start">#162233</color>
+    <color name="ui_hero_end">#181A1F</color>
+    <color name="ui_hero_stroke">#2E4DA3FF</color>
+    <color name="ui_cta_start">#2D93FF</color>
+    <color name="ui_cta_end">#0B74E5</color>
+</resources>

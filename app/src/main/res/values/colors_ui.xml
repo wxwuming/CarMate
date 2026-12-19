@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CarMate（车伴）HyperOS 生态融合风浅色令牌：柔和中性灰底 + 纯白圆润卡片 + 清爽亮蓝。
+         深色值在 values-night/colors_ui.xml。 -->
+    <color name="ui_bg">#F7F7F7</color>
+    <color name="ui_card">#FFFFFF</color>
+    <color name="ui_field">#F1F3F6</color>
+    <color name="ui_track">#E5E8ED</color>
+    <color name="ui_text">#1A1C1E</color>
+    <color name="ui_text_secondary">#666D77</color>
+    <color name="ui_text_disabled">#A8B0BA</color>
+    <color name="ui_accent">#0D84FF</color>
+    <!-- accent 作进度条与图标；accent_fill 是主按钮/激活态底（白字对比度 ≥4.5）；accent_text 作次按钮与链接文字 -->
+    <color name="ui_accent_fill">#0B74E5</color>
+    <color name="ui_accent_text">#0A66CC</color>
+    <color name="ui_on_accent">#FFFFFF</color>
+    <!-- 次按钮/图标瓷砖柔和蓝底：accent 9% -->
+    <color name="ui_accent_tint">#170D84FF</color>
+    <!-- 进行中的进度段：accent 40% -->
+    <color name="ui_accent_soft">#660D84FF</color>
+    <!-- 状态色（色块与图标用原色，文字用 *_text 保障 WCAG AA 对比度） -->
+    <color name="ui_ok">#16B777</color>
+    <color name="ui_ok_text">#0F7E52</color>
+    <color name="ui_ok_tint">#1A16B777</color>
+    <color name="ui_error">#FA4549</color>
+    <color name="ui_error_text">#C62428</color>
+    <color name="ui_error_tint">#1AFA4549</color>
+    <color name="ui_warn">#FF8F1F</color>
+    <color name="ui_warn_text">#9A4D00</color>
+    <color name="ui_warn_tint">#1AFF8F1F</color>
+    <color name="ui_ripple">#140D84FF</color>
+    <!-- 英雄卡微渐变与细描边令牌 -->
+    <color name="ui_hero_start">#F2F8FF</color>
+    <color name="ui_hero_end">#FFFFFF</color>
+    <color name="ui_hero_stroke">#1A0D84FF</color>
+    <color name="ui_cta_start">#2692FF</color>
+    <color name="ui_cta_end">#0B74E5</color>
+</resources>

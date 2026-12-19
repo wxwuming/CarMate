@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- #1 Default audio mode -->
+    <string name="lay_default_audio_mode">Audio choice on connect</string>
+    <string name="lay_default_audio_ask">Ask every time</string>
+    <string name="lay_default_audio_enable">Enable sound</string>
+    <string name="lay_default_audio_video_only">Video only</string>
+    <string name="lay_default_audio_mode_desc">Choose Enable sound or Video only to connect directly when tapping Connect without showing the audio prompt each time.</string>
+    <string name="sf_default_audio_ask">Audio choice: ask every time</string>
+    <string name="sf_default_audio_enable">Audio choice: enable sound automatically</string>
+    <string name="sf_default_audio_video_only">Audio choice: video only automatically</string>
+
+    <!-- #2 Dashboard silent projection -->
+    <string name="lay_dashboard_silent_proj">Dashboard silent audio grant</string>
+    <string name="lay_dashboard_silent_proj_desc">Requires Shizuku. When enabled, the custom dashboard tries to acquire the MediaProjection token silently via Shizuku on manual and automatic connect to skip the screen-share prompt; falls back to the system prompt (manual) or video-only (auto) if unavailable.</string>
+    <string name="sf_dashboard_silent_proj_on">Dashboard silent audio grant enabled</string>
+    <string name="sf_dashboard_silent_proj_off">Dashboard silent audio grant disabled</string>
+
+    <!-- #3 Quick Settings Tiles -->
+    <string name="tile_connect_label">CarMate</string>
+    <string name="tile_connect_sub_idle">Tap to connect</string>
+    <string name="tile_connect_sub_connecting">Connecting…</string>
+    <string name="tile_connect_sub_connected">Connected · tap to stop</string>
+    <string name="tile_connect_sub_borrowed">Screen held by car</string>
+    <string name="tile_screen_off_label">Panel off</string>
+    <string name="tile_screen_off_sub_on">Turn off while connected</string>
+    <string name="tile_screen_off_sub_off">Keep panel on</string>
+
+    <!-- #4 Dashboard theme -->
+    <string name="lay_dashboard_theme">Dashboard day/night theme</string>
+    <string name="lay_dashboard_theme_vehicle">Follow car</string>
+    <string name="lay_dashboard_theme_phone">Follow phone</string>
+    <string name="lay_dashboard_theme_light">Light</string>
+    <string name="lay_dashboard_theme_dark">Dark</string>
+    <string name="lay_dashboard_theme_desc">Follows the head unit\'s night-mode signal (such as tunnels or headlights) by default; falls back to the phone theme when unreported.</string>
+    <string name="sf_dashboard_theme_vehicle">Dashboard theme: follow car</string>
+    <string name="sf_dashboard_theme_phone">Dashboard theme: follow phone</string>
+    <string name="sf_dashboard_theme_light">Dashboard theme: always light</string>
+    <string name="sf_dashboard_theme_dark">Dashboard theme: always dark</string>
+
+    <!-- #9 Experimental Shizuku main audio -->
+    <string name="lay_exp_shell_audio">Experimental: Shizuku main audio capture</string>
+    <string name="lay_exp_shell_audio_desc">Off by default, custom dashboard only. Attempts to capture system media audio inside Shizuku via AudioPolicy without a screen-share prompt, and can bypass playback-capture restrictions. Subject to ROM permissions; falls back to standard capture on failure.</string>
+    <string name="sf_exp_shell_audio_on">Shizuku main audio capture enabled (next connection)</string>
+    <string name="sf_exp_shell_audio_off">Shizuku main audio capture disabled</string>
+
+    <!-- #10 Experimental mic uplink & call focus -->
+    <string name="lay_exp_mic_uplink">Experimental: car mic voice uplink</string>
+    <string name="lay_exp_mic_uplink_desc">Off by default. On steering-wheel voice press, tries to receive car mic PCM over AirPlay speechRecognition and forward it to CarLife VOICE. Not vehicle-verified; Android does not allow injecting audio into cellular phone call uplink.</string>
+    <string name="sf_exp_mic_uplink_on">Car mic voice uplink experiment enabled</string>
+    <string name="sf_exp_mic_uplink_off">Car mic voice uplink experiment disabled</string>
+
+    <string name="lay_exp_call_focus">Experimental: phone call state sync</string>
+    <string name="lay_exp_call_focus_desc">Off by default (requires phone state permission). Signals phoneCall state to the head unit and pauses media audio focus during calls, resuming afterward. Actual call audio still uses native Bluetooth HFP.</string>
+    <string name="sf_exp_call_focus_on">Phone call state sync enabled</string>
+    <string name="sf_exp_call_focus_off">Phone call state sync disabled</string>
+
+    <!-- #11 Unexpected disconnect reconnect & borrowed screen -->
+    <string name="lay_reconnect_on_drop">Auto-reconnect on unexpected drop</string>
+    <string name="lay_reconnect_on_drop_desc">Off by default. Triggers only after an active session drops unexpectedly (not manual stop or Bluetooth exit), retrying up to 2 times within 60 s and showing a Reconnect action in the notification.</string>
+    <string name="sf_reconnect_on_drop_on">Auto-reconnect on unexpected drop enabled</string>
+    <string name="sf_reconnect_on_drop_off">Auto-reconnect on unexpected drop disabled</string>
+
+    <string name="lay_disconnect_bt_profiles">Disconnect car Bluetooth call/media before connect</string>
+    <string name="lay_disconnect_bt_profiles_desc">Off by default. Some head units stall when tapping CarPlay while Bluetooth HFP/A2DP is connected. When enabled, disconnects only the car head unit\'s HFP/A2DP profiles once before connecting (keeps pairing and leaves headsets untouched).</string>
+    <string name="sf_disconnect_bt_profiles_on">Enabled: disconnect car HFP/A2DP before connect</string>
+    <string name="sf_disconnect_bt_profiles_off">Disabled: keep existing car Bluetooth profiles</string>
+
+    <string name="notif_action_disconnect">Disconnect</string>
+    <string name="notif_action_reclaim_screen">Return to screen</string>
+    <string name="notif_action_reconnect">Reconnect</string>
+    <string name="notif_screen_borrowed_title">CarMate · Screen held by car</string>
+    <string name="notif_screen_borrowed_text">Showing native car UI or camera; tap to request screen back</string>
+    <string name="notif_dropped_title">CarMate disconnected unexpectedly</string>
+    <string name="notif_dropped_text">Tap Reconnect to resume projection</string>
+    <string name="notif_dropped_reconnecting">Auto-reconnecting (%1$d/%2$d)…</string>
+    <string name="hero_screen_borrowed_banner">Screen held by car · Tap to return</string>
+</resources>

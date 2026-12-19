@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="zh-rCN">
+    <!-- #1 默认音频选择 -->
+    <string name="lay_default_audio_mode">启动连接时的声音选择</string>
+    <string name="lay_default_audio_ask">每次询问</string>
+    <string name="lay_default_audio_enable">开启声音</string>
+    <string name="lay_default_audio_video_only">仅视频</string>
+    <string name="lay_default_audio_mode_desc">选择“开启声音”或“仅视频”后，点「启动连接」将直接按该设置连接，不再每次弹窗询问。</string>
+    <string name="sf_default_audio_ask">已设为每次连接时询问声音</string>
+    <string name="sf_default_audio_enable">已设为默认开启声音直连</string>
+    <string name="sf_default_audio_video_only">已设为默认仅视频直连</string>
+
+    <!-- #2 自绘 UI 静默投屏授权 -->
+    <string name="lay_dashboard_silent_proj">自绘 UI 静默领取音频授权</string>
+    <string name="lay_dashboard_silent_proj_desc">需 Shizuku 就绪。开启后，自绘车机 UI 在手动或自动连接开启声音时，会先尝试通过 Shizuku 静默获取投屏令牌以跳过「屏幕共享」确认框；失败时回退到系统弹窗（手动）或仅视频（自动）。</string>
+    <string name="sf_dashboard_silent_proj_on">已开启自绘 UI 静默音频授权</string>
+    <string name="sf_dashboard_silent_proj_off">已关闭自绘 UI 静默音频授权</string>
+
+    <!-- #3 下拉快捷开关 -->
+    <string name="tile_connect_label">车伴 投屏</string>
+    <string name="tile_connect_sub_idle">点击连接</string>
+    <string name="tile_connect_sub_connecting">连接中…</string>
+    <string name="tile_connect_sub_connected">已连接 · 点击断开</string>
+    <string name="tile_connect_sub_borrowed">车机已借用主屏</string>
+    <string name="tile_screen_off_label">投屏真息屏</string>
+    <string name="tile_screen_off_sub_on">连接时关闭面板</string>
+    <string name="tile_screen_off_sub_off">保持屏幕常亮</string>
+
+    <!-- #4 自绘 UI 日夜主题 -->
+    <string name="lay_dashboard_theme">自绘 UI 日夜主题</string>
+    <string name="lay_dashboard_theme_vehicle">跟随车机</string>
+    <string name="lay_dashboard_theme_phone">跟随手机</string>
+    <string name="lay_dashboard_theme_light">浅色</string>
+    <string name="lay_dashboard_theme_dark">深色</string>
+    <string name="lay_dashboard_theme_desc">默认跟随车机发送的日夜模式信号（如进隧道/开大灯）；车机未上报时自动回退到手机系统深浅色。</string>
+    <string name="sf_dashboard_theme_vehicle">自绘 UI 主题：跟随车机</string>
+    <string name="sf_dashboard_theme_phone">自绘 UI 主题：跟随手机</string>
+    <string name="sf_dashboard_theme_light">自绘 UI 主题：始终浅色</string>
+    <string name="sf_dashboard_theme_dark">自绘 UI 主题：始终深色</string>
+
+    <!-- #9 实验：Shizuku 主媒体音频捕获 -->
+    <string name="lay_exp_shell_audio">实验：Shizuku 捕获主媒体音频</string>
+    <string name="lay_exp_shell_audio_desc">默认关，仅自绘 UI。尝试在 Shizuku 进程内通过 AudioPolicy 捕获系统媒体音频，无需「屏幕共享」弹窗，也可绕过部分禁止内录限制。受 ROM 权限影响，失败时自动回退到普通播放捕获。</string>
+    <string name="sf_exp_shell_audio_on">已开启 Shizuku 主媒体音频捕获（下次连接生效）</string>
+    <string name="sf_exp_shell_audio_off">已关闭 Shizuku 主媒体音频捕获</string>
+
+    <!-- #10 实验：车机麦克风上行与通话焦点 -->
+    <string name="lay_exp_mic_uplink">实验：车机麦克风语音上行</string>
+    <string name="lay_exp_mic_uplink_desc">默认关。按方向盘语音键时，尝试通过 AirPlay speechRecognition 通道接收车机麦克风 PCM 并转发给 CarLife 语音通道。尚未完成实车验收；受 Android 系统限制，无法注入真实蜂窝电话通话上行。</string>
+    <string name="sf_exp_mic_uplink_on">已开启车机麦克风语音上行实验</string>
+    <string name="sf_exp_mic_uplink_off">已关闭车机麦克风语音上行实验</string>
+
+    <string name="lay_exp_call_focus">实验：通话状态联动</string>
+    <string name="lay_exp_call_focus_desc">默认关（需电话状态权限）。来电或通话中向车机声明 phoneCall 状态并暂停媒体音频焦点，通话结束后自动恢复。实际通话语音仍走原车蓝牙 HFP。</string>
+    <string name="sf_exp_call_focus_on">已开启通话状态联动</string>
+    <string name="sf_exp_call_focus_off">已关闭通话状态联动</string>
+
+    <!-- #11 异常断连重连与借屏提示 -->
+    <string name="lay_reconnect_on_drop">异常断连后自动重连</string>
+    <string name="lay_reconnect_on_drop_desc">默认关。仅在已连通状态下发生非手动/非下车断开（如 Wi-Fi 瞬断）时触发，60 秒内最多自动重试 2 次；并在通知栏显示「重新连接」按钮。</string>
+    <string name="sf_reconnect_on_drop_on">已开启异常断连自动重连</string>
+    <string name="sf_reconnect_on_drop_off">已关闭异常断连自动重连</string>
+
+    <string name="lay_disconnect_bt_profiles">连接前断开车机蓝牙通话/媒体</string>
+    <string name="lay_disconnect_bt_profiles_desc">默认关。部分车机在已连接蓝牙通话（HFP）或音频（A2DP）时点击 CarPlay 会转圈无响应；开启后在每轮连接前仅临时断开车机的通话/媒体配置文件（不取消配对、不影响耳机），给车机让出无线 CarPlay 入口。</string>
+    <string name="sf_disconnect_bt_profiles_on">已开启：连接前断开车机蓝牙通话/媒体</string>
+    <string name="sf_disconnect_bt_profiles_off">已关闭：保持车机原蓝牙连接</string>
+
+    <string name="notif_action_disconnect">断开连接</string>
+    <string name="notif_action_reclaim_screen">尝试切回画面</string>
+    <string name="notif_action_reconnect">重新连接</string>
+    <string name="notif_screen_borrowed_title">车伴 · 主屏已被车机借用</string>
+    <string name="notif_screen_borrowed_text">当前正在显示原车界面或影像，点此尝试切回投屏</string>
+    <string name="notif_dropped_title">车伴 连接意外中断</string>
+    <string name="notif_dropped_text">点击「重新连接」恢复投屏</string>
+    <string name="notif_dropped_reconnecting">正在尝试自动重连（第 %1$d/%2$d 次）…</string>
+    <string name="hero_screen_borrowed_banner">主屏已被车机借用 · 点此尝试切回</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0D84FF</color>
+
+    <!-- 兼容别名：全部映射至 HyperOS 生态 ui_* 令牌（见 colors_ui.xml / values-night）。 -->
+    <color name="m3_surface">@color/ui_bg</color>
+    <color name="m3_surface_low">@color/ui_card</color>
+    <color name="m3_surface_highest">@color/ui_track</color>
+    <color name="m3_on_surface">@color/ui_text</color>
+    <color name="m3_on_var">@color/ui_text_secondary</color>
+    <color name="m3_outline">@color/ui_text_disabled</color>
+    <color name="m3_outline_var">@color/ui_track</color>
+    <color name="m3_primary">@color/ui_accent_text</color>
+    <color name="m3_on_primary">@color/ui_on_accent</color>
+    <color name="m3_sec_container">@color/ui_field</color>
+    <color name="m3_on_sec_container">@color/ui_text</color>
+    <color name="m3_error">@color/ui_error_text</color>
+    <color name="m3_err_container">@color/ui_error_tint</color>
+    <color name="m3_on_err_container">@color/ui_error_text</color>
+    <color name="m3_inverse">@color/ui_text</color>
+    <color name="m3_on_inverse">@color/ui_bg</color>
+    <color name="m3_ok">@color/ui_ok_text</color>
+    <color name="m3_ok_dot">@color/ui_ok</color>
+    <color name="m3_amber">@color/ui_warn</color>
+    <color name="m3_mono_dim">@color/ui_text_secondary</color>
+    <color name="m3_mono_key">@color/ui_accent_text</color>
+    <!-- 日志控制台在浅色模式下保持终端深色底，提升对比可读性 -->
+    <color name="m3_console_text">#7EE2B8</color>
+    <color name="m3_console_bg">#0D1117</color>
+</resources>

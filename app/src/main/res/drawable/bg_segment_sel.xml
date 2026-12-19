@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HyperOS 分段控件选中片：圆润亮蓝胶囊 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/ui_accent_fill" />
+    <corners android:radius="10dp" />
+</shape>
