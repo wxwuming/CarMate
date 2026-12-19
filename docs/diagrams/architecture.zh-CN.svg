@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="808" viewBox="0 0 760 808"
      xml:lang="zh-CN" role="img" aria-labelledby="title desc">
-  <title id="title">车伴（CarMate）架构图</title>
+  <title id="title">CarMate架构图</title>
   <desc id="desc">
     小米 CarWith 通过鉴权后的本机 CarLife 通道发送 H.264 视频和原生 PCM 音频。
-    车伴（CarMate）在 Android 手机上管理会话、接收端兼容策略、音视频、触控和诊断。
-    车伴通过蓝牙 iAP2 建立连接，并经 Wi-Fi / AirPlay 向无线 CarPlay 接收端发送音视频。
+    CarMate在 Android 手机上管理会话、接收端兼容策略、音视频、触控和诊断。
+    CarMate通过蓝牙 iAP2 建立连接，并经 Wi-Fi / AirPlay 向无线 CarPlay 接收端发送音视频。
     接收端的 HID 触控事件经坐标映射后，通过 CarLife 回传给 CarWith。
   </desc>
   <style>
@@ -120,7 +120,7 @@
 
   <g>
     <rect class="bridge" x="28" y="230" width="704" height="354" rx="23"/>
-    <text class="brand" x="380" y="280">车伴 · CarMate</text>
+    <text class="brand" x="380" y="280">CarMate</text>
     <text class="detail" x="380" y="313">Android 桥接应用</text>
 
     <rect class="session" x="52" y="338" width="321" height="80" rx="13"/>

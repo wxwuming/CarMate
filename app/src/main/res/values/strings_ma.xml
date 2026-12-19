@@ -33,12 +33,12 @@
     <string name="ma_open_shizuku">打开 Shizuku</string>
     <string name="ma_request_permission">请求授权</string>
     <string name="ma_bt_address_title">请填写本机真实蓝牙地址</string>
-    <string name="ma_bt_address_body">Shizuku 未就绪，车伴 读不到手机的真实蓝牙地址。WinPlay 等接收端会核对这个地址，用系统占位地址时会拒绝连接或不发邀请。\n\n请在手机「设置 → 我的设备 → 全部参数与信息」或「状态信息」中查到「蓝牙地址」后填写；也可以启动 Shizuku 后重新连接，由 车伴 自动读取。</string>
+    <string name="ma_bt_address_body">Shizuku 未就绪，CarMate 读不到手机的真实蓝牙地址。WinPlay 等接收端会核对这个地址，用系统占位地址时会拒绝连接或不发邀请。\n\n请在手机「设置 → 我的设备 → 全部参数与信息」或「状态信息」中查到「蓝牙地址」后填写；也可以启动 Shizuku 后重新连接，由 CarMate 自动读取。</string>
     <string name="ma_enter_manually">手动填写</string>
     <string name="ma_background_title">需要允许「后台弹出界面」</string>
-    <string name="ma_background_body">CarPlay 会话建立时 车伴 通常已在系统 WLAN 设置之后，此时需要从后台打开 CarWith。小米未授权时系统会静默拒绝，车机将没有画面。\n\n请在权限页把「后台弹出界面」设为允许，返回后重新点「启动连接」。</string>
+    <string name="ma_background_body">CarPlay 会话建立时 CarMate 通常已在系统 WLAN 设置之后，此时需要从后台打开 CarWith。小米未授权时系统会静默拒绝，车机将没有画面。\n\n请在权限页把「后台弹出界面」设为允许，返回后重新点「启动连接」。</string>
     <string name="ma_battery_title">锁屏会断开：请关闭电池优化</string>
-    <string name="ma_battery_body">车伴 尚未加入电池优化豁免。部分小米系统可能在锁屏后限制应用进程或网络，导致 CarPlay 中断；不同设备的实际表现可能不同。\n\n请在打开的页面把「省电策略」设为「无限制」（其他手机选择相应的允许后台运行选项），返回后重新点「启动连接」。</string>
+    <string name="ma_battery_body">CarMate 尚未加入电池优化豁免。部分小米系统可能在锁屏后限制应用进程或网络，导致 CarPlay 中断；不同设备的实际表现可能不同。\n\n请在打开的页面把「省电策略」设为「无限制」（其他手机选择相应的允许后台运行选项），返回后重新点「启动连接」。</string>
     <string name="ma_detection_not_started">未开始检测：请确认目标设备与连接状态后重试</string>
     <string name="ma_stop_first">请先停止当前连接或 CarWith 自检</string>
     <string name="ma_retry_not_allowed">当前阶段不能重试蓝牙，请继续等待或重新检测</string>
@@ -52,7 +52,7 @@
     <string name="ma_native_audio_requested">CarWith 原生音频已请求接入</string>
     <string name="ma_dimmer_not_ready">暗幕未就绪（连接成功后自动启用）</string>
     <string name="ma_log_empty">日志为空</string>
-    <string name="ma_log_clip_label">车伴 日志</string>
+    <string name="ma_log_clip_label">CarMate 日志</string>
     <string name="ma_log_copied">已复制 %1$d 字符脱敏日志；完整信息请导出诊断报告</string>
     <string name="ma_hero_waiting_reconnect">等待重连</string>
     <string name="ma_hero_incomplete">连接未完成</string>

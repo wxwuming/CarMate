@@ -43,8 +43,8 @@
     <!-- 应用名**不含** CarPlay：它既是 Apple 的商标，用「CarPlay」作产品名会构成
          商标性使用（且容易被误认为官方产品）。兼容关系写在副标题/README 里，
          那属于描述性引用。详见仓库根目录 DISCLAIMER.md 与 README「非官方声明」。 -->
-    <string name="app_name">车伴</string>
-    <string name="app_subtitle">车伴 CarMate · 无线车机互联桥接</string>
+    <string name="app_name">CarMate</string>
+    <string name="app_subtitle">CarMate · 无线车机互联桥接</string>
     <string name="car_settings">车机设置</string>
     <string name="carlife_self_test_content_description">CarWith 自检</string>
     <string name="carlife_self_test_title">CarWith 出流自检</string>

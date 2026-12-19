@@ -45,9 +45,9 @@ internal object DisclaimerContent {
             Section(
                 title = "这是什么",
                 body =
-                    "车伴（CarMate）是由 wxwuming 独立开发与维护的个人开源无线车机互联应用（github.com/wxwuming/CarMate）。" +
+                    "CarMate是由 wxwuming 独立开发与维护的个人开源无线车机互联应用（github.com/wxwuming/CarMate）。" +
                         "本项目在 MIT 许可下基于上游开源项目 wangxso/mcarplay 与 CarDeck 的底层协议能力演化而来，完整来源与版权见应用仓库。\n\n" +
-                        "车伴为非官方实验性软件：把小米 CarWith 的原生视频、声音和触控或自绘座舱界面桥接到无线 CarPlay 接收端。\n\n" +
+                        "CarMate为非官方实验性软件：把小米 CarWith 的原生视频、声音和触控或自绘座舱界面桥接到无线 CarPlay 接收端。\n\n" +
                         "本项目与 Apple Inc.、小米及任何汽车厂商均无关联，未获得任何授权或认证，" +
                         "也不是 MFi 认证产品。「CarPlay」「AirPlay」是 Apple Inc. 的商标，" +
                         "此处仅用于说明兼容目标，不表示任何关联或背书。",
@@ -93,7 +93,7 @@ internal object DisclaimerContent {
                         "不读取通知标题、正文或其它应用内容；\n" +
                         "· 蓝牙：用于与接收端配对及无线控制链路；\n" +
                         "· 屏幕录制（投屏）授权：用于非原生音频路径的播放捕获。CarWith 原生音频" +
-                        "不需要车伴额外申请录屏授权。\n\n" +
+                        "不需要CarMate额外申请录屏授权。\n\n" +
                         "配对信息、目标设备名称、壁纸与设置项仅保存在本机，不会上传到任何服务器；" +
                         "本应用不含统计分析或广告 SDK。",
             ),

@@ -828,7 +828,7 @@ class CarLifeSession(
         ): String =
             when (code) {
                 DiagnosticCode.CARWITH_ENTRY_BLOCKED ->
-                    "$ENTRY_BLOCKED_HINT（小米需允许「后台弹出界面」，或保持 车伴 在前台后重连）；$base"
+                    "$ENTRY_BLOCKED_HINT（小米需允许「后台弹出界面」，或保持 CarMate 在前台后重连）；$base"
                 DiagnosticCode.CARWITH_ENTRY_NOT_OBSERVED ->
                     "$ENTRY_NOT_OBSERVED_HINT；$base"
                 DiagnosticCode.CARWITH_ENTRY_STATUS_UNKNOWN ->

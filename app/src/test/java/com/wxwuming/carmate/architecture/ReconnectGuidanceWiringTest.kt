@@ -31,7 +31,7 @@ class ReconnectGuidanceWiringTest {
         val zhGuidance = string(zh, "main_reconnect_guidance")
         val enGuidance = string(en, "main_reconnect_guidance")
 
-        listOf("手机", "车机", "删除", "重新配对", "车伴", "CarPlay", "蓝牙").forEach {
+        listOf("手机", "车机", "删除", "重新配对", "CarMate", "CarPlay", "蓝牙").forEach {
             assertTrue("中文引导缺少「$it」", zhGuidance.contains(it))
         }
         listOf("phone", "head unit", "Remove", "pair again", "CarMate", "CarPlay", "Bluetooth").forEach {

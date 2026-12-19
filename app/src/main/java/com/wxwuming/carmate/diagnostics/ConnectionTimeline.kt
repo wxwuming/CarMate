@@ -32,14 +32,14 @@ enum class DiagnosticCode(
     PAIRING_FAILED("未完成 AirPlay 配对，请检查接收端提示，必要时重启接收端后重试"),
     SETUP_FAILED("CarPlay 会话未建立，请提供诊断报告核对接收端响应"),
     CARWITH_FAILED("CarWith 未完成出流，请检查组件版本、原厂连接开关和授权"),
-    CARWITH_ENTRY_BLOCKED("应用在后台时未能打开 CarWith 入口；小米请在应用权限中允许「后台弹出界面」，或保持 车伴 在前台后重连"),
+    CARWITH_ENTRY_BLOCKED("应用在后台时未能打开 CarWith 入口；小米请在应用权限中允许「后台弹出界面」，或保持 CarMate 在前台后重连"),
     CARWITH_ENTRY_NOT_OBSERVED(
-        "等待七路连接期间未观察到 CarWith 通知，端口也未就绪；请保持 车伴 在前台，" +
+        "等待七路连接期间未观察到 CarWith 通知，端口也未就绪；请保持 CarMate 在前台，" +
             "打开 CarWith 设置手动选择百度 CarLife 无线连接后重试",
     ),
     CARWITH_ENTRY_STATUS_UNKNOWN(
         "七路端口未就绪，且未绑定通知监听器，无法判断 CarWith 入口是否执行；" +
-            "请从 CarWith 设置手动发起百度 CarLife 无线连接；可允许 车伴 的通知使用权供下次诊断",
+            "请从 CarWith 设置手动发起百度 CarLife 无线连接；可允许 CarMate 的通知使用权供下次诊断",
     ),
     CARWITH_LISTENERS_PENDING(
         "已观察到 CarWith 通知，但七路端口未就绪；请打开 CarWith 设置手动选择百度 CarLife 无线连接，" +

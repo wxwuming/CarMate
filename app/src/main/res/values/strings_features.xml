@@ -17,7 +17,7 @@
     <string name="sf_dashboard_silent_proj_off">已关闭自绘 UI 静默音频授权</string>
 
     <!-- #3 下拉快捷开关 -->
-    <string name="tile_connect_label">车伴 投屏</string>
+    <string name="tile_connect_label">CarMate 投屏</string>
     <string name="tile_connect_sub_idle">点击连接</string>
     <string name="tile_connect_sub_connecting">连接中…</string>
     <string name="tile_connect_sub_connected">已连接 · 点击断开</string>
@@ -69,9 +69,9 @@
     <string name="notif_action_disconnect">断开连接</string>
     <string name="notif_action_reclaim_screen">尝试切回画面</string>
     <string name="notif_action_reconnect">重新连接</string>
-    <string name="notif_screen_borrowed_title">车伴 · 主屏已被车机借用</string>
+    <string name="notif_screen_borrowed_title">CarMate · 主屏已被车机借用</string>
     <string name="notif_screen_borrowed_text">当前正在显示原车界面或影像，点此尝试切回投屏</string>
-    <string name="notif_dropped_title">车伴 连接意外中断</string>
+    <string name="notif_dropped_title">CarMate 连接意外中断</string>
     <string name="notif_dropped_text">点击「重新连接」恢复投屏</string>
     <string name="notif_dropped_reconnecting">正在尝试自动重连（第 %1$d/%2$d 次）…</string>
     <string name="hero_screen_borrowed_banner">主屏已被车机借用 · 点此尝试切回</string>

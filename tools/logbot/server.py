@@ -25,8 +25,8 @@ REPORT_FILE = re.compile(r"(?i)^carmate-log-.*\.txt$")
 SAFE_TOKEN = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 MAX_BODY_BYTES = 1_000_000
 
-HELP_TEXT = """我是 车伴（CarMate）日志诊断机器人。
-1. 在 车伴 首页点「导出脱敏诊断报告」，在 下载/CarMate/ 找到 carmate-log-…-diagnostics.txt。
+HELP_TEXT = """我是 CarMate日志诊断机器人。
+1. 在 CarMate 首页点「导出脱敏诊断报告」，在 下载/CarMate/ 找到 carmate-log-…-diagnostics.txt。
 2. 私聊直接把这个文件发给我；在群里可以「回复」那条文件消息并 @我。
 3. 可以在同一条消息里简单描述现象，例如「车机黑屏但有声音」。
 我只读取文件做诊断，不保存日志。分享前请自行检查报告内容。"""

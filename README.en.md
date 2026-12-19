@@ -1,18 +1,18 @@
-# CarMate (车伴)
+# CarMate
 
-<img src="docs/branding/carmate-icon.png" align="right" width="92" height="92" alt="CarMate App Icon">
+<img src="docs/branding/carmate-icon.svg" align="right" width="92" height="92" alt="CarMate App Icon">
 
 [简体中文](README.md) · **English** · [Download APK](https://github.com/wxwuming/CarMate/releases) · [Issues](https://github.com/wxwuming/CarMate/issues) · [Changelog](CHANGELOG.md)
 
-[![Android 12+](https://img.shields.io/badge/Android-12%2B-0D84FF?logo=android&logoColor=white)](#installation--first-connection)
-[![MIT License](https://img.shields.io/badge/License-MIT-16B777.svg)](LICENSE)
+[![Android 12+](https://img.shields.io/badge/Android-12%2B-BF420B?logo=android&logoColor=white)](#installation--first-connection)
+[![MIT License](https://img.shields.io/badge/License-MIT-168A5B.svg)](LICENSE)
 
-**CarMate (车伴)** is an independent open-source Android wireless car-projection app developed and maintained by
+**CarMate** is an independent open-source Android wireless car-projection app developed and maintained by
 [@wxwuming](https://github.com/wxwuming). It bridges Xiaomi CarWith or a built-in smart cockpit dashboard to wireless
 CarPlay head units with audio and touch input.
 
-- **Standalone App Identity**: Named **CarMate** (Chinese: **车伴**), with its own package ID `com.wxwuming.carmate` (installable alongside legacy/upstream builds).
-- **HyperOS-Inspired Visual Design**: Clean rounded cards, soft neutral surfaces, vibrant HyperOS cobalt-azure accents, OLED dark mode, and a redesigned smart cockpit car dashboard.
+- **Standalone App Identity**: Named **CarMate**, with its own package ID `com.wxwuming.carmate` (installable alongside legacy/upstream builds).
+- **Mineral & Obsidian Console UI**: Scandinavian-industrial automotive console architecture featuring a full-bleed recessed Link Stage with live bridge topology, 1dp architectural hairline lists, thumb-zone Master Connect Dock, and WCAG AA daylight Mineral Stone / night Anodized Obsidian palettes across phone and car dashboard.
 - **Dedicated Update Channel**: In-app updates check only [wxwuming/CarMate Releases](https://github.com/wxwuming/CarMate/releases) and verify SHA-256, package name, version, and signing certificate before handing off to Android's installer.
 - **Compatibility Focus**: Focused on Bluetooth reconnection reliability, screen recovery after head-unit handoffs, and multi-receiver adaptation.
 

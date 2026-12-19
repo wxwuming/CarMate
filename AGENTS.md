@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-CarMate (车伴) is an experimental Android APK that bridges Xiaomi CarWith to a wireless CarPlay receiver: it consumes CarWith's native
+CarMate is an experimental Android APK that bridges Xiaomi CarWith to a wireless CarPlay receiver: it consumes CarWith's native
 video, audio and touch over local CarLife channels and acts as the CarPlay phone side (Bluetooth iAP2 + Wi-Fi/AirPlay). It is
 derived from CarDeck (MIT); keep upstream notices in `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md`.
 

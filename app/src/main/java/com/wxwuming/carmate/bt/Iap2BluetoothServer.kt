@@ -92,7 +92,7 @@ class Iap2BluetoothServer(
                 val stopped =
                     listenerLifecycle.preemptIfCurrent(token, lease::isCurrent) {
                         preemptionInProgress = true
-                        log("BT: 正式版车伴已请求蓝牙监听——当前调试实例主动让出")
+                        log("BT: 正式版CarMate已请求蓝牙监听——当前调试实例主动让出")
                         stopLocked()
                         true
                     } ?: false
@@ -138,7 +138,7 @@ class Iap2BluetoothServer(
                 BluetoothListenerLease.Result.ALREADY_HELD -> Unit
                 BluetoothListenerLease.Result.ACQUIRED -> Unit
                 BluetoothListenerLease.Result.BLOCKED -> {
-                    log("BT: 另一个车伴或本地服务正在占用蓝牙监听互斥端口——本实例不注册 SDP，避免回连被错误实例拒绝")
+                    log("BT: 另一个CarMate或本地服务正在占用蓝牙监听互斥端口——本实例不注册 SDP，避免回连被错误实例拒绝")
                     return@operation StartResult.BLOCKED_BY_OTHER_INSTANCE
                 }
             }
@@ -222,7 +222,7 @@ class Iap2BluetoothServer(
                                 listenerLifecycle.withCurrentGeneration(lifecycleGeneration) {
                                     if (listener.recoveryToken() == token) {
                                         listener.stop()
-                                        log("BT: 蓝牙重新开启时另一个车伴已接管监听——本实例保持停止")
+                                        log("BT: 蓝牙重新开启时另一个CarMate已接管监听——本实例保持停止")
                                         true
                                     } else {
                                         false

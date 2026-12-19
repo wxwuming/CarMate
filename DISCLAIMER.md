@@ -5,7 +5,7 @@
 
 ## 非官方声明
 
-本应用 **车伴（CarMate）** 是由 wxwuming 独立开发、维护与测试的**非官方开源实验性软件**（[wxwuming/CarMate](https://github.com/wxwuming/CarMate)，独立包名 `com.wxwuming.carmate`），
+本应用 **CarMate** 是由 wxwuming 独立开发、维护与测试的**非官方开源实验性软件**（[wxwuming/CarMate](https://github.com/wxwuming/CarMate)，独立包名 `com.wxwuming.carmate`），
 在 MIT 许可下基于上游 [wangxso/mcarplay](https://github.com/wangxso/mcarplay) 与 [CarDeck](https://github.com/shaonialife/cardeck) 的底层协议能力演化而来，完整保留上游来源、原始版权及 MIT 许可证。
 项目与 Apple Inc.、小米及任何汽车制造商及其关联公司**均无关联**，未获得任何形式的授权、认证或背书。
 
@@ -15,7 +15,7 @@
 
 - **CarPlay** 是 Apple Inc. 的商标。
 - **AirPlay** 是 Apple Inc. 的商标。
-- 本应用名称「车伴 / CarMate」不含上述任何商标；文中出现 CarPlay / AirPlay 字样，
+- 本应用名称「CarMate」不含上述任何商标；文中出现 CarPlay / AirPlay 字样，
   **仅用于说明本应用的兼容目标**（即：本应用尝试以发送端身份与支持 CarPlay
   的接收端通信），属描述性引用，不表示任何关联、赞助或认可。
 - 本项目**不使用** Apple、任何汽车厂商的图形标识（logo、图标、认证标等）。
@@ -60,7 +60,7 @@
   CarWith 是否启动到通知阶段。该诊断只记录 CarWith 通知是否存在及前台服务标志，
   不读取通知标题、正文或其它应用内容。
 - **蓝牙**：与接收端配对（用于配对及无线 CarPlay 控制链路）。
-- **屏幕录制（投屏）授权**：用于非原生音频路径的播放捕获；CarWith 原生音频路径不需要车伴额外申请录屏授权。
+- **屏幕录制（投屏）授权**：用于非原生音频路径的播放捕获；CarWith 原生音频路径不需要CarMate额外申请录屏授权。
 
 配对信息、目标设备名称、壁纸与设置项仅保存在本机，不上传至任何服务器；
 本应用不含统计分析或广告 SDK。
@@ -79,7 +79,7 @@
 
 ## 第三方代码与许可
 
-[wxwuming/CarMate](https://github.com/wxwuming/CarMate)（车伴）是由 wxwuming 独立开发与维护的开源项目，底层协议基于
+[wxwuming/CarMate](https://github.com/wxwuming/CarMate)是由 wxwuming 独立开发与维护的开源项目，底层协议基于
 [wangxso/mcarplay](https://github.com/wangxso/mcarplay)，原项目源自
 [CarDeck](https://github.com/shaonialife/cardeck)。本项目保留[上游声明](NOTICE)和原始 MIT 许可证。
 依赖库与研究参考见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

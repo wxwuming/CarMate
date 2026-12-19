@@ -83,14 +83,14 @@ def diagnose(text: str) -> Diagnosis:
             Finding(
                 "info",
                 "这是原始运行日志，不含连接时间线和环境信息。",
-                "在车伴首页点「导出脱敏诊断报告」再发送，能得到更准确的结论。",
+                "在CarMate首页点「导出脱敏诊断报告」再发送，能得到更准确的结论。",
             )
         )
         diagnosis.excerpt = _excerpt(diagnosis, text)
         return diagnosis
     return Diagnosis(
         kind="unknown",
-        findings=[Finding("info", "没有识别出车伴日志。", "请发送车伴导出的 carmate-log-…-diagnostics.txt 文件。")],
+        findings=[Finding("info", "没有识别出CarMate日志。", "请发送CarMate导出的 carmate-log-…-diagnostics.txt 文件。")],
     )
 
 
@@ -180,7 +180,7 @@ def _check_environment(env: dict[str, str], diagnosis: Diagnosis) -> None:
     ]
     if denied:
         diagnosis.findings.append(
-            Finding("warn", "导出时以下权限未授予：" + "、".join(denied) + "。", "在系统设置 → 应用 → 车伴 → 权限中允许后重试。")
+            Finding("warn", "导出时以下权限未授予：" + "、".join(denied) + "。", "在系统设置 → 应用 → CarMate → 权限中允许后重试。")
         )
     if env.get("bluetooth.enabled") == "false":
         diagnosis.findings.append(Finding("warn", "导出时蓝牙是关闭的。", "无线 CarPlay 先走蓝牙，需开启蓝牙。"))
@@ -293,7 +293,7 @@ def _fit(lines: list[str], budget: int) -> list[str]:
 
 
 def format_reply(diagnosis: Diagnosis, ai_text: str = "") -> str:
-    out = ["车伴（CarMate）日志诊断"]
+    out = ["CarMate日志诊断"]
     if diagnosis.facts:
         out.append(" · ".join(f"{k} {v}" for k, v in diagnosis.facts.items()))
     attempt = primary_attempt(diagnosis.attempts)

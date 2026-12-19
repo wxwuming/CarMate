@@ -3,26 +3,26 @@
 Release notes are listed newest first. English is followed by Simplified Chinese.
 Test releases are experimental and do not establish real-vehicle compatibility.
 Entries before v1.0.0 preserve upstream history; they are not releases published by wxwuming/CarMate.
-v1.0.0 is the first standalone release of CarMate (车伴).
-v1.0.0 之前的版本条目仅保留上游项目的历史记录，并非本仓库发布；v1.0.0 是车伴（CarMate）首个独立发行版本。
+v1.0.0 is the first standalone release of CarMate.
+v1.0.0 之前的版本条目仅保留上游项目的历史记录，并非本仓库发布；v1.0.0 是CarMate首个独立发行版本。
 
 ## [v1.0.0] - 2026-12-19
 
-> First standalone release of **CarMate (车伴)** (`com.wxwuming.carmate`, `wxwuming/CarMate`); earlier entries below preserve upstream history and are not releases of this repository.
+> First standalone release of **CarMate** (`com.wxwuming.carmate`, `wxwuming/CarMate`); earlier entries below preserve upstream history and are not releases of this repository.
 > The app remains experimental; the version number does not establish broad phone, receiver or vehicle compatibility.
-> 这是 **车伴（CarMate）**（独立包名 `com.wxwuming.carmate`，仓库 `wxwuming/CarMate`）的首个独立发行版；下方旧版本条目仅保留上游历史记录。
+> 这是 **CarMate**（独立包名 `com.wxwuming.carmate`，仓库 `wxwuming/CarMate`）的首个独立发行版；下方旧版本条目仅保留上游历史记录。
 > 应用仍属实验性项目；版本号不代表已验证广泛的手机、接收端或车型兼容性。
 
 ### English
-- **Standalone CarMate identity:** migrated package ID and namespace to `com.wxwuming.carmate` (remote debug `com.wxwuming.carmate.rd`), installable alongside legacy/upstream builds, with a brand-new HyperOS-style adaptive vector icon and monochrome themed icon.
-- **HyperOS-inspired UI redesign:** redesigned both the phone interface (cobalt-azure gradients, `22dp` rounded cards, HyperOS blue switches, pill-highlighted bottom navigation, and Settings brand header) and the built-in car dashboard smart cockpit palette (light & OLED dark).
+- **Standalone CarMate identity:** migrated package ID and namespace to `com.wxwuming.carmate` (remote debug `com.wxwuming.carmate.rd`), installable alongside legacy/upstream builds, with a brand-new anodized-obsidian & signal-copper adaptive vector icon.
+- **Mineral & Obsidian Console UI redesign:** completely rebuilt the phone interface and built-in car dashboard from scratch into a two-zone automotive console — full-bleed recessed Link Stage with live `LinkConsoleView` bridge schematic, 1dp architectural hairline lists (zero nested cards or icon tiles), automotive rocker switches, top-rail navigation, anchored thumb-zone Master Connect Dock, and daylight Mineral Stone / night Anodized Obsidian palettes (WCAG AA `>= 4.5:1`).
 - **Screen handoff & connection recovery:** hardened Bluetooth reconnection, projection-only Wi-Fi recovery, and safe screen-stream release/return across interleaved head-unit ownership events.
 - **Dedicated update channel & diagnostics:** in-app updates now check only `wxwuming/CarMate` Releases (`CarMate-<version>.apk` + `SHA256SUMS.txt`), and redacted reports export to `Downloads/CarMate/carmate-log-*.txt`.
 - **Validation:** JDK 21; `spotlessCheck`, `:app:lintStandardDebug` (0 errors), `:app:assembleStandardDebug`, `:app:assembleRemoteDebug`, and JVM test suites (`architecture`, `update`, `legal`, `diagnostics`, remote `bridge` & `usb`) passed.
 
 ### 简体中文
-- **全新独立应用身份「车伴（CarMate）」：** 迁移至独立包名 `com.wxwuming.carmate`（远程调试版 `com.wxwuming.carmate.rd`），可与旧版共存安装；全新绘制 HyperOS 钴蓝渐变自适应矢量图标（支持 Android 13+ 单色主题图标）。
-- **小米 HyperOS 生态融合风 UI 重塑：** 全面重设计手机端界面（柔润 `22dp` 大圆角卡片、HyperOS 亮蓝开关、顶部品牌徽章、设置页品牌名片与底部胶囊导航）与自绘车机智能座舱界面（浅色云雾白 / 深色石墨 OLED 双套调色板）。
+- **全新独立应用身份「CarMate」：** 迁移至独立包名 `com.wxwuming.carmate`（远程调试版 `com.wxwuming.carmate.rd`），可与旧版共存安装；全新设计阳极黑曜石 + 信号铜橙自适应矢量图标。
+- **矿石与黑曜石中控台 UI 彻底重构：** 彻底告别旧版卡片堆叠风格，全面重构手机端与车机自绘仪表盘为双区车载中控架构——顶部全宽嵌入式实时桥接控制台（`LinkConsoleView` 手机↔车机实时拓扑 + 7 段式握手轨道 + 等宽帧率遥测）、1dp 建筑细线无卡片清单、工业拨片开关、顶部细线导航栏与底部单手拇指主连接控制坞，并提供日间矿石石材 / 夜间黑曜石双套高对比调色板（均满足 WCAG AA `>= 4.5:1`）。
 - **主屏交接与连接恢复：** 强化蓝牙回连、投屏专用 Wi-Fi 断线恢复，以及车机借屏/主屏交接事件交错时的屏幕流安全释放与归还恢复。
 - **独立更新源与诊断导出：** 应用内更新锁定至 `wxwuming/CarMate` Releases（识别 `CarMate-<版本>.apk` 并校验 `SHA256SUMS.txt`），脱敏诊断报告导出至 `下载/CarMate/carmate-log-*.txt`。
 - **验证：** JDK 21；`spotlessCheck`、`:app:lintStandardDebug`（0 错误）、`:app:assembleStandardDebug`、`:app:assembleRemoteDebug` 及核心 JVM 单元测试（架构、更新、免责声明、诊断、远程 `bridge` 与 `usb`）均已通过。

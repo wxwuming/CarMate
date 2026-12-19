@@ -43,7 +43,7 @@
 
 ## 1. hypercar 档案中哪些内容可以探测
 
-下表是对上游字段的分析与车伴（CarMate）的建议，不能作为上游车型结论的独立验证。
+下表是对上游字段的分析与CarMate的建议，不能作为上游车型结论的独立验证。
 依据为 hypercar 的[档案说明][hypercar-doc]、[字段定义][hypercar-source]与[下发 JSON][hypercar-json]。
 
 | 差异 | 获取方式与建议 | 不能作出的推断 |

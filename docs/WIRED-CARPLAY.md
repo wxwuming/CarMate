@@ -13,7 +13,7 @@ iAP2 `CarPlayStartSession`，并要求 CarPlay 模式重枚举（`0x52`，`wInde
 - **免 root 不可行。** 车机先以 USB 主机身份枚举手机，只有看到 Apple VID（`0x05AC`）才会进入 CarPlay 流程。
   普通 App 改不了手机的 USB 设备描述符（由厂商 init 脚本写入 configfs），小米手机对车机始终是小米 VID。
 - **只支持有线的车机，推荐方案是有线转无线盒子**（Carlinkit 一类）：盒子对车机冒充 iPhone，对手机是普通无线
-  CarPlay 接收端，车伴（CarMate）现有的蓝牙 iAP2 + Wi-Fi/AirPlay 链路即可使用。实测前同样不声明支持。
+  CarPlay 接收端，CarMate现有的蓝牙 iAP2 + Wi-Fi/AirPlay 链路即可使用。实测前同样不声明支持。
 - **root 后原生有线可以尝试**，但关键一步（手机切成 USB 主机）取决于具体机型的 Type-C 控制器与内核。
 - **USB 媒体链路可以先脱离车机验证。** root 台架把 `g2` 临时改成 CDC-NCM，手机只经 `usb0` 连到 Mac 上的
   MacPlay AirPlay 接收端口；这证明视频不必占用 Wi-Fi，但没有证明车机的 iPhone 枚举或角色切换流程可用。

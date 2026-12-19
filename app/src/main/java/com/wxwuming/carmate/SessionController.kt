@@ -1484,7 +1484,7 @@ object SessionController {
                     },
                     targetProvider = targetProvider,
                     onPreempted = {
-                        appendLog("SESSION: 正式版 车伴 已接管蓝牙监听——当前调试实例停止连接，避免回连被错误目标拒绝")
+                        appendLog("SESSION: 正式版 CarMate 已接管蓝牙监听——当前调试实例停止连接，避免回连被错误目标拒绝")
                         disconnect(context, DiagnosticCode.SUPERSEDED)
                         ui.phase(t(R.string.sc_bt_listener_conflict))
                         ui.hint { t(R.string.sc_bt_listener_conflict_hint) }
@@ -1981,7 +1981,7 @@ object SessionController {
             }
             if (listenerStart == Iap2BluetoothServer.StartResult.STALE_START) return@run
             if (listenerStart == Iap2BluetoothServer.StartResult.BLOCKED_BY_OTHER_INSTANCE) {
-                appendLog("SESSION: 检测到另一个 车伴 正在使用蓝牙监听——本实例停止，避免两个版本争抢车机回连")
+                appendLog("SESSION: 检测到另一个 CarMate 正在使用蓝牙监听——本实例停止，避免两个版本争抢车机回连")
                 bluetoothClient?.stop()
                 disconnect(context, DiagnosticCode.SUPERSEDED)
                 ui.phase(t(R.string.sc_bt_listener_conflict))

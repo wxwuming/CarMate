@@ -62,7 +62,7 @@ public final class BtAnchorService extends Service {
 
         NotificationManager notifications = getSystemService(NotificationManager.class);
         notifications.createNotificationChannel(
-                new NotificationChannel(CHANNEL_ID, "车伴蓝牙诊断", NotificationManager.IMPORTANCE_LOW));
+                new NotificationChannel(CHANNEL_ID, "CarMate蓝牙诊断", NotificationManager.IMPORTANCE_LOW));
         startForeground(NOTIFICATION_ID, notification("蓝牙诊断链路启动中"));
 
         if (running) {
@@ -150,7 +150,7 @@ public final class BtAnchorService extends Service {
 
     private Notification notification(String text) {
         return new Notification.Builder(this, CHANNEL_ID)
-                .setContentTitle("车伴蓝牙诊断")
+                .setContentTitle("CarMate蓝牙诊断")
                 .setContentText(text)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setOngoing(true)

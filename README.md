@@ -1,17 +1,17 @@
-# 车伴 · CarMate
+# CarMate
 
-<img src="docs/branding/carmate-icon.png" align="right" width="92" height="92" alt="车伴 CarMate 应用图标">
+<img src="docs/branding/carmate-icon.svg" align="right" width="92" height="92" alt="CarMate 应用图标">
 
 **简体中文** · [English](README.en.md) · [下载 APK](https://github.com/wxwuming/CarMate/releases) · [问题反馈](https://github.com/wxwuming/CarMate/issues) · [更新日志](CHANGELOG.md)
 
-[![Android 12+](https://img.shields.io/badge/Android-12%2B-0D84FF?logo=android&logoColor=white)](#安装与连接)
-[![MIT 许可证](https://img.shields.io/badge/License-MIT-16B777.svg)](LICENSE)
+[![Android 12+](https://img.shields.io/badge/Android-12%2B-BF420B?logo=android&logoColor=white)](#安装与连接)
+[![MIT 许可证](https://img.shields.io/badge/License-MIT-168A5B.svg)](LICENSE)
 
-**车伴（CarMate）** 是由 [@wxwuming](https://github.com/wxwuming) 独立打造并维护的无线车机互联应用，
+**CarMate** 是由 [@wxwuming](https://github.com/wxwuming) 独立打造并维护的无线车机互联应用，
 让支持无线 CarPlay 的车机无缝显示小米 CarWith 或自绘智能座舱界面，并支持车机触控与原车音频。
 
-- **独立应用身份**：应用名称为 **车伴**（英文 **CarMate**），独立标准包名为 `com.wxwuming.carmate`（可与旧版或其它同类应用共存安装）。
-- **HyperOS 生态融合视觉**：采用小米 HyperOS 风格的圆润卡片、柔和中性灰画布、清爽亮蓝主题与深色 OLED 适配，并同步重塑自绘车机智能座舱界面。
+- **独立应用身份**：应用名称为 **CarMate**，独立标准包名为 `com.wxwuming.carmate`（可与旧版或其它同类应用共存安装）。
+- **矿石与黑曜石车载中控 UI**：采用北欧工业电车中控设计语言（日间哑光矿石底 / 夜间黑曜石舱面 + 信号铜橙主控 + 翡翠绿实时链路），首屏全宽嵌入式桥接拓扑台配底部单手主连接控制坞与 1dp 建筑细线列表，同步重塑自绘车机仪表盘。
 - **独立更新源**：应用内更新仅从 [wxwuming/CarMate Releases](https://github.com/wxwuming/CarMate/releases) 获取，下载前后均校验 SHA-256、包名、版本与签名证书。
 - **重点增强能力**：持续专注于蓝牙回连稳定性、车机借屏/主屏交接后的画面恢复以及多品牌接收端适配。
 
@@ -27,7 +27,7 @@
 ### 首次连接
 
 1. 准备 Android 12（API 31）及以上版本的手机与支持**无线 CarPlay** 的车机。使用 CarWith 画面源时，手机需已安装小米 CarWith 与小米 CarLife 组件（本仓库不附带这些 APK）。
-2. 打开手机蓝牙与 WLAN，完成与车机的蓝牙配对。打开 **车伴**，在 **连接 → 连接准备 → 选择设备** 中选定目标车机；首次使用建议保持 **车型适配** 为 **自动**。
+2. 打开手机蓝牙与 WLAN，完成与车机的蓝牙配对。打开 **CarMate**，在 **连接 → 连接准备 → 选择设备** 中选定目标车机；首次使用建议保持 **车型适配** 为 **自动**。
 3. 在英雄连接卡中选择 **画面来源**（CarWith 或自绘座舱 UI），按需开启车机侧声音，点击 **启动连接** 并按提示确认加入车机热点。
 4. 画面出现后，在停车状态下依次检查地图刷新、音乐播放、触控滑动与返回原车主页后的画面恢复。切换画面来源前请先断开连接。
 
@@ -94,7 +94,7 @@ Windows PowerShell 使用 `./gradlew.bat :app:assembleStandardDebug`，产物位
 
 ## 开源许可与致谢
 
-**车伴（CarMate）** 由 [@wxwuming](https://github.com/wxwuming) 独立开发与维护，其底层协议基础演化自开源项目
+**CarMate** 由 [@wxwuming](https://github.com/wxwuming) 独立开发与维护，其底层协议基础演化自开源项目
 [wangxso/mcarplay](https://github.com/wangxso/mcarplay)（起点提交 `a9faadf`）及上游
 [CarDeck](https://github.com/shaonialife/cardeck)。
 

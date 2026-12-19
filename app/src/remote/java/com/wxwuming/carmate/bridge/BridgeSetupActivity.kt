@@ -47,7 +47,7 @@ class BridgeSetupActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = "车伴 远程调试"
+        title = "CarMate 远程调试"
 
         val pad = (16 * resources.displayMetrics.density).toInt()
         val root =
