@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Compact CarMate machined badge for top bar and brand header (obsidian square + ceramic C-frame + copper link arrow). -->
+<!-- CarMate Airy Minimalist compact emblem (24dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="32dp"
-    android:height="32dp"
-    android:viewportWidth="32"
-    android:viewportHeight="32">
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
     <path
-        android:fillColor="#14171C"
-        android:pathData="M6,0 L26,0 C29.31,0 32,2.69 32,6 L32,26 C32,29.31 29.31,32 26,32 L6,32 C2.69,32 0,29.31 0,26 L0,6 C0,2.69 2.69,0 6,0 Z" />
-    <path
-        android:pathData="M21.5,8.5 L12.5,8.5 C9.7,8.5 7.5,10.7 7.5,13.5 L7.5,18.5 C7.5,21.3 9.7,23.5 12.5,23.5 L21.5,23.5"
+        android:pathData="M16.2,6.2 L10.2,6.2 C7.0,6.2 4.5,8.8 4.5,12 C4.5,15.2 7.0,17.8 10.2,17.8 L16.2,17.8"
         android:fillColor="#00000000"
-        android:strokeColor="#F3F2EE"
-        android:strokeWidth="2.6"
-        android:strokeLineCap="square"
-        android:strokeLineJoin="miter" />
+        android:strokeColor="@color/ui_text"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
     <path
-        android:pathData="M13,16 L22.5,16"
+        android:pathData="M10.2,12 L18.2,12"
         android:fillColor="#00000000"
-        android:strokeColor="#F0642A"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="square" />
+        android:strokeColor="@color/ui_accent"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round" />
     <path
-        android:pathData="M19.5,12.5 L23.5,16 L19.5,19.5"
+        android:pathData="M15.4,9.2 L18.6,12 L15.4,14.8"
         android:fillColor="#00000000"
-        android:strokeColor="#F0642A"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="square"
-        android:strokeLineJoin="miter" />
+        android:strokeColor="@color/ui_accent"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/ui_ok"
+        android:pathData="M9.6,12 m-1.4,0 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0" />
 </vector>

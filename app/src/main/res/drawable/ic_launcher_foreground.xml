@@ -1,35 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CarMate adaptive icon foreground: machined bridge emblem (interlocking phone-to-cockpit frame + signal copper link node). -->
+<!-- CarMate Airy Minimalist adaptive icon foreground: fluid rounded cabin-bridge C-arc + horizon-teal flow arrow. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Outer architectural C-arc framing the cabin horizon -->
+    <!-- Fluid rounded C-arc representing the cabin horizon -->
     <path
-        android:pathData="M68,36 L44,36 C37.4,36 32,41.4 32,48 L32,60 C32,66.6 37.4,72 44,72 L68,72"
+        android:pathData="M67,37 L48,37 C38.6,37 31,44.6 31,54 C31,63.4 38.6,71 48,71 L67,71"
         android:fillColor="#00000000"
-        android:strokeColor="#F3F2EE"
-        android:strokeWidth="6.5"
-        android:strokeLineCap="square"
-        android:strokeLineJoin="miter" />
-    <!-- Precision bridge conduit rail -->
+        android:strokeColor="#161B22"
+        android:strokeWidth="6.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Horizon-teal wireless link bridge -->
     <path
-        android:pathData="M45,54 L66,54"
+        android:pathData="M48,54 L71,54"
         android:fillColor="#00000000"
-        android:strokeColor="#F0642A"
-        android:strokeWidth="5.5"
-        android:strokeLineCap="square" />
-    <!-- Forward cockpit directional chevron -->
+        android:strokeColor="#0E7C90"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round" />
+    <!-- Soft rounded forward chevron -->
     <path
-        android:pathData="M61,46 L71,54 L61,62"
+        android:pathData="M63.5,46.5 L72,54 L63.5,61.5"
         android:fillColor="#00000000"
-        android:strokeColor="#F0642A"
-        android:strokeWidth="5.5"
-        android:strokeLineCap="square"
-        android:strokeLineJoin="miter" />
-    <!-- Live signal copper detent node -->
+        android:strokeColor="#0E7C90"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Anchor dot -->
     <path
-        android:fillColor="#F0642A"
-        android:pathData="M41.5,50.5 L48.5,50.5 L48.5,57.5 L41.5,57.5 Z" />
+        android:fillColor="#168A62"
+        android:pathData="M45,54 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
 </vector>

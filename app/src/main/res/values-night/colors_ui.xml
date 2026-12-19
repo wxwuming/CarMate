@@ -1,35 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- CarMate Mineral & Obsidian Automotive Console — Night Anodized Obsidian palette (WCAG AA >= 4.5:1). -->
-    <color name="ui_bg">#0B0D10</color>
-    <color name="ui_card">#13161B</color>
-    <color name="ui_field">#1C2027</color>
-    <color name="ui_track">#292E37</color>
-    <color name="ui_text">#F0F2F5</color>
-    <color name="ui_text_secondary">#949CA8</color>
-    <color name="ui_text_disabled">#5B626E</color>
-    <!-- Luminous Signal Copper automotive actuator & state indicator -->
-    <color name="ui_accent">#F0642A</color>
-    <color name="ui_accent_fill">#C2410C</color>
-    <color name="ui_accent_text">#FF8A54</color>
+    <!-- CarMate Airy Minimalist — Midnight Mist Night Palette (WCAG AA >= 4.5:1). -->
+    <color name="ui_bg">#0E1116</color>
+    <color name="ui_card">#151921</color>
+    <color name="ui_field">#1D232E</color>
+    <color name="ui_track">#2A313E</color>
+    <color name="ui_text">#EDF1F5</color>
+    <color name="ui_text_secondary">#96A0AD</color>
+    <color name="ui_text_disabled">#5E6775</color>
+    <!-- Luminous Mist Teal surgical accent -->
+    <color name="ui_accent">#38B2C6</color>
+    <color name="ui_accent_fill">#0F7A8C</color>
+    <color name="ui_accent_text">#59CAE0</color>
     <color name="ui_on_accent">#FFFFFF</color>
-    <color name="ui_accent_tint">#24F0642A</color>
-    <color name="ui_accent_soft">#7AF0642A</color>
-    <!-- Emerald live link, instrument crimson, signal amber -->
-    <color name="ui_ok">#2BD185</color>
-    <color name="ui_ok_text">#46E09A</color>
-    <color name="ui_ok_tint">#222BD185</color>
-    <color name="ui_error">#F25757</color>
-    <color name="ui_error_text">#FF7A7A</color>
-    <color name="ui_error_tint">#24F25757</color>
-    <color name="ui_warn">#F5A623</color>
-    <color name="ui_warn_text">#FFBE55</color>
-    <color name="ui_warn_tint">#22F5A623</color>
-    <color name="ui_ripple">#24F0F2F5</color>
-    <!-- Recessed Link Console Stage & Master Actuator -->
-    <color name="ui_hero_start">#151920</color>
-    <color name="ui_hero_end">#101318</color>
-    <color name="ui_hero_stroke">#282E38</color>
-    <color name="ui_cta_start">#C2410C</color>
-    <color name="ui_cta_end">#AC3808</color>
+    <color name="ui_accent_tint">#1F38B2C6</color>
+    <color name="ui_accent_soft">#6638B2C6</color>
+    <!-- Sage mint connected, soft crimson error, warm amber warning -->
+    <color name="ui_ok">#34C78A</color>
+    <color name="ui_ok_text">#5CE0A8</color>
+    <color name="ui_ok_tint">#1F34C78A</color>
+    <color name="ui_error">#EB6565</color>
+    <color name="ui_error_text">#FF8A8A</color>
+    <color name="ui_error_tint">#1FEB6565</color>
+    <color name="ui_warn">#EBB043</color>
+    <color name="ui_warn_text">#FFCB6B</color>
+    <color name="ui_warn_tint">#1FEBB043</color>
+    <color name="ui_ripple">#1FEDF1F5</color>
+    <!-- Airy Link Stage & Primary Pill -->
+    <color name="ui_hero_start">#171C25</color>
+    <color name="ui_hero_end">#131720</color>
+    <color name="ui_hero_stroke">#262D3A</color>
+    <color name="ui_cta_start">#0F7A8C</color>
+    <color name="ui_cta_end">#0B6878</color>
 </resources>

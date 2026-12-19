@@ -1,23 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108" role="img" aria-label="CarMate App Icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="256" height="256" role="img" aria-label="CarMate Icon">
   <defs>
-    <linearGradient id="chassis" x1="54" y1="0" x2="54" y2="108" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#232830" />
-      <stop offset="45%" stop-color="#15181E" />
-      <stop offset="100%" stop-color="#0C0E12" />
+    <linearGradient id="bg" x1="18" y1="8" x2="94" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#F1F7F9"/>
+      <stop offset="100%" stop-color="#E1EFF3"/>
     </linearGradient>
-    <clipPath id="squircle">
-      <rect x="4" y="4" width="100" height="100" rx="22" ry="22" />
-    </clipPath>
   </defs>
-  <g clip-path="url(#squircle)">
-    <rect x="0" y="0" width="108" height="108" fill="url(#chassis)" />
-    <rect x="14" y="14" width="80" height="80" rx="12" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1" />
-    <!-- Architectural C-frame -->
-    <path d="M72,32 L44,32 C35.2,32 28,39.2 28,48 L28,60 C28,68.8 35.2,76 44,76 L72,76"
-          fill="none" stroke="#F3F2EE" stroke-width="7.2" stroke-linecap="square" stroke-linejoin="miter" />
-    <!-- Signal Copper Bridge Conduit -->
-    <path d="M44,54 L69,54" fill="none" stroke="#F0642A" stroke-width="6.2" stroke-linecap="square" />
-    <path d="M62,44.5 L74.5,54 L62,63.5" fill="none" stroke="#F0642A" stroke-width="6.2" stroke-linecap="square" stroke-linejoin="miter" />
-    <rect x="40" y="50" width="8" height="8" fill="#F0642A" />
-  </g>
+  <rect x="4" y="4" width="100" height="100" rx="24" fill="url(#bg)" stroke="#DCE6EB" stroke-width="1.5"/>
+  <circle cx="54" cy="54" r="36" fill="none" stroke="#0E7C90" stroke-opacity="0.10" stroke-width="1.2"/>
+  <path d="M67 37 L48 37 C38.6 37 31 44.6 31 54 C31 63.4 38.6 71 48 71 L67 71" fill="none" stroke="#161B22" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48 54 L71 54" fill="none" stroke="#0E7C90" stroke-width="5.4" stroke-linecap="round"/>
+  <path d="M63.5 46.5 L72 54 L63.5 61.5" fill="none" stroke="#0E7C90" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="45" cy="54" r="3.6" fill="#168A62"/>
 </svg>

@@ -1,8 +1,8 @@
 package com.wxwuming.carmate.ui.car
 
 /**
- * CarMate 自绘车机仪表盘调色板：矿石与黑曜石中控台（Mineral & Obsidian Console）。
- * 日间采用暖矿石石材底 + 信号铜橙主控；夜间采用阳极黑曜石舱面 + 发光铜橙与翡翠绿状态。
+ * CarMate 自绘车机仪表盘调色板：简约轻盈（Airy Minimalist — Cloud & Mist / Midnight Mist）。
+ * 日间采用清透云雾白 + 地平线青强调；夜间采用静谧雾夜炭灰 + 柔和雾青与青翠状态，夜间不刺眼。
  */
 internal class DashboardPalette(
     val backdrop: IntArray,
@@ -20,32 +20,32 @@ internal class DashboardPalette(
     companion object {
         val LIGHT =
             DashboardPalette(
-                backdrop = intArrayOf(0xffebe8e0.toInt(), 0xfff3f2ee.toInt(), 0xffe6e3da.toInt()),
-                dock = 0xfffaf9f6.toInt(),
-                card = 0xfffaf9f6.toInt(),
-                control = 0xffe8e6df.toInt(),
-                text = 0xff141618.toInt(),
-                muted = 0xff545961.toInt(),
-                track = 0xffd5d1c7.toInt(),
-                accent = 0xffbf420b.toInt(),
+                backdrop = intArrayOf(0xfff1f5f8.toInt(), 0xfff6f8fa.toInt(), 0xffebf1f5.toInt()),
+                dock = 0xffffffff.toInt(),
+                card = 0xffffffff.toInt(),
+                control = 0xffedf1f5.toInt(),
+                text = 0xff161b22.toInt(),
+                muted = 0xff525c68.toInt(),
+                track = 0xffdce2e8.toInt(),
+                accent = 0xff0b6e7f.toInt(),
                 onAccent = 0xffffffff.toInt(),
-                charging = 0xff168a5b.toInt(),
-                ripple = 0x24d45217,
+                charging = 0xff168a62.toInt(),
+                ripple = 0x1e0e7c90,
             )
 
         val DARK =
             DashboardPalette(
-                backdrop = intArrayOf(0xff090b0e.toInt(), 0xff0f1217.toInt(), 0xff0b0d10.toInt()),
-                dock = 0xff13161b.toInt(),
-                card = 0xff161a21.toInt(),
-                control = 0xff1e232c.toInt(),
-                text = 0xfff0f2f5.toInt(),
-                muted = 0xff949ca8.toInt(),
-                track = 0xff2c323d.toInt(),
-                accent = 0xfff0642a.toInt(),
-                onAccent = 0xff0b0d10.toInt(),
-                charging = 0xff2bd185.toInt(),
-                ripple = 0x33f0642a,
+                backdrop = intArrayOf(0xff0c0f14.toInt(), 0xff0e1116.toInt(), 0xff11161e.toInt()),
+                dock = 0xff151921.toInt(),
+                card = 0xff181d27.toInt(),
+                control = 0xff202633.toInt(),
+                text = 0xffedf1f5.toInt(),
+                muted = 0xff96a0ad.toInt(),
+                track = 0xff2a313e.toInt(),
+                accent = 0xff38b2c6.toInt(),
+                onAccent = 0xff0e1116.toInt(),
+                charging = 0xff34c78a.toInt(),
+                ripple = 0x2938b2c6,
             )
     }
 }
