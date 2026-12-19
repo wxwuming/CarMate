@@ -1,19 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_enabled="false">
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/ui_ripple">
+    <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/ui_track" />
-            <corners android:radius="999dp" />
+            <solid android:color="@color/ui_error_tint" />
+            <stroke android:width="1dp" android:color="@color/ui_error" />
+            <corners android:radius="8dp" />
         </shape>
     </item>
-    <item>
-        <ripple android:color="@color/ui_ripple">
-            <item>
-                <shape android:shape="rectangle">
-                    <solid android:color="@color/ui_error_tint" />
-                    <corners android:radius="999dp" />
-                </shape>
-            </item>
-        </ripple>
-    </item>
-</selector>
+</ripple>

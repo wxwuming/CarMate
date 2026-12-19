@@ -1,22 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- HyperOS 主操作胶囊按钮：清爽亮蓝渐变 + 按压波纹 -->
+<!-- Machined Signal Copper primary actuator: crisp 8dp corner radius, flat industrial fill, tactile ripple. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="false">
         <shape android:shape="rectangle">
             <solid android:color="@color/ui_track" />
-            <corners android:radius="999dp" />
+            <corners android:radius="8dp" />
         </shape>
     </item>
     <item>
-        <ripple android:color="#38FFFFFF">
+        <ripple android:color="#33FFFFFF">
             <item>
                 <shape android:shape="rectangle">
-                    <gradient
-                        android:angle="0"
-                        android:startColor="@color/ui_cta_start"
-                        android:endColor="@color/ui_cta_end"
-                        android:type="linear" />
-                    <corners android:radius="999dp" />
+                    <solid android:color="@color/ui_accent_fill" />
+                    <corners android:radius="8dp" />
                 </shape>
             </item>
         </ripple>

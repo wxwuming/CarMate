@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0D84FF</color>
+    <color name="ic_launcher_background">#14171C</color>
 
-    <!-- 兼容别名：全部映射至 HyperOS 生态 ui_* 令牌（见 colors_ui.xml / values-night）。 -->
+    <!-- Token aliases mapped to the Mineral & Obsidian Console palette (colors_ui.xml / values-night). -->
     <color name="m3_surface">@color/ui_bg</color>
     <color name="m3_surface_low">@color/ui_card</color>
     <color name="m3_surface_highest">@color/ui_track</color>
@@ -24,7 +24,7 @@
     <color name="m3_amber">@color/ui_warn</color>
     <color name="m3_mono_dim">@color/ui_text_secondary</color>
     <color name="m3_mono_key">@color/ui_accent_text</color>
-    <!-- 日志控制台在浅色模式下保持终端深色底，提升对比可读性 -->
-    <color name="m3_console_text">#7EE2B8</color>
-    <color name="m3_console_bg">#0D1117</color>
+    <!-- Monospace telemetry/log console stays dark obsidian in both light and dark modes for contrast -->
+    <color name="m3_console_text">#6AE3AA</color>
+    <color name="m3_console_bg">#0C0E12</color>
 </resources>

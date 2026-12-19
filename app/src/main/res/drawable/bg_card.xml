@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/ui_card" />
-    <corners android:radius="@dimen/ui_radius_card" />
-</shape>
+<!-- Architectural flat band container with 1dp top & bottom hairline rules (no rounded bubble card). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/ui_track" />
+        </shape>
+    </item>
+    <item android:top="1dp" android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/ui_card" />
+        </shape>
+    </item>
+</layer-list>

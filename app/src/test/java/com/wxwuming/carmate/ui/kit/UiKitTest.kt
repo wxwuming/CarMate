@@ -11,8 +11,8 @@ import org.junit.Test
 class UiKitTest {
     @Test
     fun stepperColorsFollowTheTokenTable() {
-        assertEquals(R.color.ui_accent, StepperView.colorFor(StepState.DONE))
-        assertEquals(R.color.ui_accent_soft, StepperView.colorFor(StepState.ACTIVE))
+        assertEquals(R.color.ui_ok, StepperView.colorFor(StepState.DONE))
+        assertEquals(R.color.ui_accent, StepperView.colorFor(StepState.ACTIVE))
         assertEquals(R.color.ui_error, StepperView.colorFor(StepState.FAILED))
         assertEquals(R.color.ui_track, StepperView.colorFor(StepState.PENDING))
     }

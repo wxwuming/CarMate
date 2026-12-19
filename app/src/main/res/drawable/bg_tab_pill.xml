@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- HyperOS 底部导航栏选中胶囊指示器 -->
+<!-- Bottom navigation active top-edge rail indicator (2.5dp signal copper precision bar, zero puffy pill). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_selected="true">
-        <shape android:shape="rectangle">
-            <solid android:color="@color/ui_accent_tint" />
-            <corners android:radius="999dp" />
-        </shape>
+        <layer-list>
+            <item android:gravity="top|center_horizontal" android:width="32dp" android:height="2.5dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/ui_accent" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
     <item>
         <color android:color="@android:color/transparent" />

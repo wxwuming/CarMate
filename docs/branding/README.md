@@ -1,13 +1,9 @@
-# App Icon
+# CarMate Brand Assets
 
-The **CarMate（车伴）** mark combines a HyperOS-inspired cobalt-azure gradient
-with a minimalist sculpted car silhouette and twin wireless connection arcs.
-Everything is authored as clean geometric vector paths with transparent `evenOdd`
-cutouts, so it adapts cleanly to Android adaptive icon masks and Android 13+
-monochrome themed icons.
+The **CarMate** mark uses the Mineral & Obsidian Automotive Console design language:
+an anodized obsidian chassis (`#232830 -> #0C0E12`), a crisp architectural ceramic C-frame (`#F3F2EE`),
+and a signal-copper bridge conduit chevron (`#F0642A`).
 
-- `carmate-icon.svg`: editable presentation version of the icon.
-- `carmate-icon.png`: 512 × 512 preview for the READMEs and repository page.
-- `app/src/main/res/drawable/ic_launcher_background.xml`: Android gradient layer.
-- `app/src/main/res/drawable/ic_launcher_foreground.xml`: Android foreground & monochrome mark.
-- `app/src/main/res/drawable/ic_carmate_badge.xml`: compact in-app squircle brand mark.
+- [carmate-icon.svg](carmate-icon.svg): Master vector artwork.
+- Android adaptive icon layers live in `app/src/main/res/drawable/ic_launcher_background.xml`,
+  `app/src/main/res/drawable/ic_launcher_foreground.xml`, and `app/src/main/res/drawable/ic_carmate_badge.xml`.

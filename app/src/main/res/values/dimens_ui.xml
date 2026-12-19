@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- CarMate（车伴）HyperOS 风格字号与圆角阶梯 -->
-    <dimen name="ui_text_display">27sp</dimen>
-    <dimen name="ui_text_title">19sp</dimen>
-    <dimen name="ui_text_body">15sp</dimen>
-    <dimen name="ui_text_label">13sp</dimen>
-    <dimen name="ui_text_caption">12sp</dimen>
+    <!-- CarMate Mineral & Obsidian Console — crisp automotive type scale & machined corner radii -->
+    <dimen name="ui_text_display">26sp</dimen>
+    <dimen name="ui_text_title">18sp</dimen>
+    <dimen name="ui_text_body">14.5sp</dimen>
+    <dimen name="ui_text_label">12.5sp</dimen>
+    <dimen name="ui_text_caption">11.5sp</dimen>
 
-    <!-- HyperOS 柔和圆润大圆角 -->
-    <dimen name="ui_radius_card">22dp</dimen>
-    <dimen name="ui_radius_hero">24dp</dimen>
-    <dimen name="ui_radius_field">14dp</dimen>
+    <!-- Machined automotive geometry: crisp 10dp/8dp radii, zero puffy bubbles -->
+    <dimen name="ui_radius_card">10dp</dimen>
+    <dimen name="ui_radius_hero">0dp</dimen>
+    <dimen name="ui_radius_field">8dp</dimen>
 
-    <!-- 8dp 栅格 -->
+    <!-- 8dp spatial grid -->
     <dimen name="ui_space_1">4dp</dimen>
     <dimen name="ui_space_2">8dp</dimen>
     <dimen name="ui_space_3">12dp</dimen>
@@ -20,8 +20,8 @@
     <dimen name="ui_space_5">20dp</dimen>
     <dimen name="ui_space_6">24dp</dimen>
     <dimen name="ui_space_8">32dp</dimen>
-    <dimen name="ui_page_margin">20dp</dimen>
+    <dimen name="ui_page_margin">18dp</dimen>
 
     <dimen name="ui_touch_min">48dp</dimen>
-    <dimen name="ui_card_elevation">1dp</dimen>
+    <dimen name="ui_card_elevation">0dp</dimen>
 </resources>

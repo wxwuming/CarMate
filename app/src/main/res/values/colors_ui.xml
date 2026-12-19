@@ -1,38 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- CarMate（车伴）HyperOS 生态融合风浅色令牌：柔和中性灰底 + 纯白圆润卡片 + 清爽亮蓝。
-         深色值在 values-night/colors_ui.xml。 -->
-    <color name="ui_bg">#F7F7F7</color>
-    <color name="ui_card">#FFFFFF</color>
-    <color name="ui_field">#F1F3F6</color>
-    <color name="ui_track">#E5E8ED</color>
-    <color name="ui_text">#1A1C1E</color>
-    <color name="ui_text_secondary">#666D77</color>
-    <color name="ui_text_disabled">#A8B0BA</color>
-    <color name="ui_accent">#0D84FF</color>
-    <!-- accent 作进度条与图标；accent_fill 是主按钮/激活态底（白字对比度 ≥4.5）；accent_text 作次按钮与链接文字 -->
-    <color name="ui_accent_fill">#0B74E5</color>
-    <color name="ui_accent_text">#0A66CC</color>
+    <!-- CarMate Mineral & Obsidian Automotive Console — Daylight Mineral Stone palette (WCAG AA >= 4.5:1). -->
+    <color name="ui_bg">#F3F2EE</color>
+    <color name="ui_card">#FAF9F6</color>
+    <color name="ui_field">#E8E6DF</color>
+    <color name="ui_track">#D5D1C7</color>
+    <color name="ui_text">#141618</color>
+    <color name="ui_text_secondary">#545961</color>
+    <color name="ui_text_disabled">#8E939B</color>
+    <!-- Signal Copper automotive actuator & state indicator -->
+    <color name="ui_accent">#D45217</color>
+    <color name="ui_accent_fill">#BF420B</color>
+    <color name="ui_accent_text">#A83808</color>
     <color name="ui_on_accent">#FFFFFF</color>
-    <!-- 次按钮/图标瓷砖柔和蓝底：accent 9% -->
-    <color name="ui_accent_tint">#170D84FF</color>
-    <!-- 进行中的进度段：accent 40% -->
-    <color name="ui_accent_soft">#660D84FF</color>
-    <!-- 状态色（色块与图标用原色，文字用 *_text 保障 WCAG AA 对比度） -->
-    <color name="ui_ok">#16B777</color>
-    <color name="ui_ok_text">#0F7E52</color>
-    <color name="ui_ok_tint">#1A16B777</color>
-    <color name="ui_error">#FA4549</color>
-    <color name="ui_error_text">#C62428</color>
-    <color name="ui_error_tint">#1AFA4549</color>
-    <color name="ui_warn">#FF8F1F</color>
-    <color name="ui_warn_text">#9A4D00</color>
-    <color name="ui_warn_tint">#1AFF8F1F</color>
-    <color name="ui_ripple">#140D84FF</color>
-    <!-- 英雄卡微渐变与细描边令牌 -->
-    <color name="ui_hero_start">#F2F8FF</color>
-    <color name="ui_hero_end">#FFFFFF</color>
-    <color name="ui_hero_stroke">#1A0D84FF</color>
-    <color name="ui_cta_start">#2692FF</color>
-    <color name="ui_cta_end">#0B74E5</color>
+    <color name="ui_accent_tint">#1AD45217</color>
+    <color name="ui_accent_soft">#70D45217</color>
+    <!-- Emerald live link, instrument crimson, signal amber -->
+    <color name="ui_ok">#168A5B</color>
+    <color name="ui_ok_text">#0F6E47</color>
+    <color name="ui_ok_tint">#1A168A5B</color>
+    <color name="ui_error">#D6302C</color>
+    <color name="ui_error_text">#B0211D</color>
+    <color name="ui_error_tint">#1AD6302C</color>
+    <color name="ui_warn">#C97A0A</color>
+    <color name="ui_warn_text">#8A5100</color>
+    <color name="ui_warn_tint">#1AC97A0A</color>
+    <color name="ui_ripple">#1A141618</color>
+    <!-- Recessed Link Console Stage & Master Actuator -->
+    <color name="ui_hero_start">#EAE8E1</color>
+    <color name="ui_hero_end">#E4E1D9</color>
+    <color name="ui_hero_stroke">#CFCCC2</color>
+    <color name="ui_cta_start">#BF420B</color>
+    <color name="ui_cta_end">#A83808</color>
 </resources>

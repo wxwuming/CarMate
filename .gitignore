@@ -40,6 +40,7 @@ keystore.properties
 # External reference sources and local session artifacts
 reference/
 .zcode/
+.impeccable/
 
 # Vehicle replay fixtures can contain device and hotspot identifiers
 app/src/test/resources/carplay/fixtures/*.jsonl

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 手机侧设置内容页：头部 + 车机显示设置面板容器 -->
+<!-- CarMate Car Display Settings host — Mineral & Obsidian architectural top bar. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -11,31 +11,38 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        android:minHeight="56dp"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="10dp">
+        android:paddingStart="10dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="8dp">
 
         <ImageView
             android:id="@+id/btnBack"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="@drawable/bg_ripple_circle"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_tbtn"
             android:contentDescription="@string/cd_back"
-            android:padding="8dp"
-            app:tint="@color/ui_text"
-            android:src="@drawable/ic_chev_left" />
+            android:padding="10dp"
+            android:src="@drawable/ic_chev_left"
+            app:tint="@color/ui_text" />
 
         <TextView
             android:id="@+id/contentTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="6dp"
+            android:letterSpacing="-0.02"
             android:textColor="@color/ui_text"
-            android:textSize="18sp"
+            android:textSize="19sp"
             android:textStyle="bold" />
     </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/ui_track" />
 
     <FrameLayout
         android:id="@+id/settingsContainer"

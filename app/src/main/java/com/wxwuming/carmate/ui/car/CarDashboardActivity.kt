@@ -312,7 +312,7 @@ class CarDashboardActivity :
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     clipToOutline = true
                 }.themed {
-                    background = rounded(palette.control, 18)
+                    background = rounded(palette.control, 8, bordered = true)
                 }
         val metadata = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         title = label("", 19, bold = true)
@@ -383,7 +383,8 @@ class CarDashboardActivity :
                             format12Hour = "h:mm"
                             format24Hour = "HH:mm"
                             textSize = 22f
-                            typeface = Typeface.DEFAULT_BOLD
+                            typeface = Typeface.MONOSPACE
+                            paint.isFakeBoldText = true
                             gravity = Gravity.CENTER
                         }.themed {
                             setTextColor(palette.text)
@@ -414,7 +415,7 @@ class CarDashboardActivity :
                     addView(it, LinearLayout.LayoutParams(dp(60), dp(48)).apply { setMargins(0, dp(3), 0, dp(3)) })
                 }
             }.themed {
-                background = rounded(palette.dock, 22)
+                background = rounded(palette.dock, 10, bordered = true)
             }
 
     private fun createAppDrawer(): View {
@@ -918,7 +919,11 @@ class CarDashboardActivity :
         }
 
     private fun actionBackground(color: Int) =
-        RippleDrawable(ColorStateList.valueOf(palette.ripple), rounded(color, 14), rounded(Color.WHITE, 14))
+        RippleDrawable(
+            ColorStateList.valueOf(palette.ripple),
+            rounded(color, 8, bordered = color != palette.accent),
+            rounded(Color.WHITE, 8),
+        )
 
     private fun label(
         text: String,
@@ -952,9 +957,11 @@ class CarDashboardActivity :
     private fun rounded(
         color: Int,
         radius: Int,
+        bordered: Boolean = false,
     ) = GradientDrawable().apply {
         setColor(color)
         cornerRadius = dp(radius).toFloat()
+        if (bordered) setStroke(dp(1), palette.track)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()

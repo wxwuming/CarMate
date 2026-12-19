@@ -71,6 +71,7 @@ import com.wxwuming.carmate.ui.ReceiverDetectionDialog
 import com.wxwuming.carmate.ui.ScreenDimmer
 import com.wxwuming.carmate.ui.TargetPickerController
 import com.wxwuming.carmate.ui.WhatsNewDialog
+import com.wxwuming.carmate.ui.kit.LinkConsoleView
 import com.wxwuming.carmate.ui.kit.StepperView
 import com.wxwuming.carmate.ui.reconnectGuidanceBlock
 import com.wxwuming.carmate.update.WhatsNew
@@ -103,6 +104,8 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var btIdentityProbeRunning = false
     private lateinit var heroDot: View
     private lateinit var heroStateText: TextView
+    private lateinit var linkConsole: LinkConsoleView
+    private lateinit var masterActionDock: View
     private lateinit var btnResidualCleanup: TextView
     private lateinit var heroSubline: TextView
     private lateinit var reconnectGuidance: TextView
@@ -756,7 +759,7 @@ class MainActivity : AppCompatActivity() {
             val exempt = BatteryExemption.isExempt(this)
             if (BatteryExemption.shouldPrompt(exempt, batteryPromptShown)) {
                 batteryPromptShown = true
-                log("POWER: 未豁免电池优化——锁屏后系统可能冻结 车伴 并断网，提示用户设置")
+                log("POWER: 未豁免电池优化——锁屏后系统可能冻结 CarMate 并断网，提示用户设置")
                 showBatteryExemptionGuidance()
             } else {
                 startConnectionUnchecked()
@@ -774,7 +777,7 @@ class MainActivity : AppCompatActivity() {
                     DarkMessageDialog.Action(getString(R.string.action_connect_anyway)) { startConnectionUnchecked() },
                     DarkMessageDialog.Action(getString(R.string.action_go_grant), DarkMessageDialog.Emphasis.PRIMARY) {
                         if (!BatteryExemption.openSettings(this)) {
-                            log("POWER: 无法打开电池优化设置，请到 设置 → 应用 → 车伴 → 省电策略 手动设为无限制")
+                            log("POWER: 无法打开电池优化设置，请到 设置 → 应用 → CarMate → 省电策略 手动设为无限制")
                         }
                     },
                 ),
@@ -791,7 +794,7 @@ class MainActivity : AppCompatActivity() {
                     DarkMessageDialog.Action(getString(R.string.action_connect_anyway)) { continueAfterBackgroundStartCheck() },
                     DarkMessageDialog.Action(getString(R.string.action_go_grant), DarkMessageDialog.Emphasis.PRIMARY) {
                         if (!CarLifeLauncher.openBackgroundStartSettings(this)) {
-                            log("CARLIFE: 无法打开权限页，请到 设置 → 应用 → 车伴 → 权限 手动开启")
+                            log("CARLIFE: 无法打开权限页，请到 设置 → 应用 → CarMate → 权限 手动开启")
                         }
                     },
                 ),
@@ -994,6 +997,8 @@ class MainActivity : AppCompatActivity() {
         btIdentityBadge = findViewById(R.id.btIdentityBadge)
         heroDot = findViewById(R.id.heroDot)
         heroStateText = findViewById(R.id.heroStateText)
+        linkConsole = findViewById(R.id.linkConsole)
+        masterActionDock = findViewById(R.id.masterActionDock)
         btnResidualCleanup = findViewById(R.id.btnResidualCleanup)
         btnResidualCleanup.setOnClickListener {
             pendingResidualDisplays?.let { promptResidualDisplays(it) }
@@ -1568,7 +1573,7 @@ class MainActivity : AppCompatActivity() {
         CarInputClient.logSink = { line -> log(line) }
         MediaSessionsState.logSink = { line -> log(line) }
 
-        log("CarMate（车伴）就绪")
+        log("CarMate就绪")
         log("真车：与车机蓝牙配对 + 手机加入车机热点 -> 点「启动连接」（自动主动连入车机）")
         log("测试台：两台手机蓝牙配对 -> 备用机跑 xcertplay 无线模式 -> 点「启动连接」等待回连")
     }
@@ -1902,6 +1907,13 @@ class MainActivity : AppCompatActivity() {
                 View.GONE
             }
 
+        linkConsole.setLinkState(
+            when (s) {
+                HeroState.IDLE -> LinkConsoleView.LinkState.IDLE
+                HeroState.CONNECTING -> LinkConsoleView.LinkState.CONNECTING
+                HeroState.CONNECTED -> LinkConsoleView.LinkState.CONNECTED
+            },
+        )
         when (s) {
             HeroState.IDLE -> {
                 val pending = pendingResidualDisplays
@@ -2104,6 +2116,7 @@ class MainActivity : AppCompatActivity() {
         }
         // 横屏时英雄卡是 contentArea 里的固定层（见 applyContentLayout），只属于连接页
         findViewById<View>(R.id.heroCard).visibility = if (index == 0) View.VISIBLE else View.GONE
+        masterActionDock.visibility = if (index == 0) View.VISIBLE else View.GONE
         // 用户可能刚从系统设置返回：进入诊断页时刷新授权状态。
         if (index == 2) updateNotificationAccessRow()
     }
@@ -2556,9 +2569,9 @@ class MainActivity : AppCompatActivity() {
         val hero = findViewById<android.widget.LinearLayout>(R.id.heroCard)
         val detail = findViewById<android.widget.LinearLayout>(R.id.detailColumn)
         val density = resources.displayMetrics.density
-        val gap = (12 * density).toInt()
-        val padTop = ((if (landscape) 12 else 20) * density).toInt()
-        val padBottom = ((if (landscape) 12 else 16) * density).toInt()
+        val gap = (1 * density).toInt()
+        val padTop = ((if (landscape) 12 else 18) * density).toInt()
+        val padBottom = ((if (landscape) 12 else 18) * density).toInt()
         hero.setPadding(hero.paddingStart, padTop, hero.paddingEnd, padBottom)
         row.orientation = android.widget.LinearLayout.VERTICAL
         if (landscape) {
@@ -2566,23 +2579,14 @@ class MainActivity : AppCompatActivity() {
                 row.removeView(hero)
                 contentArea.addView(hero)
             }
-            // 宽度用**屏幕宽减页面内边距**推算，不读 contentArea.width：
-            // 旋转瞬间后者还是旧方向的测量值（竖屏 1168 → 英雄卡只有 537px，
-            // 副标题被挤成三行，真机截图暴露）。
-            val pagePadding =
-                (16 * resources.displayMetrics.density * 2).toInt()
-            val available =
-                (resources.displayMetrics.widthPixels - pagePadding).coerceAtLeast(1)
-            val heroWidth = (available * 0.46f).toInt().coerceAtLeast(1)
-            // 高度必须 WRAP_CONTENT：FrameLayout 会把 MATCH_PARENT/WRAP 视作铺满，
-            // 铺满会把按钮顶到卡片底缘、副标题挤成三行（真机截图暴露）
+            val available = resources.displayMetrics.widthPixels.coerceAtLeast(1)
+            val heroWidth = (available * 0.45f).toInt().coerceAtLeast(1)
             hero.layoutParams =
                 android.widget.FrameLayout
                     .LayoutParams(
                         heroWidth,
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                     ).apply { gravity = android.view.Gravity.START or android.view.Gravity.TOP }
-            // 右侧内容让出英雄卡宽度（含间距）：滚动条仍在屏幕右缘
             scroll.setPadding(heroWidth + gap, scroll.paddingTop, scroll.paddingEnd, scroll.paddingBottom)
             (detail.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
                 width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -2603,7 +2607,7 @@ class MainActivity : AppCompatActivity() {
             (hero.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
                 width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
                 weight = 0f
-                topMargin = gap
+                topMargin = 0
                 marginEnd = 0
             }
             scroll.setPadding(0, scroll.paddingTop, scroll.paddingEnd, scroll.paddingBottom)
