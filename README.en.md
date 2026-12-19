@@ -12,7 +12,7 @@
 CarPlay head units with audio and touch input.
 
 - **Standalone App Identity**: Named **CarMate**, with its own package ID `com.wxwuming.carmate` (installable alongside legacy/upstream builds).
-- **Mineral & Obsidian Console UI**: Scandinavian-industrial automotive console architecture featuring a full-bleed recessed Link Stage with live bridge topology, 1dp architectural hairline lists, thumb-zone Master Connect Dock, and WCAG AA daylight Mineral Stone / night Anodized Obsidian palettes across phone and car dashboard.
+- **Jetpack Compose Airy Minimalist UI**: completely rebuilt with Jetpack Compose + Material 3 (`Drive / Garage / Lab / Settings` adaptive navigation), Cloud & Mist daylight / Midnight Mist night palettes with manual theme switching (WCAG AA `>= 4.5:1`), breathing live-link orb, tiered plain-language car display settings, and an interactive filterable log console.
 - **Dedicated Update Channel**: In-app updates check only [wxwuming/CarMate Releases](https://github.com/wxwuming/CarMate/releases) and verify SHA-256, package name, version, and signing certificate before handing off to Android's installer.
 - **Compatibility Focus**: Focused on Bluetooth reconnection reliability, screen recovery after head-unit handoffs, and multi-receiver adaptation.
 

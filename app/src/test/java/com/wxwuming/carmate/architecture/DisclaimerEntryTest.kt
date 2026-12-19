@@ -13,11 +13,7 @@ class DisclaimerEntryTest {
 
         assertTrue(activity.contains("needsDisclaimerAtLaunch( DisclaimerPrefs.acceptedVersion(this), DisclaimerPrefs.CURRENT_VERSION, )"))
         assertTrue(activity.contains("showDisclaimer(requireAcceptance = true)"))
-        assertTrue(
-            activity.contains(
-                "findViewById<LinearLayout>(R.id.btnDisclaimer).setOnClickListener { showDisclaimer(requireAcceptance = false) }",
-            ),
-        )
+        assertTrue(activity.contains("override fun onOpenDisclaimer() { showDisclaimer(requireAcceptance = false) }"))
         assertTrue(
             activity.contains("if (!isFinishing && !isDestroyed && DisclaimerPrefs.hasAcceptedCurrent(this)) { maybeShowWhatsNew() }"),
         )

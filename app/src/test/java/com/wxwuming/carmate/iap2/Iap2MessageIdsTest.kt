@@ -10,7 +10,7 @@ class Iap2MessageIdsTest {
     fun everyCataloguedIdHasAReadableName() {
         val declaredIds =
             Iap2MessageIds::class.java.declaredFields
-                .filter { it.type == Int::class.javaPrimitiveType }
+                .filter { !it.isSynthetic && !it.name.startsWith("$") && it.type == Int::class.javaPrimitiveType }
                 .map { it.getInt(null) }
                 .toSet()
         assertEquals(declaredIds, Iap2MessageIds.ALL_IDS.toSet())

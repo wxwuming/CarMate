@@ -218,8 +218,8 @@ class AttemptScopeWiringTest {
         val activity = KotlinSource.scan(SourceTree.mainKotlinFiles.getValue("MainActivity.kt").readText()).code
         requireOrder(
             functionBody(activity, "private fun tickHero("),
-            "s != HeroState.IDLE && SessionController.hasGenericReceiverIdentityWarning(selected?.address)",
-            "receiverIdentityWarningShown = showReceiverIdentityWarning",
+            "stateNow != DriveConnectionState.IDLE && SessionController.hasGenericReceiverIdentityWarning(selected?.address)",
+            "heroWarning = showReceiverIdentityWarning",
         )
     }
 

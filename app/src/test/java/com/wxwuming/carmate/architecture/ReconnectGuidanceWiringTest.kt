@@ -7,22 +7,23 @@ import java.io.File
 class ReconnectGuidanceWiringTest {
     private val repo = SourceTree.repoRoot
     private val activity = SourceTree.mainKotlinFiles.getValue("MainActivity.kt").readText()
-    private val layout = File(repo, "app/src/main/res/layout/activity_main.xml").readText()
+    private val driveScreen = SourceTree.mainKotlinFiles.getValue("ui/compose/screens/DriveScreen.kt").readText()
     private val zh = File(repo, "app/src/main/res/values/strings_main.xml").readText()
     private val en = File(repo, "app/src/main/res/values-en/strings_main.xml").readText()
 
     @Test
     fun activeCircuitBreakerShowsGuidanceOnTheMainScreen() {
-        val guidanceView =
-            layout
-                .substringAfter("""android:id="@+id/reconnectGuidance"""")
-                .substringBefore("/>")
-        assertTrue("引导卡必须默认隐藏", guidanceView.contains("""android:visibility="gone""""))
-        assertTrue("引导卡必须使用专门的文案", guidanceView.contains("""android:text="@string/main_reconnect_guidance""""))
-
         assertTrue(
-            "MainActivity 必须绑定引导卡",
-            activity.contains("reconnectGuidance = findViewById(R.id.reconnectGuidance)"),
+            "MainActivity 必须通过 reconnectGuidanceBlock 驱动熔断引导显隐",
+            activity.contains("showReconnectGuidance = reconnectBlock != null"),
+        )
+        assertTrue(
+            "DriveScreen 必须按 showReconnectGuidance 控制引导卡可见性",
+            driveScreen.contains("visible = state.showReconnectGuidance"),
+        )
+        assertTrue(
+            "DriveScreen 引导卡必须使用专门的文案",
+            driveScreen.contains("stringResource(R.string.main_reconnect_guidance)"),
         )
     }
 

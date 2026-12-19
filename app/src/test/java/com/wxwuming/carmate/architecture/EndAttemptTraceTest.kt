@@ -597,14 +597,14 @@ class EndAttemptTraceTest {
         val body = mainFunction("tickHero")
 
         requireContains(body, "reconnectGuidanceBlock(", "首页引导必须经可测策略")
-        requireContains(body, "heroIdle = s == HeroState.IDLE", "引导必须跟随首页状态")
+        requireContains(body, "heroIdle = stateNow == DriveConnectionState.IDLE", "引导必须跟随首页状态")
         requireContains(body, "residualPending = pendingResidualDisplays != null", "残留屏提示优先")
         requireContains(body, "startupCheckRunning = startupCheckRunning", "启动检查提示优先")
         requireContains(body, "selectedAddress = selected?.address", "引导必须跟随当前目标接收端")
         requireContains(body, "SessionController.activeReconnectBlock(this, targetAddress)", "首页目标熔断必须经 SC facade")
         requireContains(
             body,
-            "reconnectGuidance.visibility = if (reconnectBlock != null) View.VISIBLE else View.GONE",
+            "showReconnectGuidance = reconnectBlock != null",
             "目标熔断必须驱动引导卡可见性",
         )
         assertFalse("MainActivity 不得直接读 AutoReconnectGuard.activeBlock", body.contains("AutoReconnectGuard.activeBlock("))
