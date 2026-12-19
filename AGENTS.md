@@ -75,6 +75,17 @@ changes and the Python tests for `tools/` changes; documentation-only commits sk
 skips only unit tests; use `git commit --no-verify` sparingly, since CI still runs the full gate. Do not add an `applicationIdSuffix` to `standard` or
 `debug`: Shizuku grants and the `run-as` path are bound to `com.wxwuming.carmate`. R8/minification is intentionally off.
 
+### Agent Gradle Verification Limits
+
+Each shell command on Windows may tear down the Gradle and Kotlin daemons on exit, making every `./gradlew` invocation a cold start. To avoid multi-minute stalls and redundant builds, agents MUST obey the following limits:
+
+- **No unrequested APK packaging (`assemble*` / `bundle*`)**: Do NOT run `:app:assembleStandardDebug`, `:app:assembleRemoteDebug`, `:app:assembleStandardRelease`, or any `assemble*`/`bundle*` task unless the user explicitly asks to build, package, install, or release an APK, or explicitly asks to run the full CI gate. To check that code compiles, use `:app:compileStandardDebugKotlin` (and `:app:compileRemoteDebugKotlin` only when `app/src/remote/` or shared APIs referenced by `remote` changed).
+- **At most one verification run per task**: Finish all planned edits before invoking `./gradlew`. Do NOT run Gradle after every intermediate edit. Combine the needed tasks (formatting, compilation, targeted unit tests, and optional final lint) into a **single** `./gradlew` command instead of launching separate sequential Gradle invocations. Re-run only if fixing a concrete failure from that run (and keep the retry scoped to the failing tasks).
+- **Never combine `spotlessApply` and `spotlessCheck`**: Run `spotlessApply` to format or `spotlessCheck` to verify — never both in the same command.
+- **Keep Lint and `remote` flavor scoped**: Run `:app:lintStandardDebug` at most once at final verification of a completed code change (never during intermediate iterations). Skip `remote` flavor compile/test tasks unless `app/src/remote/`, `app/src/testRemote/`, Gradle build files, or shared symbols used by `remote` were modified.
+- **No manual `ANDROID_HOME` override**: Rely on `local.properties` (`sdk.dir`) when present instead of prepending `$env:ANDROID_HOME = ...` to every command.
+- **Targeted tests during iteration**: Prefer filtered unit tests (e.g., `:app:testStandardDebugUnitTest --tests '...'`) for affected packages; run the full unit test suite only once at final sign-off or when explicitly requested.
+
 ## Coding Style & Naming Conventions
 
 Follow `.editorconfig`: UTF-8, LF endings, a final newline and `ktlint_official` style (ktlint 1.3.1 via Spotless) with four-space

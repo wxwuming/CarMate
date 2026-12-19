@@ -12,6 +12,8 @@ ktlint_code_style = ktlint_official
 max_line_length = 140
 # 本库惯用「KDoc 摘要 + 段落注释（分区说明）」风格，该规则与之冲突且不可自动修复
 ktlint_standard_no-consecutive-comments = disabled
+# Jetpack Compose 官方规范要求 @Composable 函数使用大驼峰命名
+ktlint_function_naming_ignore_when_annotated_with = Composable
 # 保持显式导入，不折叠为通配导入
 ij_kotlin_name_count_to_use_star_import = 2147483647
 ij_kotlin_name_count_to_use_star_import_with_prefix = 2147483647
