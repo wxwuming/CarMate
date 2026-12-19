@@ -1,32 +1,27 @@
 package com.wxwuming.carmate
 
 import android.os.Bundle
-import android.widget.ImageView
-import android.widget.TextView
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import com.wxwuming.carmate.settings.DisplayPanelFragment
 import com.wxwuming.carmate.settings.SettingsToastHost
-import com.wxwuming.carmate.ui.EdgeToEdge
+import com.wxwuming.carmate.ui.compose.screens.CarDisplaySettingsScreen
+import com.wxwuming.carmate.ui.compose.theme.CarMateTheme
 
 /**
- * 车机显示设置页：承载 [DisplayPanelFragment]（流画布缩放、帧率、息屏、自动连接、兼容兜底、HID 日志等）。
- * 随系统浅/深色切换，颜色全部来自 `ui_*` 令牌。
+ * 车机显示与声音设置页：纯 Jetpack Compose 承载分层设置界面，
+ * 随应用外观主题自动切换云白/雾夜轻盈配色。
  */
 class SettingsContentActivity :
     AppCompatActivity(),
     SettingsToastHost {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_settings_content)
-        EdgeToEdge.padContent(this)
-        findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
-        findViewById<TextView>(R.id.contentTitle).setText(R.string.lay_display)
-
-        if (supportFragmentManager.findFragmentById(R.id.settingsContainer) == null) {
-            supportFragmentManager
-                .beginTransaction()
-                .replace(R.id.settingsContainer, DisplayPanelFragment())
-                .commit()
+        enableEdgeToEdge()
+        setContent {
+            CarMateTheme {
+                CarDisplaySettingsScreen(onBack = { finish() })
+            }
         }
     }
 

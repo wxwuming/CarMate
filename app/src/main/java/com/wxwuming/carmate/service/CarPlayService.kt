@@ -30,7 +30,6 @@ import com.wxwuming.carmate.diagnostics.ConnectionDiagnostics
 import com.wxwuming.carmate.diagnostics.ConnectionStage
 import com.wxwuming.carmate.diagnostics.DiagnosticCode
 import com.wxwuming.carmate.i18n.AppLanguage
-import com.wxwuming.carmate.settings.MediaPrefs
 import com.wxwuming.carmate.settings.VideoSource
 import com.wxwuming.carmate.settings.VideoSourcePrefs
 import com.wxwuming.carmate.shizuku.ShizukuGate
@@ -285,8 +284,9 @@ class CarPlayService : Service() {
                     stillAllowed() &&
                         if (VideoSourcePrefs.get(app) == VideoSource.DASHBOARD) {
                             mediaProjection != null ||
-                                MediaPrefs.experimentalShellMainAudio(app) ||
-                                (MediaPrefs.dashboardSilentProjection(app) && acquireProjectionSilently())
+                                com.wxwuming.carmate.shizuku.ShizukuGate
+                                    .state(app) == com.wxwuming.carmate.shizuku.ShizukuGate.State.READY ||
+                                acquireProjectionSilently()
                         } else {
                             CarLifeLauncher.isAvailable(app) || acquireProjectionSilently()
                         }

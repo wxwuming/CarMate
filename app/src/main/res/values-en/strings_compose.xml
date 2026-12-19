@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CarMate Airy Minimalist Jetpack Compose UI and tiered Car Display Settings strings (English). -->
+<resources>
+    <!-- 4 Top-level destinations -->
+    <string name="nav_drive">Drive</string>
+    <string name="nav_garage">Garage</string>
+    <string name="nav_lab">Lab</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Drive -->
+    <string name="drive_target_unselected">No head unit selected</string>
+    <string name="drive_ready_badge">Ready %1$d/4</string>
+    <string name="drive_ready_sheet_title">Pre-drive checklist</string>
+    <string name="drive_ready_sheet_subtitle">Keep all 4 items ready for a smooth wireless launch. Tap any item to adjust it.</string>
+    <string name="drive_ready_item_source">Video source &amp; helper</string>
+    <string name="drive_ready_item_bt">Target head-unit Bluetooth</string>
+    <string name="drive_ready_item_wifi">Head-unit Wi-Fi SSID</string>
+    <string name="drive_ready_item_audio">Car audio channel</string>
+    <string name="drive_status_done">Ready</string>
+    <string name="drive_status_pending">Action needed</string>
+    <string name="drive_quick_dim">Dim screen</string>
+    <string name="drive_quick_export">Export report</string>
+    <string name="drive_quick_cleanup">Clean displays</string>
+    <string name="drive_source_pill">Source · %1$s</string>
+    <string name="drive_live_stats_label">Live stream</string>
+    <string name="drive_stage_title">Connection progress</string>
+
+    <!-- Garage -->
+    <string name="garage_title">Garage &amp; Setup</string>
+    <string name="garage_subtitle">Manage paired head units, hotspot details, and network priority.</string>
+    <string name="garage_section_vehicle">Your head unit</string>
+    <string name="garage_section_network">Hotspot &amp; Network</string>
+    <string name="garage_section_identity">Identity &amp; Helpers</string>
+    <string name="garage_hotspot_hint">Auto-filled or type the car Wi-Fi hotspot name</string>
+    <string name="garage_open_wlan">Open WLAN</string>
+    <string name="garage_carwith_settings">CarWith settings</string>
+    <string name="garage_shizuku_title">Shizuku helper</string>
+
+    <!-- Lab -->
+    <string name="lab_title">Diagnostics &amp; Logs</string>
+    <string name="lab_subtitle">Export redacted support reports or inspect live protocol logs.</string>
+    <string name="lab_export_card_title">Export redacted support report</string>
+    <string name="lab_export_card_desc">Automatically strips car names, Wi-Fi passwords, and MAC addresses so it is safe to share.</string>
+    <string name="lab_export_recent">Export recent</string>
+    <string name="lab_export_all">Export full history</string>
+    <string name="lab_section_probes">Diagnostic probes</string>
+    <string name="lab_section_console">Live log console</string>
+    <string name="lab_section_shell">System shell state</string>
+    <string name="lab_filter_all">All</string>
+    <string name="lab_filter_error">Errors</string>
+    <string name="lab_search_hint">Filter logs…</string>
+    <string name="lab_log_empty_hint">No log lines match the current filter.</string>
+    <string name="lab_log_follow">Follow</string>
+    <string name="lab_shell_refresh">Refresh</string>
+    <string name="lab_shell_reset">Reset all</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Tune your driving experience and car display options.</string>
+    <string name="settings_section_display">Car Display &amp; Audio</string>
+    <string name="settings_car_display_title">Car display &amp; audio settings</string>
+    <string name="settings_car_display_desc">Resolution scale, FPS, auto-connect, nav ducking &amp; compatibility lab</string>
+    <string name="settings_section_drive">Driving experience</string>
+    <string name="settings_dim_now_title">Dim phone screen now</string>
+    <string name="settings_dim_now_desc">Darkens the phone overlay while staying connected; tap anywhere to wake</string>
+    <string name="settings_section_app">Appearance &amp; About</string>
+    <string name="settings_app_theme_title">App appearance</string>
+    <string name="settings_app_theme_sub">Choose light, dark, or system theme for phone UI</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_section_remote">Remote debug &amp; experiments</string>
+
+    <!-- Car Display Settings (Tiered) -->
+    <string name="cds_title">Car Display &amp; Audio</string>
+    <string name="cds_subtitle">Defaults work smoothly for most cars. Expand Compatibility below only if troubleshooting.</string>
+    <string name="cds_tier1_title">Everyday display &amp; connection</string>
+    <string name="cds_tier1_sub">Controls sharpness, smoothness, and auto-launch</string>
+    <string name="cds_tier2_title">Audio &amp; cockpit theme</string>
+    <string name="cds_tier2_sub">Adjust default sound, navigation ducking, and dashboard look</string>
+    <string name="cds_tier3_title">Compatibility &amp; experiments</string>
+    <string name="cds_tier3_sub">Leave at defaults for normal use · expanded for troubleshooting</string>
+    <string name="cds_tier3_collapsed_hint">No need to change normally (%1$d options, %2$d customized)</string>
+    <string name="cds_reset_defaults">Reset to defaults</string>
+    <string name="cds_reset_done">Restored recommended defaults</string>
+
+    <!-- Tier 1 -->
+    <string name="cds_auto_connect_title">Auto-connect in the car</string>
+    <string name="cds_auto_connect_sub">Automatically launch CarPlay when car Bluetooth connects (requires Shizuku)</string>
+    <string name="cds_scale_title">Display resolution scale</string>
+    <string name="cds_scale_preset_compact">Lite 75%</string>
+    <string name="cds_scale_preset_standard">Balanced 100%</string>
+    <string name="cds_scale_preset_sharp">Crisp 125%</string>
+    <string name="cds_fps_title">Target frame rate</string>
+    <string name="cds_fps_30">30 fps Battery</string>
+    <string name="cds_fps_60">60 fps Smooth</string>
+    <string name="cds_screen_off_title">Power off phone panel while connected</string>
+    <string name="cds_screen_off_sub">Physically turns off the screen to save power; press power twice or tap to wake</string>
+
+    <!-- Tier 2 -->
+    <string name="cds_audio_mode_title">Default audio mode</string>
+    <string name="cds_audio_mode_sub">Choose whether car audio is enabled when connecting</string>
+    <string name="cds_audio_ask">Ask</string>
+    <string name="cds_audio_on">Audio on</string>
+    <string name="cds_audio_video">Video only</string>
+    <string name="cds_duck_title">Lower music during navigation</string>
+    <string name="cds_duck_sub">Temporarily lowers music during voice prompts and fades back; live effect</string>
+    <string name="cds_music_att_title">Music base volume attenuation</string>
+    <string name="cds_music_att_sub">Drag right if car music is too loud (0 to -20 dB); applies live</string>
+    <string name="cds_dash_theme_title">Built-in cockpit theme</string>
+    <string name="cds_dash_theme_sub">Day/night appearance for CarMate\'s custom car dashboard</string>
+    <string name="cds_theme_vehicle">Car</string>
+    <string name="cds_theme_phone">Phone</string>
+    <string name="cds_theme_light">Light</string>
+    <string name="cds_theme_dark">Dark</string>
+
+    <!-- Tier 3 -->
+    <string name="cds_adv_banner">Note: These switches are only for troubleshooting black screens, missing sound, or drop-outs on specific head units.</string>
+    <string name="cds_reconnect_drop_title">Auto-reconnect on unexpected drop</string>
+    <string name="cds_reconnect_drop_sub">Enable if the stream drops while Bluetooth stays connected; skipped after manual disconnect</string>
+    <string name="cds_bt_detach_title">Disconnect competing Bluetooth profiles first</string>
+    <string name="cds_bt_detach_sub">Helps head units that refuse CarPlay while HFP/A2DP audio profiles are active</string>
+    <string name="cds_plain_title">Try unencrypted session after pairing fails</string>
+    <string name="cds_plain_sub">Use only if pairing always stalls and the receiver supports plain sessions only</string>
+    <string name="cds_audio_base_title">Force default audio when format is undeclared</string>
+    <string name="cds_audio_base_sub">Use only if the car can play audio but CarMate stays video-only</string>
+    <string name="cds_transcode_title">Transcode immediately on size mismatch</string>
+    <string name="cds_transcode_sub">Use if screen stays black or stretched without key-frame requests (uses more battery)</string>
+    <string name="cds_borrow_title">Video when the car borrows the screen</string>
+    <string name="cds_borrow_pause">Pause</string>
+    <string name="cds_borrow_continue">Keep sending</string>
+    <string name="cds_borrow_release">Release stream</string>
+    <string name="cds_borrow_confirm_btn">Confirm Release for native CarWith</string>
+    <string name="cds_passat_title">VW / Passat return-to-CarPlay experiment</string>
+    <string name="cds_chery_bt_title">Chery: ask head unit to turn off Bluetooth</string>
+    <string name="cds_chery_bt_sub">Troubleshooting only; turning off ignition first may leave car Bluetooth off next time</string>
+    <string name="cds_silent_proj_title">Dashboard: silent projection token via Shizuku</string>
+    <string name="cds_silent_proj_sub">Skips the system screen-capture prompt (requires Shizuku &amp; audio permission)</string>
+    <string name="cds_shell_audio_title">Experimental: Shizuku main media audio capture</string>
+    <string name="cds_shell_audio_sub">Tries capturing audio without MediaProjection (device-dependent)</string>
+    <string name="cds_mic_uplink_title">Experimental: car microphone uplink</string>
+    <string name="cds_mic_uplink_sub">Routes head-unit microphone audio back to phone voice assistants</string>
+    <string name="cds_call_focus_title">Experimental: call audio focus coordination</string>
+    <string name="cds_call_focus_sub">Requests voice focus on the head unit during active phone calls</string>
+    <string name="cds_hid_raw_title">Log raw steering-wheel / knob HID reports</string>
+    <string name="cds_hid_raw_sub">For key-mapping calibration only; keep off normally to avoid noisy logs</string>
+    <string name="cds_wired_usb_title">Experimental: wired USB CarPlay entry (Root)</string>
+    <string name="cds_wired_usb_sub">Remote debug bench only; adds the wired entry in Settings</string>
+
+    <!-- BtSnoop & Update additions -->
+    <string name="btsnoop_guide_title">How to capture</string>
+    <string name="btsnoop_result_title">Redacted analysis summary</string>
+    <string name="update_channel_title">Include pre-release previews</string>
+    <string name="update_channel_sub">Turn off to check stable releases only</string>
+    <string name="update_notes_title">Release notes</string>
+</resources>

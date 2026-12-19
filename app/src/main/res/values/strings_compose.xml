@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CarMate 全新 Jetpack Compose 简约轻盈界面及车机显示设置分层优化文案（简体中文）。 -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="zh-rCN">
+    <!-- 4 个顶层导航目的地 -->
+    <string name="nav_drive">驾驶台</string>
+    <string name="nav_garage">车库</string>
+    <string name="nav_lab">诊断</string>
+    <string name="nav_settings">设置</string>
+
+    <!-- 驾驶台（Drive） -->
+    <string name="drive_target_unselected">未指定车机</string>
+    <string name="drive_ready_badge">就绪 %1$d/4</string>
+    <string name="drive_ready_sheet_title">连接前检查</string>
+    <string name="drive_ready_sheet_subtitle">保持 4 项就绪即可顺畅启动无线连接；轻点任意项可直接前往调整。</string>
+    <string name="drive_ready_item_source">画面与辅助服务</string>
+    <string name="drive_ready_item_bt">目标车机蓝牙</string>
+    <string name="drive_ready_item_wifi">车机热点名称</string>
+    <string name="drive_ready_item_audio">车机音频通道</string>
+    <string name="drive_status_done">已就绪</string>
+    <string name="drive_status_pending">待检查</string>
+    <string name="drive_quick_dim">立即息屏暗幕</string>
+    <string name="drive_quick_export">导出诊断报告</string>
+    <string name="drive_quick_cleanup">清理残留屏</string>
+    <string name="drive_source_pill">画面来源 · %1$s</string>
+    <string name="drive_live_stats_label">实时推流</string>
+    <string name="drive_stage_title">连接进度</string>
+
+    <!-- 车库（Garage） -->
+    <string name="garage_title">车库与连接准备</string>
+    <string name="garage_subtitle">管理已配对的车机、热点凭据与网络偏好。</string>
+    <string name="garage_section_vehicle">我的车机</string>
+    <string name="garage_section_network">热点与网络</string>
+    <string name="garage_section_identity">身份与辅助权限</string>
+    <string name="garage_hotspot_hint">自动获取，也可手动输入车机 Wi-Fi 名称</string>
+    <string name="garage_open_wlan">打开系统 WLAN</string>
+    <string name="garage_carwith_settings">CarWith 设置</string>
+    <string name="garage_shizuku_title">Shizuku 辅助服务</string>
+
+    <!-- 诊断台（Lab） -->
+    <string name="lab_title">诊断与日志</string>
+    <string name="lab_subtitle">导出脱敏报告用于排查，或实时查看协议与通道状态。</string>
+    <string name="lab_export_card_title">一键导出脱敏诊断报告</string>
+    <string name="lab_export_card_desc">自动剔除车机名、热点密码和蓝牙地址，可安全分享给开发者排查。长按可包含完整历史。</string>
+    <string name="lab_export_recent">导出最近记录</string>
+    <string name="lab_export_all">导出完整历史</string>
+    <string name="lab_section_probes">专项探测</string>
+    <string name="lab_section_console">实时日志控制台</string>
+    <string name="lab_section_shell">系统 Shell 状态</string>
+    <string name="lab_filter_all">全部</string>
+    <string name="lab_filter_error">错误</string>
+    <string name="lab_search_hint">筛选日志关键词…</string>
+    <string name="lab_log_empty_hint">暂无符合条件的日志输出。</string>
+    <string name="lab_log_follow">跟随最新</string>
+    <string name="lab_shell_refresh">刷新状态</string>
+    <string name="lab_shell_reset">一键复位</string>
+
+    <!-- 设置（Settings） -->
+    <string name="settings_title">应用设置</string>
+    <string name="settings_subtitle">简洁调整行车体验与车机显示参数。</string>
+    <string name="settings_section_display">车机画面与声音</string>
+    <string name="settings_car_display_title">车机显示与声音设置</string>
+    <string name="settings_car_display_desc">分辨率缩放、帧率、自动连接、导航混音及兼容实验室</string>
+    <string name="settings_section_drive">行车体验</string>
+    <string name="settings_dim_now_title">立即进入假息屏暗幕</string>
+    <string name="settings_dim_now_desc">保持后台连接同时压暗手机屏幕，轻点屏幕即可恢复</string>
+    <string name="settings_section_app">外观与关于</string>
+    <string name="settings_app_theme_title">应用外观主题</string>
+    <string name="settings_app_theme_sub">切换手机端界面的昼夜配色</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_section_remote">远程调试与实验入口</string>
+
+    <!-- 车机显示设置（分层优化：日常 / 声音与座舱 / 兼容与实验） -->
+    <string name="cds_title">车机显示与声音</string>
+    <string name="cds_subtitle">日常推荐保持默认即可流畅使用；遇特定车型异常再展开底部兼容项。</string>
+    <string name="cds_tier1_title">日常显示与连接</string>
+    <string name="cds_tier1_sub">影响清晰度、流畅度与上车体验</string>
+    <string name="cds_tier2_title">声音与座舱主题</string>
+    <string name="cds_tier2_sub">调节车机出声方式、导航混音与仪表盘明暗</string>
+    <string name="cds_tier3_title">车机兼容与实验项</string>
+    <string name="cds_tier3_sub">正常使用无需修改 · 已展开排查特定车型问题</string>
+    <string name="cds_tier3_collapsed_hint">正常使用无需修改（含 %1$d 项兼容与实验选项，当前已改 %2$d 项）</string>
+    <string name="cds_reset_defaults">恢复推荐默认</string>
+    <string name="cds_reset_done">已恢复为推荐默认设置</string>
+
+    <!-- 日常项简化直白文案 -->
+    <string name="cds_auto_connect_title">上车自动连接</string>
+    <string name="cds_auto_connect_sub">车机蓝牙连上时自动发起 CarPlay 投屏（需 Shizuku 运行中）</string>
+    <string name="cds_scale_title">画面清晰度缩放</string>
+    <string name="cds_scale_preset_compact">省流 75%</string>
+    <string name="cds_scale_preset_standard">推荐 100%</string>
+    <string name="cds_scale_preset_sharp">高清 125%</string>
+    <string name="cds_fps_title">画面流畅度（帧率）</string>
+    <string name="cds_fps_30">30 fps 省电稳定</string>
+    <string name="cds_fps_60">60 fps 丝滑流畅</string>
+    <string name="cds_screen_off_title">连接时手机真息屏</string>
+    <string name="cds_screen_off_sub">关闭手机物理面板省电防烧屏；按两次电源键或点暗幕可唤醒</string>
+
+    <!-- 声音与座舱 -->
+    <string name="cds_audio_mode_title">默认出声方式</string>
+    <string name="cds_audio_mode_sub">选择启动连接时是否默认开启车机音频</string>
+    <string name="cds_audio_ask">每次询问</string>
+    <string name="cds_audio_on">默认开声</string>
+    <string name="cds_audio_video">仅传画面</string>
+    <string name="cds_duck_title">导航播报时压低音乐</string>
+    <string name="cds_duck_sub">播报路线时临时降低音乐音量，结束后自动恢复；实时生效</string>
+    <string name="cds_music_att_title">车机音乐整体音量衰减</string>
+    <string name="cds_music_att_sub">觉得车机放歌偏大声时向右调低（0 ~ -20 dB）；实时生效</string>
+    <string name="cds_dash_theme_title">自绘座舱外观主题</string>
+    <string name="cds_dash_theme_sub">使用 CarMate 自绘车机界面时的日间/夜间配色</string>
+    <string name="cds_theme_vehicle">随车机</string>
+    <string name="cds_theme_phone">随手机</string>
+    <string name="cds_theme_light">浅色</string>
+    <string name="cds_theme_dark">深色</string>
+
+    <!-- 兼容与实验项（按「遇到什么问题再开」重写简明文案） -->
+    <string name="cds_adv_banner">提示：以下开关仅用于排查少数车机的黑屏、无声或断连兼容问题，正常使用请保持关闭或默认。</string>
+    <string name="cds_reconnect_drop_title">行驶中断连后自动重连</string>
+    <string name="cds_reconnect_drop_sub">仅当蓝牙仍连着车机、但画面偶发断开时开启；手动断开后不会触发</string>
+    <string name="cds_bt_detach_title">连接前先断开冲突蓝牙通道</string>
+    <string name="cds_bt_detach_sub">部分车机占着音乐/通话蓝牙导致无法启动 CarPlay 时开启</string>
+    <string name="cds_plain_title">配对一直卡住时尝试明文会话</string>
+    <string name="cds_plain_sub">问题：总卡在配对且车机仅支持不加密会话。下次连接生效</string>
+    <string name="cds_audio_base_title">车机不报音频格式时强制尝试出声</string>
+    <string name="cds_audio_base_sub">问题：车机能播音但总是只出画面无声音。下次连接生效</string>
+    <string name="cds_transcode_title">画面黑屏或比例拉伸时立即转码</string>
+    <string name="cds_transcode_sub">问题：车机黑屏或拉伸变形且不主动要帧（会增加手机发热）</string>
+    <string name="cds_borrow_title">切回原车界面时的视频处理</string>
+    <string name="cds_borrow_pause">暂停</string>
+    <string name="cds_borrow_continue">持续发送</string>
+    <string name="cds_borrow_release">释放屏幕流</string>
+    <string name="cds_borrow_confirm_btn">再次确认启用 CarWith 释放实验</string>
+    <string name="cds_passat_title">大众/帕萨特回主界面再进实验</string>
+    <string name="cds_chery_bt_title">奇瑞车机：连接后关闭车机蓝牙</string>
+    <string name="cds_chery_bt_sub">仅排查奇瑞蓝牙冲突时开启；熄火未先断开可能导致下次车机蓝牙关闭</string>
+    <string name="cds_silent_proj_title">自绘界面：Shizuku 静默领投屏音频</string>
+    <string name="cds_silent_proj_sub">免去每次点系统录屏确认弹窗（需 Shizuku 与录音权限）</string>
+    <string name="cds_shell_audio_title">实验：Shizuku 捕获主媒体音频</string>
+    <string name="cds_shell_audio_sub">尝试跳过系统投屏授权直接捕获声音（部分机型可能不可用）</string>
+    <string name="cds_mic_uplink_title">实验：车机麦克风上行</string>
+    <string name="cds_mic_uplink_sub">测试把车机麦克风回传给手机语音助手</string>
+    <string name="cds_call_focus_title">实验：通话音频焦点联动</string>
+    <string name="cds_call_focus_sub">来电或通话时尝试向车机声明语音焦点</string>
+    <string name="cds_hid_raw_title">记录方向盘/旋钮 HID 原始报文</string>
+    <string name="cds_hid_raw_sub">仅键位校准排查时打开，平时请关闭以免日志刷屏</string>
+    <string name="cds_wired_usb_title">实验：有线 USB CarPlay 入口（Root）</string>
+    <string name="cds_wired_usb_sub">仅远程调试版台架测试使用，开启后在设置页显示有线入口</string>
+
+    <!-- 蓝牙抓包 & 更新页补充 -->
+    <string name="btsnoop_guide_title">操作步骤</string>
+    <string name="btsnoop_result_title">脱敏分析结论</string>
+    <string name="update_channel_title">包含预发布测试版</string>
+    <string name="update_channel_sub">关闭后仅检查正式稳定版发布</string>
+    <string name="update_notes_title">版本更新说明</string>
+</resources>

@@ -3270,7 +3270,6 @@ object SessionController {
 
                     override fun shellMainAudioAvailable(context: Context) =
                         sessionVideoSource == VideoSource.DASHBOARD &&
-                            MediaPrefs.experimentalShellMainAudio(context) &&
                             ShizukuGate.state(context) == ShizukuGate.State.READY
 
                     override fun applicationContext(context: Context): Context = context.applicationContext
