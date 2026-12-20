@@ -23,7 +23,14 @@ object BluetoothRecoveryPrefs {
      * @param enabled 是否允许完全静默后的单次探测。
      * @return 无返回值。
      */
-    fun setEnabled(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY, enabled).apply()
+    fun setEnabled(
+        context: Context,
+        enabled: Boolean,
+    ) {
+        context
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY, enabled)
+            .apply()
     }
 }

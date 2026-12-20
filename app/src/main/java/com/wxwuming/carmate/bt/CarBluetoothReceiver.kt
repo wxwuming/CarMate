@@ -255,17 +255,19 @@ private const val OVERLAY_PERMISSION_TIMEOUT_MILLIS = 3_000L
 internal object AclBroadcastAction {
     /** 忽略事件。 */
     const val IGNORE = 0
+
     /** 忽略并记录非目标设备。 */
     const val IGNORE_NON_CAR_LOG = 1
+
     /** 请求自动启动。 */
     const val AUTO_START = 2
+
     /** 请求检查自动结束。 */
     const val AUTO_STOP = 3
 }
 
 /** 判断配对阶段是否需要提前准备；@param state 系统配对状态；@return 仅配对中或完成时为 true。 */
-internal fun shouldPrepareDuringBond(state: Int): Boolean =
-    state == BluetoothDevice.BOND_BONDING || state == BluetoothDevice.BOND_BONDED
+internal fun shouldPrepareDuringBond(state: Int): Boolean = state == BluetoothDevice.BOND_BONDING || state == BluetoothDevice.BOND_BONDED
 
 /**
  * ACL 广播分流（纯函数，单测钉死）：

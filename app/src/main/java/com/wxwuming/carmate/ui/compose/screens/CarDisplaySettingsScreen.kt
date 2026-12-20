@@ -82,6 +82,12 @@ import kotlin.math.roundToInt
 /** 所有车型共用的高级设置项数量，单位项，用于展示个性化设置计数。 */
 private const val BASE_ADVANCED_SETTING_COUNT = 8
 
+/**
+ * 显示并保存车机页面、声音与兼容实验设置。
+ * @param onBack 可选的返回操作。
+ * @param onFeedback 可选的设置结果提示；未提供时使用本页消息条。
+ * @return 无返回值。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CarDisplaySettingsScreen(
@@ -93,6 +99,7 @@ fun CarDisplaySettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    /** 显示设置操作结果；@param msg 本地化提示；@return 无返回值。 */
     fun notifyUser(msg: String) {
         if (onFeedback != null) {
             onFeedback(msg)

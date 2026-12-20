@@ -54,14 +54,19 @@ internal class PhoneMediaVolume(
     companion object {
         /** 所有发送器和启动恢复共用的进程内归属锁。 */
         private val lock = Any()
+
         /** 唯一持有音量租约的发送器适配器。 */
         private var owner: PhoneMediaVolume? = null
+
         /** 兼容历史版本的恢复记录文件。 */
         private const val PREFS = "settings"
+
         /** 兼容旧版AudioSender已经留下的媒体原音量键。 */
         private const val KEY_SAVED_VOLUME = "audio_saved_media_volume"
+
         /** 读取旧偏好时表示没有记录的非法音量索引。 */
         private const val NO_SAVED_VOLUME = -1
+
         /** 音量设置不弹出系统UI的标志值。 */
         private const val QUIET_FLAGS = 0
 
@@ -71,7 +76,10 @@ internal class PhoneMediaVolume(
          * @param log 固定诊断输出器。
          * @return 无返回值。
          */
-        fun restoreAfterProcessStart(context: Context, log: (String) -> Unit) {
+        fun restoreAfterProcessStart(
+            context: Context,
+            log: (String) -> Unit,
+        ) {
             Bg.run("media-volume-recovery") {
                 synchronized(lock) {
                     if (owner == null) createLease(context.applicationContext, log).restore()
@@ -85,8 +93,12 @@ internal class PhoneMediaVolume(
          * @param log 固定诊断输出器。
          * @return 使用同一历史恢复键的租约。
          */
-        @SuppressLint("ApplySharedPref")
-        private fun createLease(context: Context, log: (String) -> Unit): MediaVolumeLease {
+        // 系统接受0标志表示不显示音量UI；命名常量使Lint的flag枚举检查失去字面量0特例。
+        @SuppressLint("ApplySharedPref", "WrongConstant")
+        private fun createLease(
+            context: Context,
+            log: (String) -> Unit,
+        ): MediaVolumeLease {
             val manager = checkNotNull(context.getSystemService(AudioManager::class.java)) { "Audio service unavailable" }
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             return MediaVolumeLease(

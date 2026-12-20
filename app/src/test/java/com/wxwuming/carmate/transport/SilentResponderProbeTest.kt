@@ -35,6 +35,7 @@ class SilentResponderProbeTest {
     companion object {
         /** 模拟观察开始，单位毫秒。 */
         private const val START_MILLIS = 100L
+
         /** 模拟静默期限，单位毫秒。 */
         private const val DEADLINE_MILLIS = START_MILLIS + SilentResponderProbe.SILENCE_MILLIS
     }

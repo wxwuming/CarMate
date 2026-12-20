@@ -32,6 +32,7 @@ class Iap2LinkChannel(
         companion object {
             /** 手机主动发起协商。 */
             val INITIATOR = Role("INITIATOR")
+
             /** 手机先等待远端开场。 */
             val RESPONDER = Role("RESPONDER")
         }
@@ -233,11 +234,10 @@ class Iap2LinkChannel(
             val deadline: Long?
             synchronized(lock) {
                 if (terminated) return
-                if (silentProbe.claim(nowMillis(), engine.state == Iap2LinkEngine.State.NEGOTIATING, terminated)) {
+                if (silentProbe.claim(nowMillis(), engine.state == Iap2LinkEngine.State.NEGOTIATING, terminated) &&
+                    engine.initiateBluetoothProbe(nowMillis())
+                ) {
                     log("LINK: 完全静默的蓝牙响应方执行一次协商探测（实验）")
-                    engine.initiate(nowMillis())
-                    // 本实验只有一次 marker + SYN，不开启引擎默认的周期重发。
-                    engine.stopNegotiationRetries()
                 }
                 engine.advanceTime(nowMillis())
                 processEventsLocked()

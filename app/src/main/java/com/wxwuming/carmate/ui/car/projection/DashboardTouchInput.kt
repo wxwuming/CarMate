@@ -29,14 +29,19 @@ internal class DashboardTouchInput(
 ) {
     /** 页面输入区域的代次，UI只原子发布失效。 */
     private val epoch = AtomicLong(0L)
+
     /** 当前手势的区域代次。 */
     private var gestureEpoch = 0L
+
     /** 本手势固定使用的显示屏及坐标区域。 */
     private var target: DashboardTouchTarget? = null
+
     /** 本手势固定使用的服务实例，重绑后不继续MOVE旧手势。 */
     private var controller: ICarInput? = null
+
     /** 已进入目标区域的触点ID，移动出区域时仍继续同一手势。 */
     private var admitted = emptySet<Int>()
+
     /** 被页面切换取消后，等待全部真实抬指再接受新手势。 */
     private var waitForRelease = false
 
@@ -47,10 +52,12 @@ internal class DashboardTouchInput(
      */
     fun send(contacts: List<TouchReports.Contact>): Boolean =
         synchronized(displayLock) {
-            val valid = contacts.map { it.slot }.distinct().size == contacts.size &&
-                contacts.all { it.slot in 0 until TouchGesture.MAX_POINTERS }
+            val valid =
+                contacts.map { it.slot }.distinct().size == contacts.size &&
+                    contacts.all { it.slot in 0 until TouchGesture.MAX_POINTERS }
             if (!valid) {
                 cancelLocked()
+                waitForRelease = contacts.any { it.down }
                 throw IllegalArgumentException("Invalid dashboard touch slots")
             }
             val pressed = contacts.filter { it.down }
@@ -69,12 +76,18 @@ internal class DashboardTouchInput(
             val destination = target ?: first?.let { targetProvider(it.xPixels, it.yPixels) } ?: return@synchronized false
             val accepted = pressed.filter { it.slot in admitted || destination.bounds.contains(it.xPixels, it.yPixels) }
             val ids = accepted.map { it.slot }.toIntArray()
-            val xs = accepted.map {
-                ((it.xPixels - destination.bounds.left) * destination.width / destination.bounds.width()).coerceIn(0, destination.width - 1)
-            }.toIntArray()
-            val ys = accepted.map {
-                ((it.yPixels - destination.bounds.top) * destination.height / destination.bounds.height()).coerceIn(0, destination.height - 1)
-            }.toIntArray()
+            val xs =
+                accepted
+                    .map {
+                        val relativeX = it.xPixels - destination.bounds.left
+                        (relativeX * destination.width / destination.bounds.width()).coerceIn(0, destination.width - 1)
+                    }.toIntArray()
+            val ys =
+                accepted
+                    .map {
+                        val relativeY = it.yPixels - destination.bounds.top
+                        (relativeY * destination.height / destination.bounds.height()).coerceIn(0, destination.height - 1)
+                    }.toIntArray()
             controller = service
             target = destination
             gestureEpoch = inputEpoch
@@ -83,12 +96,16 @@ internal class DashboardTouchInput(
                 waitForRelease = pressed.isNotEmpty()
                 return@synchronized false
             }
-            val written = runCatching { service.touchFrame(destination.id, ids, xs, ys) }
-                .onFailure { log("DASHBOARD: 多指输入失败 error=${it.javaClass.simpleName}") }
-                .getOrDefault(false)
+            val written =
+                runCatching { service.touchFrame(destination.id, ids, xs, ys) }
+                    .onFailure { log("DASHBOARD: 多指输入失败 error=${it.javaClass.simpleName}") }
+                    .getOrDefault(false)
             if (written) {
                 admitted = ids.toSet()
-                if (accepted.isEmpty()) clearLocked()
+                if (accepted.isEmpty()) {
+                    clearLocked()
+                    waitForRelease = pressed.isNotEmpty()
+                }
             } else {
                 log("DASHBOARD: 多指输入未被系统接受，取消本次手势")
                 cancelLocked()
@@ -115,16 +132,17 @@ internal class DashboardTouchInput(
         synchronized(displayLock) {
             val hadGesture = target != null
             cancelLocked()
-            waitForRelease = hadGesture
+            waitForRelease = waitForRelease || hadGesture
         }
     }
 
     /** 取消固定服务上的当前手势并清除本地归属，无入参、无返回值；持有显示锁调用。 */
     private fun cancelLocked() {
         target?.let { previous ->
-            val cancelled = runCatching { controller?.cancelTouchFrame(previous.id) == true }
-                .onFailure { log("DASHBOARD: 取消多指输入失败 error=${it.javaClass.simpleName}") }
-                .getOrDefault(false)
+            val cancelled =
+                runCatching { controller?.cancelTouchFrame(previous.id) == true }
+                    .onFailure { log("DASHBOARD: 取消多指输入失败 error=${it.javaClass.simpleName}") }
+                    .getOrDefault(false)
             if (!cancelled) log("DASHBOARD: 系统未确认多指手势已取消")
         }
         clearLocked()

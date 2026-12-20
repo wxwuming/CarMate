@@ -1,3 +1,4 @@
+/** 实现iAP2链路层分帧、协商、窗口和确认，不承担配对或密码运算。 */
 package com.wxwuming.carmate.iap2
 
 import java.io.ByteArrayOutputStream
@@ -215,6 +216,12 @@ class Iap2LinkEngine(
     private var originatedSyn = false
     private var bluetoothResponder = false
 
+    /** 仅单次蓝牙静默实验发起方需要在收到SYN|ACK后发送最终ACK。 */
+    private var bluetoothProbeInitiator = false
+
+    /** 响应阶段是否收到过任何原始字节，完整marker也不能重新视为静默。 */
+    private var bluetoothResponderInputSeen = false
+
     private val configuredMaxOutgoing = maxOutgoing.coerceIn(1, MAX_OUTGOING_LIMIT)
 
     /**
@@ -299,12 +306,36 @@ class Iap2LinkEngine(
         enterNegotiating()
     }
 
+    /**
+     * 对仍完全静默的蓝牙响应方切换一次发起角色，不开启协商重发。
+     * @param nowMillis 当前单调时间，单位毫秒。
+     * @return 本次确实发出单次开场时为true；已有协商输入或状态改变时为false。
+     */
+    fun initiateBluetoothProbe(nowMillis: Long): Boolean {
+        if (
+            !bluetoothResponder ||
+            waitForPeerMarker ||
+            state != State.NEGOTIATING ||
+            bluetoothResponderInputSeen ||
+            receive.size != 0 ||
+            peerSynchronization != null
+        ) {
+            return false
+        }
+        bluetoothResponder = false
+        bluetoothProbeInitiator = true
+        initiate(nowMillis)
+        stopNegotiationRetries()
+        return true
+    }
+
     fun feed(
         bytes: ByteArray,
         nowMillis: Long,
         sentSequenceAtArrival: Int? = outputHandoff.handedToWireSequence,
     ) {
         if (state == State.DEAD) return
+        if (bluetoothResponder && bytes.isNotEmpty()) bluetoothResponderInputSeen = true
         var offset = 0
         while (offset < bytes.size && state != State.DEAD) {
             val room = receive.remainingCapacity()
@@ -592,6 +623,10 @@ class Iap2LinkEngine(
                 // the initiator treats the responder's first data frame as an "expired frame", only re-sending ack=0 —
                 // the responder's send window gets poisoned by this bogus ack (backlog never flushes, unit test located)
                 lastReceivedInOrder = sequence
+                if (bluetoothProbeInitiator) {
+                    sendAcknowledgement()
+                    bluetoothProbeInitiator = false
+                }
                 completeNegotiationIfPending(nowMillis)
             }
         }

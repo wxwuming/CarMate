@@ -19,6 +19,7 @@
     <string name="car_return_to_car">Return to vehicle</string>
     <string name="car_return_to_car_unavailable">Could not return to the vehicle display.</string>
     <string name="car_dashboard_settings">Settings</string>
+    <string name="car_status_unknown">—</string>
     <string name="car_choose_player">Choose music player</string>
     <string name="car_no_players">No launchable music players were found.</string>
     <string name="car_music_idle">Nothing playing</string>

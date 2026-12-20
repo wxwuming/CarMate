@@ -183,19 +183,23 @@ internal class EventCommandRouter(
                     }
                     counters.touchLogCount++
                     if (target != null && target.videoWidth > 0 && target.videoHeight > 0) {
-                        val mapped = normalizedContacts.map { contact ->
-                            val point = checkNotNull(mapCarLifeTouch(
-                                x = contact.xPixels,
-                                y = contact.yPixels,
-                                source = sourceRange,
-                                targetWidth = target.videoWidth,
-                                targetHeight = target.videoHeight,
-                            )) { "Invalid touch target dimensions" }
-                            contact.copy(xPixels = point.first, yPixels = point.second)
-                        }
-                            if (target.sendTouches(mapped)) {
-                                output.onTouchSent()
+                        val mapped =
+                            normalizedContacts.map { contact ->
+                                val point =
+                                    checkNotNull(
+                                        mapCarLifeTouch(
+                                            x = contact.xPixels,
+                                            y = contact.yPixels,
+                                            source = sourceRange,
+                                            targetWidth = target.videoWidth,
+                                            targetHeight = target.videoHeight,
+                                        ),
+                                    ) { "Invalid touch target dimensions" }
+                                contact.copy(xPixels = point.first, yPixels = point.second)
                             }
+                        if (target.sendTouches(mapped)) {
+                            output.onTouchSent()
+                        }
                     }
                 } else if (report != null) {
                     output.appendLog(

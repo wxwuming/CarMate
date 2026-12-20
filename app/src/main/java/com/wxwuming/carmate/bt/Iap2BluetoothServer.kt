@@ -73,12 +73,16 @@ class Iap2BluetoothServer(
         companion object {
             /** 本次完成启动。 */
             val STARTED = StartResult()
+
             /** 已有监听，复用当前资源。 */
             val ALREADY_RUNNING = StartResult()
+
             /** 另一安装实例持有监听租约。 */
             val BLOCKED_BY_OTHER_INSTANCE = StartResult()
+
             /** 启动请求已过期。 */
             val STALE_START = StartResult()
+
             /** 当前系统状态无法启动。 */
             val FAILED = StartResult()
         }

@@ -104,12 +104,16 @@ class MediaVolumeLeaseTest {
     private class VolumeFixture {
         /** 系统当前媒体音量索引。 */
         var volume = ORIGINAL_VOLUME
+
         /** 同步保存的恢复目标。 */
         var saved: Int? = null
+
         /** 是否允许保存标记。 */
         var saveAllowed = true
+
         /** 是否让系统接受恢复为非零的写入。 */
         var restoreAllowed = true
+
         /** 固定诊断结果，用于确认失败可见。 */
         val lines = mutableListOf<String>()
 
@@ -120,8 +124,14 @@ class MediaVolumeLeaseTest {
                     read = { volume },
                     write = { if (it == MediaVolumeLease.MUTED_VOLUME || restoreAllowed) volume = it },
                     load = { saved },
-                    save = { if (saveAllowed) saved = it; saveAllowed },
-                    clear = { saved = null; true },
+                    save = {
+                        if (saveAllowed) saved = it
+                        saveAllowed
+                    },
+                    clear = {
+                        saved = null
+                        true
+                    },
                     log = lines::add,
                 ),
             )
@@ -130,6 +140,7 @@ class MediaVolumeLeaseTest {
     companion object {
         /** 对应日志中静音前的媒体音量索引，无单位。 */
         private const val ORIGINAL_VOLUME = 82
+
         /** 模拟用户会话中重新设置的音量索引，无单位。 */
         private const val USER_VOLUME = 35
     }

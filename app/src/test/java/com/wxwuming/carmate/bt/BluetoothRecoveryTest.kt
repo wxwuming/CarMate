@@ -47,9 +47,30 @@ class BluetoothRecoveryTest {
         assertFalse(shouldPrepareDuringBond(BluetoothDevice.ERROR))
     }
 
+    /** 正常主动链路不触发响应方实验，默认关闭的静默响应方也不发包；无入参、无返回值。 */
+    @Test(timeout = TEST_TIMEOUT_MILLIS)
+    fun normalInitiatorAndDefaultDisabledBehaviorRemainUnchanged() {
+        val pair = InMemoryStreamPair()
+        val lines = java.util.concurrent.CopyOnWriteArrayList<String>()
+        Iap2LinkChannel(pair.sideA, role = Iap2LinkChannel.Role.INITIATOR, silentResponderProbe = true, log = lines::add).use { phone ->
+            Iap2LinkChannel(pair.sideB).use { peer ->
+                assertTrue(phone.awaitReady(READY_TIMEOUT_MILLIS))
+                assertTrue(peer.awaitReady(READY_TIMEOUT_MILLIS))
+                assertFalse(lines.any { it.contains("执行一次协商探测") })
+            }
+        }
+        val silent = InMemoryStreamPair()
+        Iap2LinkChannel(silent.sideA, role = Iap2LinkChannel.Role.RESPONDER).use { phone ->
+            Iap2LinkChannel(silent.sideB, role = Iap2LinkChannel.Role.RESPONDER).use {
+                assertFalse(phone.awaitReady(READY_TIMEOUT_MILLIS))
+            }
+        }
+    }
+
     companion object {
         /** 包含两个跨身份协商的测试总期限，单位毫秒。 */
         private const val TEST_TIMEOUT_MILLIS = 10_000L
+
         /** 单次内存链路协商期限，单位毫秒。 */
         private const val READY_TIMEOUT_MILLIS = 3_000L
     }

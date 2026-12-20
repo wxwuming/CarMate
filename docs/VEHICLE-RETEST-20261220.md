@@ -51,4 +51,64 @@ GitHub 两仓库全部状态 Issues REST 查询均返回未认证额度限制403
 同时删除仅为dashboard信号申请电话状态权限的流程及文案；通话联动仍使用自己的既有权限边界。
 本轮中途加入的陈旧信号与SystemUI读取实现已一并撤销，不进入最终产品行为。
 
-其余实现、独立审查与自动验证结果随各阶段补充。
+## 实现与独立复核
+
+- G0蓝牙时序：BOND_BONDING/BONDED经过已有目标、自动连接、冷却、熔断与请求代次门控提前准备；
+  STATE_ON和明确手动重试由连接线程撤销SDP负缓存、退避及配置文件试验次数。重复ACL不清空退避。
+- G2静默实验：设置中的“蓝牙静默协商探测”默认关。仅明确开启的蓝牙响应方且1.5秒没有任何原始
+  入向字节时，发送一次既有marker+SYN，立即关闭自动重发。正常主动端、半个marker、已完成或已关闭
+  链路不探测。没有实车验证前不扩大默认行为，不改变认证/加密或删除配对。
+- G0音量：应用在静音前同步保存原值，shell主媒体采集独占独立音量租约；正常关闭、PCM结束、调用者
+  Binder死亡和服务升级自清均释放。应用启动补偿旧版本记录。恢复失败保留记录，用户改成非零时保留其
+  新选择。启动与停止共用状态发布锁，远端打开不持锁，迟到描述符和回调异常统一回滚；已有音频启动单飞
+  闸门继续阻止跨发送器的旧打开覆盖新采集。原值0合法。普通MediaProjection路径若随进程退出，补偿需等
+  下次进程启动；两个进程一起被清理时也不能依赖任何退出回调。Binder存活语义参考
+  [Android官方接口](https://developer.android.com/reference/android/os/IBinder.DeathRecipient)。
+- 用户追加地图双指问题。G0根因是`EventCommandRouter`只选择slot0、`DashboardProjection`及AIDL仅提供
+  单指事件。现保留HID整帧映射，dashboard用稳定ID和统一downTime生成合法多指动作；CarLife默认单指
+  路径仍优先slot0。手势固定首指的显示屏/区域和服务，页面变化异步取消，不让UI回调等待同步注入锁。
+  只上报单触点的硬件不模拟第二触点。事件顺序遵循
+  [Android多点触控文档](https://developer.android.com/develop/ui/views/touch-and-input/gestures/multi)。
+
+独立Reviewer审查了无品牌门控与过度泛化风险，要求静默实验默认关闭、按原始字节而非合法帧判定；
+音量审查发现启动/停止交错并在修复后复核关闭。多指审查要求取消最近实际注入的触点集合，尤其是
+POINTER_UP成功但后续UP失败的情况，已补修正及回归。以上为源码复核，不替代系统和实车验收。
+
+代码按阶段中文提交。为遵守AGENTS的一次Gradle验证限制，阶段提交跳过重复钩子检查，统一在最终
+一次命令中格式化、编译、运行受影响回归及lint；失败只重试相应任务。
+
+## 自动验证结果
+
+- `spotlessApply`通过；standard与remote Kotlin编译通过。未执行assemble/bundle APK任务，未打包或安装。
+- 首轮受影响标准回归执行667项，665项通过；两项新增蓝牙实验回归揭示角色切换不完整，以及测试对普通
+  发起方缺少最终ACK的错误假设。已将实验切换为明确的单次蓝牙发起状态并限制最终ACK于该实验，修正
+  普通主动链路测试。随后只重跑失败/受影响的蓝牙、transport、链路引擎与SYN真值表回放62项，全部通过。
+  其中12项属于首轮，50项为补充的链路引擎/回放覆盖；按用例去重后标准回归共717项通过，0个未解决失败。
+- remote只运行受共享链路API影响的`WiredIap2SessionTest`，1项通过；不把其他remote测试算作已执行。
+- 新增多指状态、MotionEvent、地图固定目标/页面取消、路由完整帧、音量租约和启动取消回归均在首轮通过。
+- lint主代码、单测与Android测试分析完成；修正两处已命名“0音量UI标志”引发的WrongConstant检查后，
+  只重跑主代码分析和报告。最终XML为0 Error/Fatal、266 Warning、2 Information；未修改lint baseline。
+  局部抑制只针对系统支持的0标志值，不改音量行为。
+- `git diff --check`通过。独立Reviewer已复核音量、蓝牙实验与多指取消修正，无未解决阻塞项。
+
+离线验证最初无法从Gradle依赖缓存重新解析Android15的Robolectric jar；本地
+`app/build/robolectric-runtime`已有对应Android15及Android5运行时文件，因此最终复用这些文件，
+以`-x :app:prepareRobolectricRuntime`运行测试，不下载、不更换运行时。另修正一处超长代码行和
+测试类注解常量作用域错误；未跳过失败断言。最终定向重试命令为：
+
+```powershell
+.\gradlew.bat --offline --no-configuration-cache spotlessApply `
+  :app:testStandardDebugUnitTest `
+  --tests 'com.wxwuming.carmate.bt.BluetoothRecoveryTest' `
+  --tests 'com.wxwuming.carmate.transport.*' `
+  --tests 'com.wxwuming.carmate.iap2.Iap2LinkEngineTest' `
+  --tests 'com.wxwuming.carmate.replay.Iap2SynTruthTableReplayTest' `
+  :app:testRemoteDebugUnitTest --tests 'com.wxwuming.carmate.usb.WiredIap2SessionTest' `
+  :app:lintAnalyzeStandardDebug :app:lintReportStandardDebug `
+  -x :app:prepareRobolectricRuntime `
+  -x :app:lintAnalyzeStandardDebugUnitTest -x :app:lintAnalyzeStandardDebugAndroidTest --console=plain
+```
+
+未再次执行已通过的音频、地图、输入和架构回归。首轮覆盖`bt.*`、`transport.*`、`input.*`、`audio.*`、
+`shizuku.*`、`ui.car.*`、`architecture.*`以及`EventCommandRouterTest`、`AttemptEventWiringTest`。
+以上全部是本地自动检查；回连稳定性、真实双指捏合与划卡清理后的实际声音仍待实车复测。

@@ -14,8 +14,10 @@ internal class TouchGesture(
 ) {
     /** 当前触点的稳定顺序，数组位置变化不会改变其ID。 */
     private val active = linkedMapOf<Int, TouchPoint>()
+
     /** 本手势首次按下的uptime，单位毫秒。 */
     private var downTimeMillis = 0L
+
     /** 最近一次系统实际接受的活动触点，用于中间动作失败时正确取消。 */
     private var injectedPoints = emptyList<TouchPoint>()
 
@@ -26,10 +28,15 @@ internal class TouchGesture(
      * @return 所需动作全部成功时为true；空闲释放或注入失败时为false。
      */
     @Synchronized
-    fun update(points: List<TouchPoint>, nowMillis: Long): Boolean {
+    fun update(
+        points: List<TouchPoint>,
+        nowMillis: Long,
+    ): Boolean {
         require(nowMillis >= 0L) { "Touch event time must not be negative" }
-        val valid = points.size <= MAX_POINTERS && points.map { it.id }.distinct().size == points.size &&
-            points.all { it.id in 0 until MAX_POINTERS && it.x >= 0 && it.y >= 0 }
+        val valid =
+            points.size <= MAX_POINTERS &&
+                points.map { it.id }.distinct().size == points.size &&
+                points.all { it.id in 0 until MAX_POINTERS && it.x >= 0 && it.y >= 0 }
         if (!valid) cancel(nowMillis)
         require(valid) { "Invalid touch pointer set or coordinates" }
         val incoming = points.associateBy { it.id }
@@ -47,7 +54,14 @@ internal class TouchGesture(
         for (point in points.filter { it.id !in active }) {
             if (active.isEmpty()) downTimeMillis = nowMillis
             active[point.id] = point
-            val action = if (active.size == SINGLE_POINTER) MotionEvent.ACTION_DOWN else pointerAction(MotionEvent.ACTION_POINTER_DOWN, active.size - 1)
+            val action =
+                if (active.size ==
+                    SINGLE_POINTER
+                ) {
+                    MotionEvent.ACTION_DOWN
+                } else {
+                    pointerAction(MotionEvent.ACTION_POINTER_DOWN, active.size - 1)
+                }
             if (!send(action, nowMillis)) return cancelAfterFailure(nowMillis)
             changed = true
         }
@@ -85,7 +99,10 @@ internal class TouchGesture(
      * @param nowMillis 当前uptime，单位毫秒。
      * @return 系统是否接受本次动作。
      */
-    private fun send(action: Int, nowMillis: Long): Boolean {
+    private fun send(
+        action: Int,
+        nowMillis: Long,
+    ): Boolean {
         val points = active.values.toList()
         if (!inject(TouchMotion(action, downTimeMillis, nowMillis, points))) return false
         injectedPoints = if (action == MotionEvent.ACTION_UP) emptyList() else points
@@ -93,11 +110,15 @@ internal class TouchGesture(
     }
 
     /** 组合多指动作；@param action 基础动作；@param index 本次变化触点的数组下标；@return 完整动作值。 */
-    private fun pointerAction(action: Int, index: Int): Int = action or (index shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+    private fun pointerAction(
+        action: Int,
+        index: Int,
+    ): Int = action or (index shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
 
     companion object {
         /** Android触点ID位图支持的上限，单位触点；不据此假定车机支持同等触点数。 */
         const val MAX_POINTERS = 32
+
         /** 仅有一个触点时使用DOWN/UP而非POINTER_DOWN/UP，单位触点。 */
         private const val SINGLE_POINTER = 1
     }

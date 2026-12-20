@@ -19,6 +19,7 @@
     <string name="car_return_to_car">返回车机</string>
     <string name="car_return_to_car_unavailable">当前无法返回车机。</string>
     <string name="car_dashboard_settings">设置</string>
+    <string name="car_status_unknown">—</string>
     <string name="car_choose_player">选择音乐播放器</string>
     <string name="car_no_players">没有检测到可打开的音乐播放器。</string>
     <string name="car_music_idle">暂无播放</string>

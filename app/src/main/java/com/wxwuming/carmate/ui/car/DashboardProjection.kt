@@ -23,8 +23,8 @@ import com.wxwuming.carmate.ui.car.projection.DashboardDisplaySize
 import com.wxwuming.carmate.ui.car.projection.DashboardDisplayState
 import com.wxwuming.carmate.ui.car.projection.DashboardPageOwnership
 import com.wxwuming.carmate.ui.car.projection.DashboardThemeListener
-import com.wxwuming.carmate.ui.car.projection.DashboardTouchTarget
 import com.wxwuming.carmate.ui.car.projection.DashboardTouchInput
+import com.wxwuming.carmate.ui.car.projection.DashboardTouchTarget
 import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskProbeGate
 import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskProbeReason
 import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskReporter
@@ -126,13 +126,14 @@ internal class DashboardProjection(
     }
 
     /** 整帧多指输入，页面更新只发布失效，实际注入沿用显示资源锁。 */
-    private val touchInput = DashboardTouchInput(
-        displayLock,
-        { input.takeIf { !closed.get() && carDisplay > 0 } },
-        ::touchTarget,
-        ::enqueue,
-        log,
-    )
+    private val touchInput =
+        DashboardTouchInput(
+            displayLock,
+            { input.takeIf { !closed.get() && carDisplay > 0 } },
+            ::touchTarget,
+            ::enqueue,
+            log,
+        )
 
     /** 当前有界返回观察，由应用工作队列读写。 */
     private var backProbe: DashboardBackProbe? = null

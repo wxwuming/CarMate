@@ -74,7 +74,10 @@ internal class MediaVolumeLease(
      * @param block 本次系统操作。
      * @return 成功为true，失败为false。
      */
-    private fun attempt(operation: String, block: () -> Unit): Boolean =
+    private fun attempt(
+        operation: String,
+        block: () -> Unit,
+    ): Boolean =
         try {
             block()
             true

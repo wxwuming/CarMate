@@ -29,7 +29,12 @@ internal class TouchFrameInjector(
      * @param ys 与ID一一对应的目标纵坐标，单位像素。
      * @return 系统是否接受本次手势更新。
      */
-    fun update(displayId: Int, ids: IntArray, xs: IntArray, ys: IntArray): Boolean {
+    fun update(
+        displayId: Int,
+        ids: IntArray,
+        xs: IntArray,
+        ys: IntArray,
+    ): Boolean {
         require(displayId > 0) { "Projected touch requires a secondary display" }
         if (ids.size != xs.size || ids.size != ys.size) {
             cancel(displayId)
@@ -60,31 +65,52 @@ internal class TouchFrameInjector(
      * @return 包含所有触点的触屏MotionEvent，交由注入回调回收。
      */
     private fun build(motion: TouchMotion): MotionEvent {
-        val properties = motion.points.map { point ->
-            MotionEvent.PointerProperties().apply { id = point.id; toolType = MotionEvent.TOOL_TYPE_FINGER }
-        }.toTypedArray()
-        val coordinates = motion.points.map { point ->
-            MotionEvent.PointerCoords().apply {
-                x = point.x.toFloat()
-                y = point.y.toFloat()
-                pressure = CONTACT_PRESSURE
-                size = CONTACT_SIZE
-            }
-        }.toTypedArray()
+        val properties =
+            motion.points
+                .map { point ->
+                    MotionEvent.PointerProperties().apply {
+                        id = point.id
+                        toolType = MotionEvent.TOOL_TYPE_FINGER
+                    }
+                }.toTypedArray()
+        val coordinates =
+            motion.points
+                .map { point ->
+                    MotionEvent.PointerCoords().apply {
+                        x = point.x.toFloat()
+                        y = point.y.toFloat()
+                        pressure = CONTACT_PRESSURE
+                        size = CONTACT_SIZE
+                    }
+                }.toTypedArray()
         return MotionEvent.obtain(
-            motion.downTimeMillis, motion.eventTimeMillis, motion.action, motion.points.size,
-            properties, coordinates, NO_FLAGS, NO_FLAGS, PIXEL_PRECISION, PIXEL_PRECISION, NO_FLAGS, NO_FLAGS,
-            InputDevice.SOURCE_TOUCHSCREEN, NO_FLAGS,
+            motion.downTimeMillis,
+            motion.eventTimeMillis,
+            motion.action,
+            motion.points.size,
+            properties,
+            coordinates,
+            NO_FLAGS,
+            NO_FLAGS,
+            PIXEL_PRECISION,
+            PIXEL_PRECISION,
+            NO_FLAGS,
+            NO_FLAGS,
+            InputDevice.SOURCE_TOUCHSCREEN,
+            NO_FLAGS,
         )
     }
 
     companion object {
         /** 普通触点的归一化压力，无单位。 */
         private const val CONTACT_PRESSURE = 1f
+
         /** 普通触点的归一化面积，无单位。 */
         private const val CONTACT_SIZE = 1f
+
         /** 坐标精度，单位像素。 */
         private const val PIXEL_PRECISION = 1f
+
         /** 未使用的输入设备标志、按钮和元状态。 */
         private const val NO_FLAGS = 0
     }

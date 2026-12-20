@@ -1,6 +1,7 @@
 /** 在独立shell进程采集主媒体，并以调用者Binder存活期管理采集和手机静音。 */
 package com.wxwuming.carmate.shizuku
 
+import android.annotation.SuppressLint
 import android.content.AttributionSource
 import android.content.Context
 import android.content.ContextWrapper
@@ -146,6 +147,8 @@ internal class ShellMainAudio(
      * @param manager shell上下文的系统音频服务。
      * @return 能在调用者死亡后独立恢复的内存租约。
      */
+    // 0标志仅表示不弹系统音量UI，系统支持此值；避免为消除Lint而改用有副作用的标志。
+    @SuppressLint("WrongConstant")
     private fun createVolumeLease(manager: AudioManager): MediaVolumeLease =
         MediaVolumeLease(
             MediaVolumePort(
@@ -273,14 +276,19 @@ internal class ShellMainAudio(
     private companion object {
         /** 音量设置不弹出系统UI的标志值。 */
         const val QUIET_VOLUME_FLAGS = 0
+
         /** 本采集支持的采样率，单位Hz。 */
         val SUPPORTED_SAMPLE_RATES = setOf(44_100, 48_000)
+
         /** 主媒体PCM声道数，单位声道。 */
         const val CHANNELS = 2
+
         /** 单次管道复制缓冲，单位字节。 */
         const val PCM_COPY_BYTES = 4_096
+
         /** 系统日志的固定标签。 */
         const val TAG = "CarMainAudio"
+
         /** 主媒体策略捕获的系统用途集合，不捕获电话上行。 */
         val CAPTURE_USAGES =
             intArrayOf(

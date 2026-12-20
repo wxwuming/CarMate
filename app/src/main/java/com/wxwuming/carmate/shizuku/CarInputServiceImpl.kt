@@ -336,7 +336,12 @@ class CarInputServiceImpl(
      * @param ys 纵坐标数组，单位像素。
      * @return 是否成功注入；非应用调用者或非自有屏返回false。
      */
-    override fun touchFrame(displayId: Int, ids: IntArray, xs: IntArray, ys: IntArray): Boolean {
+    override fun touchFrame(
+        displayId: Int,
+        ids: IntArray,
+        xs: IntArray,
+        ys: IntArray,
+    ): Boolean {
         if (Binder.getCallingUid() != context.applicationInfo.uid || virtualDisplays.get(displayId) == null) return false
         return touchFrames.update(displayId, ids, xs, ys)
     }

@@ -33,7 +33,11 @@ internal class SilentResponderProbe(
      * @param closed 本条链路是否已关闭。
      * @return 仅窗口到期且完全静默的活动协商返回 true。
      */
-    fun claim(nowMillis: Long, negotiating: Boolean, closed: Boolean): Boolean {
+    fun claim(
+        nowMillis: Long,
+        negotiating: Boolean,
+        closed: Boolean,
+    ): Boolean {
         if (!enabled || consumed || received.get() || closed || !negotiating) return false
         if (nowMillis - startedAtMillis < SILENCE_MILLIS) return false
         consumed = true

@@ -13,12 +13,22 @@ class TouchGestureTest {
     @Test
     fun pinchCarriesBothPointersFromDownThroughUp() {
         val motions = mutableListOf<TouchMotion>()
-        val gesture = TouchGesture { motions.add(it); true }
+        val gesture =
+            TouchGesture {
+                motions.add(it)
+                true
+            }
         assertTrue(gesture.update(listOf(point(0), point(1)), START))
         assertTrue(gesture.update(listOf(point(0, MOVED_X), point(1, SECOND_X)), MOVE))
         assertTrue(gesture.update(emptyList(), END))
         assertEquals(
-            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP),
+            listOf(
+                MotionEvent.ACTION_DOWN,
+                MotionEvent.ACTION_POINTER_DOWN,
+                MotionEvent.ACTION_MOVE,
+                MotionEvent.ACTION_POINTER_UP,
+                MotionEvent.ACTION_UP,
+            ),
             motions.map { it.action and MotionEvent.ACTION_MASK },
         )
         assertEquals(listOf(0, 1), motions[1].points.map { it.id })
@@ -32,7 +42,11 @@ class TouchGestureTest {
     @Test
     fun liftingSlotZeroPreservesTheOtherFingerAndDownTime() {
         val motions = mutableListOf<TouchMotion>()
-        val gesture = TouchGesture { motions.add(it); true }
+        val gesture =
+            TouchGesture {
+                motions.add(it)
+                true
+            }
         gesture.update(listOf(point(0)), START)
         gesture.update(listOf(point(0), point(1)), MOVE)
         gesture.update(listOf(point(1, MOVED_X)), END)
@@ -48,7 +62,11 @@ class TouchGestureTest {
     @Test
     fun changingInputOrderDoesNotChangePointerIdentity() {
         val motions = mutableListOf<TouchMotion>()
-        val gesture = TouchGesture { motions.add(it); true }
+        val gesture =
+            TouchGesture {
+                motions.add(it)
+                true
+            }
         gesture.update(listOf(point(4), point(9)), START)
         gesture.update(listOf(point(9, SECOND_X), point(4, MOVED_X)), MOVE)
         assertEquals(listOf(4, 9), motions.last().points.map { it.id })
@@ -62,10 +80,11 @@ class TouchGestureTest {
     @Test
     fun failedPointerDownCancelsOnlyPreviouslyInjectedState() {
         val motions = mutableListOf<TouchMotion>()
-        val gesture = TouchGesture {
-            motions.add(it)
-            it.action and MotionEvent.ACTION_MASK != MotionEvent.ACTION_POINTER_DOWN
-        }
+        val gesture =
+            TouchGesture {
+                motions.add(it)
+                it.action and MotionEvent.ACTION_MASK != MotionEvent.ACTION_POINTER_DOWN
+            }
         assertFalse(gesture.update(listOf(point(0), point(1)), START))
         assertEquals(MotionEvent.ACTION_CANCEL, motions.last().action)
         assertEquals(listOf(0), motions.last().points.map { it.id })
@@ -78,7 +97,11 @@ class TouchGestureTest {
     @Test
     fun failedFinalUpCancelsOnlyTheRemainingFinger() {
         val motions = mutableListOf<TouchMotion>()
-        val gesture = TouchGesture { motions.add(it); it.action != MotionEvent.ACTION_UP }
+        val gesture =
+            TouchGesture {
+                motions.add(it)
+                it.action != MotionEvent.ACTION_UP
+            }
         assertTrue(gesture.update(listOf(point(0), point(1)), START))
         assertFalse(gesture.update(emptyList(), MOVE))
         assertEquals(MotionEvent.ACTION_CANCEL, motions.last().action)
@@ -89,7 +112,11 @@ class TouchGestureTest {
     @Test(expected = IllegalArgumentException::class)
     fun duplicateIdsCancelBeforeRejectingFrame() {
         val motions = mutableListOf<TouchMotion>()
-        val gesture = TouchGesture { motions.add(it); true }
+        val gesture =
+            TouchGesture {
+                motions.add(it)
+                true
+            }
         gesture.update(listOf(point(0)), START)
         try {
             gesture.update(listOf(point(0), point(0)), MOVE)
@@ -102,7 +129,11 @@ class TouchGestureTest {
     @Test
     fun singleFingerAndRepeatedCancelRemainValid() {
         val motions = mutableListOf<TouchMotion>()
-        val gesture = TouchGesture { motions.add(it); true }
+        val gesture =
+            TouchGesture {
+                motions.add(it)
+                true
+            }
         gesture.update(listOf(point(0)), START)
         gesture.update(listOf(point(0, MOVED_X)), MOVE)
         gesture.update(emptyList(), END)
@@ -112,21 +143,30 @@ class TouchGestureTest {
     }
 
     /** 创建合成触点；@param id 稳定ID；@param x 横坐标；@return 无用户数据的触点。 */
-    private fun point(id: Int, x: Int = FIRST_X): TouchPoint = TouchPoint(id, x, FIRST_X)
+    private fun point(
+        id: Int,
+        x: Int = FIRST_X,
+    ): TouchPoint = TouchPoint(id, x, FIRST_X)
 
     companion object {
         /** 测试手势起点及后续采样uptime，单位毫秒。 */
         private const val START = 100L
+
         /** 加指或移动的uptime，单位毫秒。 */
         private const val MOVE = 200L
+
         /** 抬指uptime，单位毫秒。 */
         private const val END = 300L
+
         /** 后续动作uptime，单位毫秒。 */
         private const val AFTER = 400L
+
         /** 初始触点坐标，单位像素。 */
         private const val FIRST_X = 10
+
         /** 第一指移动坐标，单位像素。 */
         private const val MOVED_X = 20
+
         /** 第二指移动坐标，单位像素。 */
         private const val SECOND_X = 80
     }

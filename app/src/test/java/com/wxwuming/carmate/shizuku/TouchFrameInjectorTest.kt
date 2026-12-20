@@ -19,7 +19,12 @@ class TouchFrameInjectorTest {
     fun motionEventsContainBothPointersAndStableGestureTime() {
         val events = mutableListOf<MotionEvent>()
         val displays = mutableListOf<Int>()
-        val injector = TouchFrameInjector { event, display -> events.add(event); displays.add(display); true }
+        val injector =
+            TouchFrameInjector { event, display ->
+                events.add(event)
+                displays.add(display)
+                true
+            }
         try {
             assertTrue(injector.update(APP_DISPLAY, intArrayOf(0, 1), intArrayOf(10, 90), intArrayOf(20, 80)))
             assertTrue(injector.update(APP_DISPLAY, intArrayOf(0, 1), intArrayOf(20, 80), intArrayOf(30, 70)))
@@ -46,11 +51,12 @@ class TouchFrameInjectorTest {
     @Test
     fun malformedFrameCancelsItsDisplayWithoutTouchingAnother() {
         val cancelled = mutableListOf<Int>()
-        val injector = TouchFrameInjector { event, display ->
-            if (event.actionMasked == MotionEvent.ACTION_CANCEL) cancelled.add(display)
-            event.recycle()
-            true
-        }
+        val injector =
+            TouchFrameInjector { event, display ->
+                if (event.actionMasked == MotionEvent.ACTION_CANCEL) cancelled.add(display)
+                event.recycle()
+                true
+            }
         injector.update(APP_DISPLAY, intArrayOf(0), intArrayOf(10), intArrayOf(20))
         injector.update(DASHBOARD_DISPLAY, intArrayOf(0), intArrayOf(10), intArrayOf(20))
         try {
@@ -66,6 +72,7 @@ class TouchFrameInjectorTest {
     companion object {
         /** 合成地图屏ID，不对应手机主屏。 */
         private const val APP_DISPLAY = 7
+
         /** 合成dashboard屏ID，与地图屏隔离。 */
         private const val DASHBOARD_DISPLAY = 8
     }

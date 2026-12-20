@@ -286,30 +286,30 @@ class AudioSender(
             externalRunning.set(false)
         }
         try {
-        runCatching { onStopped?.invoke() }
-        navigationAudio.getAndSet(null)?.close()
-        runCatching { shellAudioDescriptor.getAndSet(null)?.close() }
-        shellAudioOwner.getAndSet(null)?.let { owner ->
-            runCatching {
-                com.wxwuming.carmate.shizuku.CarInputClient.service
-                    ?.closeMainAudio(owner)
+            runCatching { onStopped?.invoke() }
+            navigationAudio.getAndSet(null)?.close()
+            runCatching { shellAudioDescriptor.getAndSet(null)?.close() }
+            shellAudioOwner.getAndSet(null)?.let { owner ->
+                runCatching {
+                    com.wxwuming.carmate.shizuku.CarInputClient.service
+                        ?.closeMainAudio(owner)
+                }
             }
-        }
-        releaseRecorder(record.getAndSet(null))
-        aacEncoder?.stop()
-        aacEncoder = null
-        runCatching { socket?.close() }
-        socket = null
-        runCatching { syncSocket?.close() }
-        syncSocket = null
-        syncThread?.interrupt()
-        syncThread = null
-        thread?.interrupt()
-        thread = null
+            releaseRecorder(record.getAndSet(null))
+            aacEncoder?.stop()
+            aacEncoder = null
+            runCatching { socket?.close() }
+            socket = null
+            runCatching { syncSocket?.close() }
+            syncSocket = null
+            syncThread?.interrupt()
+            syncThread = null
+            thread?.interrupt()
+            thread = null
         } finally {
-        restorePhoneMedia()
-        externalPcm.clear()
-        log("AUDIO: 已停止（共发 $packetsSent 包 / ${bytesSent / 1024}KB）")
+            restorePhoneMedia()
+            externalPcm.clear()
+            log("AUDIO: 已停止（共发 $packetsSent 包 / ${bytesSent / 1024}KB）")
         }
     }
 
@@ -389,9 +389,7 @@ class AudioSender(
      * 无入参。
      * @return 成功启动且未被取消时为true。
      */
-    fun startShellCapture(): Boolean {
-        return startShellCapture(com.wxwuming.carmate.shizuku.CarInputClient.service)
-    }
+    fun startShellCapture(): Boolean = startShellCapture(com.wxwuming.carmate.shizuku.CarInputClient.service)
 
     /**
      * 通过明确捕获的服务启动本次采集，服务重绑不改变本次清理归属。
@@ -426,28 +424,29 @@ class AudioSender(
             }
             onCaptureStarting?.invoke()
             if (stopped.get() || !startExternalSource()) return false
-            val reader = Thread(
-            {
-                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO)
-                val frameBytes = framePcmBytes
-                val buffer = ByteArray(frameBytes)
-                try {
-                    java.io.DataInputStream(android.os.ParcelFileDescriptor.AutoCloseInputStream(opened)).use { input ->
-                        while (running.get() && externalRunning.get()) {
-                            input.readFully(buffer)
-                            submitExternalPcm(buffer)
+            val reader =
+                Thread(
+                    {
+                        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO)
+                        val frameBytes = framePcmBytes
+                        val buffer = ByteArray(frameBytes)
+                        try {
+                            java.io.DataInputStream(android.os.ParcelFileDescriptor.AutoCloseInputStream(opened)).use { input ->
+                                while (running.get() && externalRunning.get()) {
+                                    input.readFully(buffer)
+                                    submitExternalPcm(buffer)
+                                }
+                            }
+                        } catch (error: Exception) {
+                            if (!stopped.get()) log("AUDIO: 主媒体采集终止（${error.javaClass.simpleName}）")
+                        } finally {
+                            runCatching { shellAudioDescriptor.getAndSet(null)?.close() }
+                            shellAudioOwner.getAndSet(null)?.let { runCatching { service.closeMainAudio(it) } }
+                            stop()
                         }
-                    }
-                } catch (error: Exception) {
-                    if (!stopped.get()) log("AUDIO: 主媒体采集终止（${error.javaClass.simpleName}）")
-                } finally {
-                    runCatching { shellAudioDescriptor.getAndSet(null)?.close() }
-                    shellAudioOwner.getAndSet(null)?.let { runCatching { service.closeMainAudio(it) } }
-                    stop()
-                }
-            },
-            "audio-shell-main",
-            ).apply { isDaemon = true }
+                    },
+                    "audio-shell-main",
+                ).apply { isDaemon = true }
             synchronized(this) {
                 if (stopped.get()) return false
                 reader.start()
