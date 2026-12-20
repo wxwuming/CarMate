@@ -41,6 +41,14 @@ Do not drive or repeatedly select reverse to obtain logs.
 - Phone/Android/ROM and CarWith/CarLife versions, entry availability, permissions,
   Bluetooth/WLAN and active/bound network transports. Environment fields describe
   export time, not necessarily the state when the problem occurred.
+- While the built-in dashboard is visible, `DASHBOARD: SIM sample` records the
+  system's aggregate signal level, the level actually displayed after freshness
+  arbitration, LTE/NR component levels, sample age and listener registration
+  results. It reports initial and changed state plus a 60-second heartbeat; stable
+  polling and callback delivery do not create a log line on every update. Slots
+  are numbered from one. No subscription IDs, phone numbers, operator names,
+  cell identifiers or raw `SignalStrength.toString()` are collected. These are
+  runtime observations, not proof that the head unit rendered the same bars.
 - `bluetooth.identitySource` records where the phone's Bluetooth address came from
   (`SHIZUKU`, `SETTINGS`, `MANUAL`, `REMEMBERED` or `NONE`). Redacted reports exclude
   the address; remote/debug also includes the stored identity in its raw snapshot.

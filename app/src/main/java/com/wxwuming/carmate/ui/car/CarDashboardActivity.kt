@@ -93,7 +93,7 @@ class CarDashboardActivity :
 
     /** 本页面的独立 SIM 信号观察器。 */
     private val simSignals by lazy {
-        DashboardSimSignals(applicationContext, onFailure = { SessionController.appendLog("DASHBOARD: SIM $it") }) { statuses ->
+        DashboardSimSignals(applicationContext, onDiagnostic = { SessionController.appendLog("DASHBOARD: SIM $it") }) { statuses ->
             if (simStatuses != statuses) {
                 simStatuses = statuses
                 lastPhoneStatus?.let(::renderStatus)

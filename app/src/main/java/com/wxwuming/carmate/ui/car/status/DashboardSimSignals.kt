@@ -5,24 +5,29 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.SystemClock
+import android.telephony.CellSignalStrengthLte
+import android.telephony.CellSignalStrengthNr
 import android.telephony.SignalStrength
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
+import com.wxwuming.carmate.ui.car.status.diagnostics.DashboardSignalReporter
+import com.wxwuming.carmate.ui.car.status.diagnostics.DashboardSignalSample
 
 /**
  * 各张 SIM 独立观察；信号和网络代际分开注册，避免一个监听失败拖累另一个。
  * @constructor 创建尚未启动的订阅观察器。
  * @param context 用于系统服务、权限核对和主线程执行器的应用上下文。
- * @param onFailure 失败诊断回调，只提供操作和异常类型，不包含用户身份。
+ * @param onDiagnostic 诊断回调，提供固定操作、异常类型或非身份的测量对照。
  * @param onChanged 按卡槽排序的最新 SIM 状态回调。
  */
 internal class DashboardSimSignals(
     /** 系统服务和权限的访问上下文。 */
     private val context: Context,
-    /** 向会话诊断报告失败，避免静默保留旧格数。 */
-    private val onFailure: (String) -> Unit,
+    /** 向会话诊断提供失败及系统/展示格数对照，不包含用户身份。 */
+    private val onDiagnostic: (String) -> Unit,
     /** 向状态栏发布不可变快照。 */
     private val onChanged: (List<DashboardSimSignal>) -> Unit,
 ) {
@@ -154,7 +159,7 @@ internal class DashboardSimSignals(
         reason: String,
     ) {
         val failure = "$operation: $reason"
-        if (reportedFailures.add(failure)) onFailure(failure)
+        if (reportedFailures.add(failure)) onDiagnostic(failure)
     }
 
     /**
@@ -175,6 +180,9 @@ internal class DashboardSimSignals(
         TelephonyCallback.SignalStrengthsListener {
         /** 使用测量时间仲裁轮询与回调的信号。 */
         private val reading = DashboardSignalReading()
+
+        /** 单个订阅周期的限频测量诊断，支持区分真实一格和显示滞留。 */
+        private val signalReporter = DashboardSignalReporter(onDiagnostic)
 
         /** 最新已知网络代际。 */
         private var generation: String? = null
@@ -215,12 +223,15 @@ internal class DashboardSimSignals(
                         phone.registerTelephonyCallback(context.mainExecutor, displayCallback)
                     }
             }
+            var sample: SignalStrength? = null
             val signalRead =
                 attempt("read signal slot=$slot") {
-                    val signal = phone.signalStrength
+                    sample = phone.signalStrength
+                    val signal = sample
                     if (signal != null) reading.update(signal.level, signal.timestampMillis) else reading.clear()
                 }
             if (!signalRead) reading.clear()
+            reportSample(sample, fromCallback = false)
             if (!displayRegistered || generation == null) {
                 attempt("read network slot=$slot") {
                     generation = networkGeneration(phone.dataNetworkType) ?: networkGeneration(phone.voiceNetworkType)
@@ -236,7 +247,35 @@ internal class DashboardSimSignals(
         override fun onSignalStrengthsChanged(signalStrength: SignalStrength) {
             if (!current()) return
             reading.update(signalStrength.level, signalStrength.timestampMillis)
+            reportSample(signalStrength, fromCallback = true)
             publish()
+        }
+
+        /**
+         * 记录原系统格数、展示格数和测量年龄，不读取身份或改变显示算法。
+         * @param signal 本次系统测量，不可读时为空。
+         * @param fromCallback 本次是否来自系统回调。
+         * @return 无返回值；诊断读取失败通过固定异常类型报告。
+         */
+        private fun reportSample(
+            signal: SignalStrength?,
+            fromCallback: Boolean,
+        ) {
+            attempt("describe signal slot=$slot") {
+                val sample =
+                    DashboardSignalSample(
+                        slot = slot,
+                        systemLevel = signal?.level,
+                        displayedLevel = reading.level,
+                        measuredAtMillis = signal?.timestampMillis,
+                        signalRegistered = signalRegistered,
+                        displayRegistered = displayRegistered,
+                        fromCallback = fromCallback,
+                        lteLevels = signal?.getCellSignalStrengths(CellSignalStrengthLte::class.java)?.map { it.level }.orEmpty(),
+                        nrLevels = signal?.getCellSignalStrengths(CellSignalStrengthNr::class.java)?.map { it.level }.orEmpty(),
+                    )
+                signalReporter.report(sample, SystemClock.elapsedRealtime())
+            }
         }
 
         /** 返回当前订阅的不可变展示快照，无入参。 */
