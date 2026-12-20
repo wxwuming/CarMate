@@ -24,7 +24,10 @@ internal object DashboardSystemSignalParser {
      * @param subscriptions 当前活动订阅集合，仅用于本地精确匹配。
      * @return 已验证的订阅到格数映射；未识别卡不填充或借用其他卡的值。
      */
-    fun parse(output: String, subscriptions: Set<Int>): Map<Int, Int> {
+    fun parse(
+        output: String,
+        subscriptions: Set<Int>,
+    ): Map<Int, Int> {
         val result = mutableMapOf<Int, Int>()
         val seen = mutableSetOf<Int>()
         var pending: Int? = null

@@ -716,19 +716,15 @@ class Iap2BluetoothClient(
                     profileTrials.add(device.address)
                     val trialEpoch = if (detectionDisconnect) ReceiverDetectionRuntime.profileTrialStarting(device.address) else null
                     // 主动断 HFP/A2DP 可能连带 ACL 断开：标记为自己引起，不能据此停止重试
-                    val result = selfLinkChange {
-                        BtProfiles.disconnectChecked(context, device) {
-                            ProfileHandoffGuard.read(
-                                context = context,
-                                selected = { targetProvider()?.let { TargetDevicePrefs.matches(it, device.address) } == true },
-                                current = { running && generation.get() == myGeneration && !BtSessionGate.outboundPaused && !wifiHandoffDetached() &&
-                                    (AutoConnectPrefs.disconnectProfilesBeforeConnect(context) ||
-                                        ReceiverDetectionRuntime.bluetooth(device.address) == BluetoothBringup.DISCONNECT_PROFILES) },
-                                scoActive = BtProfiles.scoActive(context, device),
-                            )
+                    val result =
+                        selfLinkChange {
+                            BtProfiles.disconnectChecked(context, device) {
+                                profileHandoffReason(device, myGeneration)
+                            }
                         }
+                    result.blocked?.let { reason ->
+                        log("BT-C: 配置文件交接已跳过 reason=$reason；" + "保持电话连接，可在电话结束及准备完成后重试")
                     }
-                    result.blocked?.let { log("BT-C: 配置文件交接已跳过 reason=$it；保持电话连接，可在电话结束及准备完成后重试") }
                     if (detectionDisconnect) {
                         ReceiverDetectionRuntime.profileTrialCompleted(
                             trialEpoch,
@@ -790,6 +786,34 @@ class Iap2BluetoothClient(
         }
         log("BT-C: 客户端已停止")
     }
+
+    /**
+     * 在实际配置文件调用前重新读取目标、电话和轮次。
+     * @param device 本次唯一目标设备。
+     * @param attemptGeneration 当前拨号循环代次。
+     * @return 固定允许或拒绝原因。
+     */
+    private fun profileHandoffReason(
+        device: BluetoothDevice,
+        attemptGeneration: Long,
+    ): String =
+        ProfileHandoffGuard.read(
+            context = context,
+            selected = {
+                val target = targetProvider()
+                target != null && TargetDevicePrefs.matches(target, device.address)
+            },
+            current = {
+                val enabled = AutoConnectPrefs.disconnectProfilesBeforeConnect(context)
+                val detection = ReceiverDetectionRuntime.bluetooth(device.address)
+                running &&
+                    generation.get() == attemptGeneration &&
+                    !BtSessionGate.outboundPaused &&
+                    !wifiHandoffDetached() &&
+                    (enabled || detection == BluetoothBringup.DISCONNECT_PROFILES)
+            },
+            scoActive = BtProfiles.scoActive(context, device),
+        )
 
     /**
      * 候选设备：优先 SDP 缓存里带配件端 UUID 的已配对设备，加上 SDP 闸门放行的例外（见 [autoCandidates]）；

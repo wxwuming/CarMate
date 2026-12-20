@@ -10,21 +10,47 @@ import com.wxwuming.carmate.input.hid.HidTouchUsage as Hid
  * @param descriptor USB HID 短项或长项序列。
  */
 internal class HidTouchDescriptor(
-    /** 本次编译的原始描述符，仅驻留内存。 */ private val descriptor: ByteArray,
+    /** 本次编译的原始描述符，仅驻留内存。 */
+    private val descriptor: ByteArray,
 ) {
-    /** 当前全局项；Push/Pop 使用独立副本。 */ private var globals = Globals()
-    /** 全局项栈。 */ private val stack = ArrayDeque<Globals>()
-    /** 当前 Main 项的局部 Usage 列表。 */ private val usages = mutableListOf<Int>()
-    /** 当前 Usage 区间下界。 */ private var usageMinimum: Int? = null
-    /** 当前 Usage 区间上界。 */ private var usageMaximum: Int? = null
-    /** Collection 栈，隔离复合设备内的鼠标坐标。 */ private val collections = ArrayDeque<Collection>()
-    /** 各 Report ID 的输入布局。 */ private val reports = linkedMapOf<Int, Report>()
-    /** 已遇到的 Finger Collection 数。 */ private var fingers = 0
-    /** 是否声明了 Report ID。 */ private var numbered = false
-    /** 是否识别出 Digitizer 的绝对 X/Y。 */ private var absoluteXy = false
-    /** 首个水平字段，用于既有坐标映射。 */ private var firstX: HidTouchField? = null
-    /** 首个垂直字段，用于既有坐标映射。 */ private var firstY: HidTouchField? = null
-    /** 固定错误码；异常描述符不得返回半份可执行布局。 */ private var error: String? = null
+    /** 当前全局项；Push/Pop 使用独立副本。 */
+    private var globals = Globals()
+
+    /** 全局项栈。 */
+    private val stack = ArrayDeque<Globals>()
+
+    /** 当前 Main 项的局部 Usage 列表。 */
+    private val usages = mutableListOf<Int>()
+
+    /** 当前 Usage 区间下界。 */
+    private var usageMinimum: Int? = null
+
+    /** 当前 Usage 区间上界。 */
+    private var usageMaximum: Int? = null
+
+    /** Collection 栈，隔离复合设备内的鼠标坐标。 */
+    private val collections = ArrayDeque<Collection>()
+
+    /** 各 Report ID 的输入布局。 */
+    private val reports = linkedMapOf<Int, Report>()
+
+    /** 已遇到的 Finger Collection 数。 */
+    private var fingers = 0
+
+    /** 是否声明了 Report ID。 */
+    private var numbered = false
+
+    /** 是否识别出 Digitizer 的绝对 X/Y。 */
+    private var absoluteXy = false
+
+    /** 首个水平字段，用于既有坐标映射。 */
+    private var firstX: HidTouchField? = null
+
+    /** 首个垂直字段，用于既有坐标映射。 */
+    private var firstY: HidTouchField? = null
+
+    /** 固定错误码；异常描述符不得返回半份可执行布局。 */
+    private var error: String? = null
 
     /**
      * HID 全局状态。
@@ -37,12 +63,18 @@ internal class HidTouchDescriptor(
      * @param id Report ID。
      */
     private data class Globals(
-        /** Usage Page。 */ var page: Int = 0,
-        /** 逻辑下界。 */ var minimum: Int = 0,
-        /** 逻辑上界。 */ var maximum: Int = 0,
-        /** 单字段位数。 */ var size: Int = 0,
-        /** 当前 Main 项字段数。 */ var count: Int = 0,
-        /** 报告 ID。 */ var id: Int = 0,
+        /** Usage Page。 */
+        var page: Int = 0,
+        /** 逻辑下界。 */
+        var minimum: Int = 0,
+        /** 逻辑上界。 */
+        var maximum: Int = 0,
+        /** 单字段位数。 */
+        var size: Int = 0,
+        /** 当前 Main 项字段数。 */
+        var count: Int = 0,
+        /** 报告 ID。 */
+        var id: Int = 0,
     )
 
     /**
@@ -52,8 +84,10 @@ internal class HidTouchDescriptor(
      * @param finger 当前 Finger 分组编号。
      */
     private class Collection(
-        /** 是否处于 Digitizer。 */ val digitizer: Boolean,
-        /** Finger 分组编号。 */ val finger: Int,
+        /** 是否处于 Digitizer。 */
+        val digitizer: Boolean,
+        /** Finger 分组编号。 */
+        val finger: Int,
     )
 
     /**
@@ -61,11 +95,20 @@ internal class HidTouchDescriptor(
      * @constructor 按 Report ID 初始化输入偏移。
      * @param id 报告 ID。
      */
-    private class Report(id: Int) {
-        /** 累计位数，ID 字节只计一次。 */ var bits = if (id == 0) 0 else Byte.SIZE_BITS
-        /** Finger 与重复字段序号对应的 Usage 字段。 */ val contacts = linkedMapOf<Pair<Int, Int>, MutableMap<Int, HidTouchField>>()
-        /** 可选 Contact Count。 */ var count: HidTouchField? = null
-        /** 可选 Scan Time。 */ var scan: HidTouchField? = null
+    private class Report(
+        id: Int,
+    ) {
+        /** 累计位数，ID 字节只计一次。 */
+        var bits = if (id == 0) 0 else Byte.SIZE_BITS
+
+        /** Finger 与重复字段序号对应的 Usage 字段。 */
+        val contacts = linkedMapOf<Pair<Int, Int>, MutableMap<Int, HidTouchField>>()
+
+        /** 可选 Contact Count。 */
+        var count: HidTouchField? = null
+
+        /** 可选 Scan Time。 */
+        var scan: HidTouchField? = null
     }
 
     /** 编译完整描述符；无入参；@return 能力、可执行布局与固定失败原因。 */
@@ -106,12 +149,23 @@ internal class HidTouchDescriptor(
         }
         if (collections.isNotEmpty()) error = error ?: "unclosed_collection"
         val range = coordinateRange()
-        val layouts = if (error == null) reports.mapNotNull { (id, report) -> layout(id, report, range)?.let { id to it } }.toMap() else emptyMap()
+        val layouts =
+            if (error ==
+                null
+            ) {
+                reports.mapNotNull { (id, report) -> layout(id, report, range)?.let { id to it } }.toMap()
+            } else {
+                emptyMap()
+            }
         return HidTouchLayout(layouts, numbered, fingers, range, absoluteXy, error)
     }
 
     /** 处理全局项；@param tag 标签；@param value 原始值；@param bytes 原始宽度；@return 无返回值。 */
-    private fun global(tag: Int, value: Int, bytes: Int) {
+    private fun global(
+        tag: Int,
+        value: Int,
+        bytes: Int,
+    ) {
         when (tag) {
             Hid.PAGE -> globals.page = value and Hid.USAGE_MASK
             Hid.MINIMUM -> globals.minimum = signed(value, bytes)
@@ -129,7 +183,11 @@ internal class HidTouchDescriptor(
     }
 
     /** 处理局部 Usage；@param tag 标签；@param value 原始值；@param bytes 原始宽度；@return 无返回值。 */
-    private fun local(tag: Int, value: Int, bytes: Int) {
+    private fun local(
+        tag: Int,
+        value: Int,
+        bytes: Int,
+    ) {
         val usage = if (bytes == Int.SIZE_BYTES) value else (globals.page shl Hid.PAGE_SHIFT) or (value and Hid.USAGE_MASK)
         when (tag) {
             Hid.USAGE -> usages += usage
@@ -139,7 +197,10 @@ internal class HidTouchDescriptor(
     }
 
     /** 处理主项并由调用者清理局部项；@param tag 标签；@param value 主项标志；@return 无返回值。 */
-    private fun main(tag: Int, value: Int) {
+    private fun main(
+        tag: Int,
+        value: Int,
+    ) {
         when (tag) {
             Hid.COLLECTION -> {
                 val parent = collections.lastOrNull()
@@ -179,8 +240,14 @@ internal class HidTouchDescriptor(
                         val fields = report.contacts.getOrPut((collections.lastOrNull()?.finger ?: 0) to lane) { linkedMapOf() }
                         if (fields.put(usage, field) != null) error = "duplicate_contact_field"
                         when (usage) {
-                            usage(Hid.DESKTOP, Hid.X) -> { firstX = firstX ?: field; absoluteXy = true }
-                            usage(Hid.DESKTOP, Hid.Y) -> { firstY = firstY ?: field; absoluteXy = true }
+                            usage(Hid.DESKTOP, Hid.X) -> {
+                                firstX = firstX ?: field
+                                absoluteXy = true
+                            }
+                            usage(Hid.DESKTOP, Hid.Y) -> {
+                                firstY = firstY ?: field
+                                absoluteXy = true
+                            }
                         }
                     }
                 }
@@ -211,7 +278,11 @@ internal class HidTouchDescriptor(
      * @param range 公共映射使用的坐标空间。
      * @return 完整布局；缺字段或空间不一致时为空，不猜测固定长度。
      */
-    private fun layout(id: Int, report: Report, range: TouchReports.CoordinateRange?): HidTouchReportLayout? {
+    private fun layout(
+        id: Int,
+        report: Report,
+        range: TouchReports.CoordinateRange?,
+    ): HidTouchReportLayout? {
         val contacts = mutableListOf<HidTouchContactLayout>()
         for (fields in report.contacts.values) {
             val x = fields[usage(Hid.DESKTOP, Hid.X)]
@@ -223,7 +294,9 @@ internal class HidTouchDescriptor(
                 error = "incomplete_contact_layout"
                 return null
             }
-            if (range != null && listOf(x.minimum, x.maximum, y.minimum, y.maximum) != listOf(range.minX, range.maxX, range.minY, range.maxY)) {
+            if (range != null &&
+                listOf(x.minimum, x.maximum, y.minimum, y.maximum) != listOf(range.minX, range.maxX, range.minY, range.maxY)
+            ) {
                 error = "different_coordinate_spaces"
                 return null
             }
@@ -234,10 +307,16 @@ internal class HidTouchDescriptor(
     }
 
     /** 合成带页号的 Usage；@param page 页号；@param id Usage 编号；@return 完整 Usage。 */
-    private fun usage(page: Int, id: Int): Int = (page shl Hid.PAGE_SHIFT) or id
+    private fun usage(
+        page: Int,
+        id: Int,
+    ): Int = (page shl Hid.PAGE_SHIFT) or id
 
     /** 按短项宽度恢复符号；@param value 原始值；@param bytes 宽度；@return 有符号数。 */
-    private fun signed(value: Int, bytes: Int): Int =
+    private fun signed(
+        value: Int,
+        bytes: Int,
+    ): Int =
         when (bytes) {
             Byte.SIZE_BYTES -> value.toByte().toInt()
             Short.SIZE_BYTES -> value.toShort().toInt()

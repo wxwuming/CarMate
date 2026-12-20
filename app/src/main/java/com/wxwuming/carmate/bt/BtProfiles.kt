@@ -1,14 +1,14 @@
 /** 蓝牙配置文件查询与有界释放；检测/连接交接仅操作目标HFP/A2DP并逐次复核通话守卫。 */
 package com.wxwuming.carmate.bt
 
+import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothHeadset
-import android.Manifest
-import android.content.pm.PackageManager
+import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
@@ -54,9 +54,12 @@ object BtProfiles {
      * @param blocked 守卫拒绝原因。
      */
     data class DisconnectResult(
-        /** 查询是否可靠。 */ val known: Boolean,
-        /** 释放前配置文件名称。 */ val before: List<String>,
-        /** 释放后配置文件名称。 */ val remaining: List<String>,
+        /** 查询是否可靠。 */
+        val known: Boolean,
+        /** 释放前配置文件名称。 */
+        val before: List<String>,
+        /** 释放后配置文件名称。 */
+        val remaining: List<String>,
         /** 守卫拒绝的固定原因，未拒绝为空。 */
         val blocked: String? = null,
     ) {
@@ -102,7 +105,10 @@ object BtProfiles {
     }
 
     /** 查询当前目标SCO；@param context 应用上下文；@param device 明确目标；@return 语音音频状态，无法核验为空。 */
-    internal fun scoActive(context: Context, device: BluetoothDevice): Boolean? {
+    internal fun scoActive(
+        context: Context,
+        device: BluetoothDevice,
+    ): Boolean? {
         if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return null
         return runCatching { (proxy(context, BluetoothProfile.HEADSET) as? BluetoothHeadset)?.isAudioConnected(device) }.getOrNull()
     }
@@ -186,10 +192,17 @@ object BtProfiles {
     /** 媒体释放的固定结果；私有无参构造，不创建动态状态。 */
     class MediaDisconnect private constructor() {
         companion object {
-            /** 原本未连接。 */ val ALREADY_DISCONNECTED = MediaDisconnect()
-            /** 已核验释放成功。 */ val DISCONNECTED = MediaDisconnect()
-            /** 释放失败。 */ val FAILED = MediaDisconnect()
-            /** 轮次已取消。 */ val CANCELLED = MediaDisconnect()
+            /** 原本未连接。 */
+            val ALREADY_DISCONNECTED = MediaDisconnect()
+
+            /** 已核验释放成功。 */
+            val DISCONNECTED = MediaDisconnect()
+
+            /** 释放失败。 */
+            val FAILED = MediaDisconnect()
+
+            /** 轮次已取消。 */
+            val CANCELLED = MediaDisconnect()
         }
     }
 

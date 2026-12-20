@@ -99,7 +99,8 @@ internal data class DashboardStatus(
                                 ?.createForSubscriptionId(subscription)
                                 ?.signalStrength
                                 ?.let { sample ->
-                                    DashboardSignalReading().apply { update(sample.level, sample.timestampMillis) }
+                                    DashboardSignalReading()
+                                        .apply { update(sample.level, sample.timestampMillis) }
                                         .currentLevel(SystemClock.elapsedRealtime())
                                 }
                         }.getOrNull()

@@ -4,7 +4,6 @@ package com.wxwuming.carmate.input
 import com.wxwuming.carmate.input.TouchDescriptorFixtures.audiTouchDescriptor
 import com.wxwuming.carmate.input.TouchDescriptorFixtures.diplayTouchDescriptor
 import com.wxwuming.carmate.input.TouchDescriptorFixtures.physicalPanelTouchDescriptor
-
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -297,7 +296,7 @@ class TouchReportsTest {
                 0x75,
                 0x10,
                 0x95.toByte(),
-                0x01,
+                0x02, // X与Y是两个Input字段，Report Count必须为2。
                 0x19,
                 0x30,
                 0x29,
@@ -454,8 +453,7 @@ class TouchReportsTest {
                 0x02,
                 0x05,
                 0x01,
-                0x09,
-                0x30,
+                // Push/Pop只保存全局项；X Usage在Pop后声明，避免污染中间按钮Input。
                 0x15,
                 0x00,
                 0x26,

@@ -428,7 +428,11 @@ internal class EventCommandRouter(
          * @param log 本地脱敏诊断出口。
          * @return 生产解码器；测试旧输入缝可返回空。
          */
-        fun touchInput(descriptor: ByteArray, deviceKey: String, log: (String) -> Unit): HidTouchInput? = null
+        fun touchInput(
+            descriptor: ByteArray,
+            deviceKey: String,
+            log: (String) -> Unit,
+        ): HidTouchInput? = null
 
         fun rawLogEnabled(): Boolean
 
@@ -452,8 +456,11 @@ internal class EventCommandRouter(
 
     internal object DefaultEventInputs : EventInputs {
         /** 创建连接内解码器；@param descriptor 描述符；@param deviceKey 设备引用；@param log 诊断；@return 设备解码器。 */
-        override fun touchInput(descriptor: ByteArray, deviceKey: String, log: (String) -> Unit): HidTouchInput =
-            HidTouchInput(descriptor, deviceKey, log)
+        override fun touchInput(
+            descriptor: ByteArray,
+            deviceKey: String,
+            log: (String) -> Unit,
+        ): HidTouchInput = HidTouchInput(descriptor, deviceKey, log)
 
         override fun rawLogEnabled(): Boolean = HidNavigation.rawLogEnabled
 

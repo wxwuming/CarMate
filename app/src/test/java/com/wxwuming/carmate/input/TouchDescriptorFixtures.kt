@@ -243,5 +243,4 @@ internal object TouchDescriptorFixtures {
             0xc0.toByte(),
             0xc0.toByte(),
         )
-
 }

@@ -25,16 +25,22 @@ internal class DashboardSystemSignals(
 ) {
     /** 防止轮询产生并发 shell 读取。 */
     private val pending = AtomicBoolean(false)
+
     /** 当前页面代次，停止后旧任务不得更新新页面。 */
     private var epoch = 0L
+
     /** 上次发起读取的单调时间，单位毫秒。 */
     private var requestedAt: Long? = null
+
     /** 本次快照的读取完成时间，单位毫秒。 */
     private var capturedAt = 0L
+
     /** 只缓存当前订阅的数值映射。 */
     private var levels = emptyMap<Int, Int>()
+
     /** 上次能力状态摘要，避免每轮重复记录。 */
     private var lastDiagnostic: String? = null
+
     /** 当前请求对应的活动订阅集合；SIM 变化使旧任务失效。 */
     private var activeSubscriptions = emptySet<Int>()
 
@@ -102,10 +108,13 @@ internal class DashboardSystemSignals(
     companion object {
         /** 状态栏快照最短读取间隔，单位毫秒。 */
         private const val REFRESH_MILLIS = 10_000L
+
         /** 本地状态栏快照有效期，单位毫秒，不代表调制解调器测量年龄。 */
         private const val SNAPSHOT_TTL_MILLIS = 15_000L
+
         /** shell 调用的等待上限，单位毫秒。 */
         private const val SHELL_TIMEOUT_MILLIS = 3_000L
+
         /** 仅查询 NetworkController；dumpsys 内部限制为2秒，不输出原始内容。 */
         private const val SNAPSHOT_COMMAND = "dumpsys -t 2 activity service com.android.systemui/.SystemUIService NetworkController"
     }

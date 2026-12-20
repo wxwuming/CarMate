@@ -12,13 +12,22 @@ import com.wxwuming.carmate.input.TouchReports
  */
 internal class HidTouchInput(
     descriptor: ByteArray,
-    /** 通道内设备引用，不使用蓝牙地址。 */ private val deviceKey: String,
-    /** 本地诊断出口。 */ private val log: (String) -> Unit,
+    /** 通道内设备引用，不使用蓝牙地址。 */
+    private val deviceKey: String,
+    /** 本地诊断出口。 */
+    private val log: (String) -> Unit,
 ) {
-    /** 已编译的描述符布局。 */ val layout = HidTouchDescriptor(descriptor).compile()
-    /** 本设备的完整帧解码状态。 */ private val decoder = HidTouchDecoder(layout)
-    /** 本设备已经输出的固定状态；hybrid首包与续包切换不逐帧刷屏。 */ private val reportedStatuses = mutableSetOf<String>()
-    /** 已成功解码的触点峰值。 */ private var peak = 0
+    /** 已编译的描述符布局。 */
+    val layout = HidTouchDescriptor(descriptor).compile()
+
+    /** 本设备的完整帧解码状态。 */
+    private val decoder = HidTouchDecoder(layout)
+
+    /** 本设备已经输出的固定状态；hybrid首包与续包切换不逐帧刷屏。 */
+    private val reportedStatuses = mutableSetOf<String>()
+
+    /** 已成功解码的触点峰值。 */
+    private var peak = 0
 
     init {
         log("HID-SHAPE: device=$deviceKey ${layout.describe()}")

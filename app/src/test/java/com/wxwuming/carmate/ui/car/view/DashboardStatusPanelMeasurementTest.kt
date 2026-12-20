@@ -37,6 +37,7 @@ class DashboardStatusPanelMeasurementTest {
             assertEquals(0, descendants(networkRow).filterIsInstance<ImageView>().count())
         }
     }
+
     /** 日夜主题及字号 1.0/1.3/1.5/2.0 下双卡文字均有足够高度，无入参、无返回值。 */
     @Test
     fun dualSimUnknownAndBatteryFitScaledRail() {

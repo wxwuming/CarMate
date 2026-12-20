@@ -10,16 +10,31 @@ class ProfileHandoffGuardTest {
     @Test
     fun receiverIdentityDoesNotBypassExplicitTargetAndIdleGuards() {
         for (receiver in listOf("unknown", "Mercedes", "Volkswagen")) {
-            assertEquals(receiver, ProfileHandoffGuard.READY, ProfileHandoffGuard.decide(ProfileHandoffState(true, true, true, false, true, false)))
-            assertEquals(receiver, ProfileHandoffGuard.NO_TARGET, ProfileHandoffGuard.decide(ProfileHandoffState(false, true, true, false, true, false)))
-            assertEquals(receiver, ProfileHandoffGuard.STALE, ProfileHandoffGuard.decide(ProfileHandoffState(true, false, true, false, true, false)))
+            assertEquals(
+                receiver,
+                ProfileHandoffGuard.READY,
+                ProfileHandoffGuard.decide(ProfileHandoffState(true, true, true, false, true, false)),
+            )
+            assertEquals(
+                receiver,
+                ProfileHandoffGuard.NO_TARGET,
+                ProfileHandoffGuard.decide(ProfileHandoffState(false, true, true, false, true, false)),
+            )
+            assertEquals(
+                receiver,
+                ProfileHandoffGuard.STALE,
+                ProfileHandoffGuard.decide(ProfileHandoffState(true, false, true, false, true, false)),
+            )
         }
     }
 
     /** 无权限和不完整电话事实不能当作空闲；无入参、无返回值。 */
     @Test
     fun missingPermissionAndUnknownServicesNeverReleaseProfiles() {
-        assertEquals(ProfileHandoffGuard.NO_PERMISSION, ProfileHandoffGuard.decide(ProfileHandoffState(true, true, false, false, true, false)))
+        assertEquals(
+            ProfileHandoffGuard.NO_PERMISSION,
+            ProfileHandoffGuard.decide(ProfileHandoffState(true, true, false, false, true, false)),
+        )
         for (state in listOf(
             ProfileHandoffState(true, true, true, null, true, false),
             ProfileHandoffState(true, true, true, false, null, false),

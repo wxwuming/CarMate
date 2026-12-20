@@ -110,14 +110,19 @@ internal class DashboardStatusPanel(
         networkStatus.removeAllViews()
         if (simStatuses.isEmpty()) {
             val network = context.getString(state.network.label)
-            if (state.signal == null && (state.network == DashboardStatus.Network.CELLULAR || state.network == DashboardStatus.Network.WIFI)) {
-                networkStatus.addView(TextView(context).apply {
-                    text = context.getString(R.string.car_status_unknown)
-                    textSize = UNKNOWN_TEXT_SP
-                    gravity = Gravity.CENTER
-                    setTextColor(palette.muted)
-                    contentDescription = context.getString(R.string.car_network_signal_unknown, network)
-                }, LinearLayout.LayoutParams(-1, -2))
+            if (state.signal == null &&
+                (state.network == DashboardStatus.Network.CELLULAR || state.network == DashboardStatus.Network.WIFI)
+            ) {
+                networkStatus.addView(
+                    TextView(context).apply {
+                        text = context.getString(R.string.car_status_unknown)
+                        textSize = UNKNOWN_TEXT_SP
+                        gravity = Gravity.CENTER
+                        setTextColor(palette.muted)
+                        contentDescription = context.getString(R.string.car_network_signal_unknown, network)
+                    },
+                    LinearLayout.LayoutParams(-1, -2),
+                )
                 return
             }
             val statusIcon =

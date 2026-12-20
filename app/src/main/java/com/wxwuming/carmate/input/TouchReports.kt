@@ -19,10 +19,13 @@ import com.wxwuming.carmate.input.hid.HidTouchDescriptor
 object TouchReports {
     /** 旧测试台触摸设备 UUID。 */
     const val TOUCH_UUID_HEX = "2a2a2a2a"
+
     /** 旧测试台旋钮 UUID。 */
     const val KNOB_UUID_HEX = "2a2a2a2b"
+
     /** 旧固定格式的槽位数。 */
     private const val SLOTS = 2
+
     /** 旧固定格式每槽字节数。 */
     private const val BYTES_PER_FINGER = 6
 
@@ -35,10 +38,14 @@ object TouchReports {
      * @param down 是否仍按下。
      */
     data class Contact(
-        /** 稳定触点 ID。 */ val slot: Int,
-        /** 横坐标。 */ val xPixels: Int,
-        /** 纵坐标。 */ val yPixels: Int,
-        /** 按下状态。 */ val down: Boolean,
+        /** 稳定触点 ID。 */
+        val slot: Int,
+        /** 横坐标。 */
+        val xPixels: Int,
+        /** 纵坐标。 */
+        val yPixels: Int,
+        /** 按下状态。 */
+        val down: Boolean,
     )
 
     /** 触摸报文格式（由描述符或报文长度判定）。 */
@@ -46,6 +53,7 @@ object TouchReports {
         companion object {
             /** 无描述符时的两槽固定格式。 */
             val MULTI_SLOT = Format()
+
             /** 无描述符时的五字节单指固定格式。 */
             val SINGLE_ABSOLUTE = Format()
         }
@@ -59,10 +67,14 @@ object TouchReports {
      * 必须用这份范围，不能拿视频表面尺寸当分母。
      */
     data class CoordinateRange(
-        /** 水平最小值。 */ val minX: Int,
-        /** 水平最大值。 */ val maxX: Int,
-        /** 垂直最小值。 */ val minY: Int,
-        /** 垂直最大值。 */ val maxY: Int,
+        /** 水平最小值。 */
+        val minX: Int,
+        /** 水平最大值。 */
+        val maxX: Int,
+        /** 垂直最小值。 */
+        val minY: Int,
+        /** 垂直最大值。 */
+        val maxY: Int,
     ) {
         /** 两个轴是否都有正跨度。 */
         val isValid: Boolean get() = maxX > minX && maxY > minY

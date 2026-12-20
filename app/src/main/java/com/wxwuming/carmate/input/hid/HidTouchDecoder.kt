@@ -10,8 +10,10 @@ import com.wxwuming.carmate.input.TouchReports
  * @param status 不含坐标或原始负载的固定状态。
  */
 internal class HidTouchDecode(
-    /** 可直接路由的整帧触点，包含已结束触点。 */ val contacts: List<TouchReports.Contact>?,
-    /** 解析或聚合状态。 */ val status: String,
+    /** 可直接路由的整帧触点，包含已结束触点。 */
+    val contacts: List<TouchReports.Contact>?,
+    /** 解析或聚合状态。 */
+    val status: String,
 )
 
 /**
@@ -20,10 +22,14 @@ internal class HidTouchDecode(
  * @param layout 描述符编译结果。
  */
 internal class HidTouchDecoder(
-    /** 不跨设备或通道复用的布局。 */ val layout: HidTouchLayout,
+    /** 不跨设备或通道复用的布局。 */
+    val layout: HidTouchLayout,
 ) {
-    /** 尚未收齐的 hybrid 扫描帧。 */ private var pending: Pending? = null
-    /** 上一完整帧的设备 ID 到 Android 触点快照。 */ private var active = linkedMapOf<Int, TouchReports.Contact>()
+    /** 尚未收齐的 hybrid 扫描帧。 */
+    private var pending: Pending? = null
+
+    /** 上一完整帧的设备 ID 到 Android 触点快照。 */
+    private var active = linkedMapOf<Int, TouchReports.Contact>()
 
     /**
      * 同一扫描帧的有界聚合状态。
@@ -33,11 +39,15 @@ internal class HidTouchDecoder(
      * @param expected 总有效触点记录数。
      */
     private class Pending(
-        /** 本扫描报告 ID。 */ val reportId: Int,
-        /** 扫描时间，仅内存关联。 */ val scan: Int,
-        /** 待收齐记录数。 */ val expected: Int,
+        /** 本扫描报告 ID。 */
+        val reportId: Int,
+        /** 扫描时间，仅内存关联。 */
+        val scan: Int,
+        /** 待收齐记录数。 */
+        val expected: Int,
     ) {
-        /** 按设备原始 ID 合并，不将续包误认为抬指。 */ val contacts = linkedMapOf<Int, TouchReports.Contact>()
+        /** 按设备原始 ID 合并，不将续包误认为抬指。 */
+        val contacts = linkedMapOf<Int, TouchReports.Contact>()
     }
 
     /**
@@ -54,14 +64,15 @@ internal class HidTouchDecoder(
         if (bytes.size != length) return result("report_length_mismatch")
         val count = report.count?.read(bytes)
         if (count != null && count !in 0..MAX_CONTACTS) return result("invalid_contact_count")
-        val contacts = report.contacts.mapIndexed { index, contact ->
-            TouchReports.Contact(
-                slot = contact.id?.read(bytes) ?: index,
-                xPixels = contact.x.read(bytes),
-                yPixels = contact.y.read(bytes),
-                down = contact.tip.read(bytes) != 0,
-            )
-        }
+        val contacts =
+            report.contacts.mapIndexed { index, contact ->
+                TouchReports.Contact(
+                    slot = contact.id?.read(bytes) ?: index,
+                    xPixels = contact.x.read(bytes),
+                    yPixels = contact.y.read(bytes),
+                    down = contact.tip.read(bytes) != 0,
+                )
+            }
         val scan = report.scanTime?.read(bytes)
         val previous = pending
         if (count != null && count > contacts.size) {
@@ -102,7 +113,11 @@ internal class HidTouchDecoder(
      */
     private fun complete(contacts: List<TouchReports.Contact>): HidTouchDecode {
         val pressed = contacts.filter { it.down }
-        if (pressed.size > MAX_CONTACTS || pressed.map { it.slot }.distinct().size != pressed.size) return result("duplicate_or_excess_contacts")
+        if (pressed.size > MAX_CONTACTS ||
+            pressed.map { it.slot }.distinct().size != pressed.size
+        ) {
+            return result("duplicate_or_excess_contacts")
+        }
         val range = layout.range
         if (range != null && pressed.any { it.xPixels !in range.minX..range.maxX || it.yPixels !in range.minY..range.maxY }) {
             return result("coordinate_out_of_range")
@@ -110,8 +125,9 @@ internal class HidTouchDecoder(
         val reserved = active.values.map { it.slot }.toMutableSet()
         val next = linkedMapOf<Int, TouchReports.Contact>()
         for (contact in pressed) {
-            val pointer = active[contact.slot]?.slot ?: (0 until MAX_CONTACTS).firstOrNull { it !in reserved }
-                ?: return result("pointer_capacity_exceeded")
+            val pointer =
+                active[contact.slot]?.slot ?: (0 until MAX_CONTACTS).firstOrNull { it !in reserved }
+                    ?: return result("pointer_capacity_exceeded")
             reserved += pointer
             next[contact.slot] = contact.copy(slot = pointer)
         }

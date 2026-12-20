@@ -40,8 +40,8 @@ import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskProbeReas
 import com.wxwuming.carmate.ui.car.status.DashboardSimSignal
 import com.wxwuming.carmate.ui.car.status.DashboardSimSignals
 import com.wxwuming.carmate.ui.car.status.DashboardStatus
-import com.wxwuming.carmate.ui.car.view.DashboardMetrics
 import com.wxwuming.carmate.ui.car.view.DashboardDock
+import com.wxwuming.carmate.ui.car.view.DashboardMetrics
 import com.wxwuming.carmate.ui.car.view.DashboardMusicPanel
 import com.wxwuming.carmate.ui.car.view.DashboardStatusPanel
 import com.wxwuming.carmate.ui.car.view.DashboardWidgets
@@ -533,8 +533,10 @@ class CarDashboardActivity :
         backButton = widgets.iconButton(R.string.car_back, R.drawable.ic_chev_left, pressed = ::returnFromApp)
         backButton.isEnabled = false
         dockPlay = widgets.iconButton(R.string.car_play, R.drawable.ic_play, pressed = ::togglePlayback)
-        mapButton = widgets.iconButton(R.string.car_navigation, R.drawable.ic_dashboard_map) { openNavigation(showSideMusic) }
-            .themed(widgets) { renderMapButton(this) }
+        mapButton =
+            widgets
+                .iconButton(R.string.car_navigation, R.drawable.ic_dashboard_map) { openNavigation(showSideMusic) }
+                .themed(widgets) { renderMapButton(this) }
         val apps = widgets.iconButton(R.string.car_apps, R.drawable.ic_menu_grid, pressed = ::showAppDrawer)
         val settings = widgets.iconButton(R.string.car_dashboard_settings, R.drawable.ic_tab_settings, pressed = ::showSettings)
         val dock = DashboardDock(this, widgets, { palette }, listOf(mapButton, dockPlay, backButton, settings, apps))

@@ -13,24 +13,35 @@ import org.junit.Test
 /** 公开 HID 布局的确定性回归；默认构造无入参。 */
 class HidTouchDecoderTest {
     /** 包含 ID8、Tip1、Padding7、X16、Y16 的单 Finger 声明。 */
-    private val finger = hex(
-        "05 0d 09 22 a1 02 09 51 15 00 26 ff 00 75 08 95 01 81 02 09 42 25 01 75 01 81 02 " +
-            "75 07 81 03 05 01 09 30 26 e8 03 75 10 81 02 09 31 81 02 c0",
-    )
+    private val finger =
+        hex(
+            "05 0d 09 22 a1 02 09 51 15 00 26 ff 00 75 08 95 01 81 02 09 42 25 01 75 01 81 02 " +
+                "75 07 81 03 05 01 09 30 26 e8 03 75 10 81 02 09 31 81 02 c0",
+        )
 
     /** 构造描述符；@param slots 报告内触点容量；@param numbered 是否使用 ID；@return 描述符。 */
-    private fun descriptor(slots: Int = 2, numbered: Boolean = true): ByteArray =
+    private fun descriptor(
+        slots: Int = 2,
+        numbered: Boolean = true,
+    ): ByteArray =
         hex("05 0d 09 04 a1 01") + (if (numbered) hex("85 07") else byteArrayOf()) +
             (0 until slots).fold(byteArrayOf()) { bytes, _ -> bytes + finger } +
             hex("05 0d 09 54 15 00 25 20 75 08 95 01 81 02 09 56 26 ff 7f 75 10 81 02 c0")
 
     /** 编码一条触点；@param id 设备ID；@param down 按下；@param x 横坐标；@param y 纵坐标；@return 六字节记录。 */
-    private fun contact(id: Int, down: Boolean = true, x: Int = 100, y: Int = 200): ByteArray =
-        byteArrayOf(id.toByte(), if (down) 1 else 0, x.toByte(), (x ushr 8).toByte(), y.toByte(), (y ushr 8).toByte())
+    private fun contact(
+        id: Int,
+        down: Boolean = true,
+        x: Int = 100,
+        y: Int = 200,
+    ): ByteArray = byteArrayOf(id.toByte(), if (down) 1 else 0, x.toByte(), (x ushr 8).toByte(), y.toByte(), (y ushr 8).toByte())
 
     /** 组装编号报告；@param records 并行记录；@param count 有效记录数；@param scan 扫描时间；@return 完整输入报告。 */
-    private fun report(records: ByteArray, count: Int = 2, scan: Int = 1): ByteArray =
-        byteArrayOf(7) + records + byteArrayOf(count.toByte(), scan.toByte(), (scan ushr 8).toByte())
+    private fun report(
+        records: ByteArray,
+        count: Int = 2,
+        scan: Int = 1,
+    ): ByteArray = byteArrayOf(7) + records + byteArrayOf(count.toByte(), scan.toByte(), (scan ushr 8).toByte())
 
     /** 十六进制测试输入转换；@param value 空格分隔字节；@return 输入字节。 */
     private fun hex(value: String): ByteArray = value.split(' ').map { it.toInt(16).toByte() }.toByteArray()
@@ -114,10 +125,11 @@ class HidTouchDecoderTest {
     /** 非字节对齐XY必须按位读取而非固定偏移；无入参、无返回值。 */
     @Test
     fun packedCoordinatesFollowBitOffsets() {
-        val descriptor = hex(
-            "05 0d 09 04 a1 01 09 42 15 00 25 01 75 01 95 01 81 02 05 01 09 30 09 31 26 ff 0f " +
-                "75 0c 95 02 81 02 75 07 95 01 81 03 c0",
-        )
+        val descriptor =
+            hex(
+                "05 0d 09 04 a1 01 09 42 15 00 25 01 75 01 95 01 81 02 05 01 09 30 09 31 26 ff 0f " +
+                    "75 0c 95 02 81 02 75 07 95 01 81 03 c0",
+            )
         val packed = 1L or (100L shl 1) or (200L shl 13)
         val bytes = ByteArray(4) { (packed ushr (it * 8)).toByte() }
         val frame = HidTouchDecoder(HidTouchDescriptor(descriptor).compile()).decode(bytes).contacts!!
@@ -175,7 +187,13 @@ class HidTouchDecoderTest {
         assertEquals(100, pressed.single().xPixels)
         assertEquals(200, pressed.single().yPixels)
         assertTrue(pressed.single().down)
-        assertFalse(audi.decode(hex("00 64 00 c8 00")).contacts!!.single().down)
+        assertFalse(
+            audi
+                .decode(hex("00 64 00 c8 00"))
+                .contacts!!
+                .single()
+                .down,
+        )
         val diplay = HidTouchDecoder(HidTouchDescriptor(TouchDescriptorFixtures.diplayTouchDescriptor).compile())
         assertEquals(2, diplay.decode(contact(0) + contact(1, x = 800)).contacts!!.count { it.down })
         val released = diplay.decode(contact(0, down = false) + contact(1, down = false)).contacts!!
@@ -195,17 +213,20 @@ class HidTouchDecoderTest {
             } else {
                 decoder.decode(report(contact(128) + contact(200), count = 2, scan = 1))
             }
-            val frame = if (slots == 1) {
-                decoder.decode(report(contact(200), count = 0, scan = 2)).contacts!!
-            } else {
-                decoder.decode(report(contact(128, down = false) + contact(200), count = 2, scan = 2)).contacts!!
-            }
+            val frame =
+                if (slots == 1) {
+                    decoder.decode(report(contact(200), count = 0, scan = 2)).contacts!!
+                } else {
+                    decoder.decode(report(contact(128, down = false) + contact(200), count = 2, scan = 2)).contacts!!
+                }
             assertEquals(0, frame.single { !it.down }.slot)
             assertEquals(1, frame.single { it.down }.slot)
         }
     }
 
     /** 定位测试字段；@param needle 目标字节；@param from 起始偏移；@return 首个匹配偏移，缺失时失败。 */
-    private fun ByteArray.indexOfSubsequence(needle: ByteArray, from: Int = 0): Int =
-        (from..size - needle.size).first { offset -> needle.indices.all { this[offset + it] == needle[it] } }
+    private fun ByteArray.indexOfSubsequence(
+        needle: ByteArray,
+        from: Int = 0,
+    ): Int = (from..size - needle.size).first { offset -> needle.indices.all { this[offset + it] == needle[it] } }
 }
