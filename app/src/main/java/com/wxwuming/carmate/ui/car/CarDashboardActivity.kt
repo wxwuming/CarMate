@@ -960,7 +960,10 @@ class CarDashboardActivity :
         texture: SurfaceTexture,
         width: Int,
         height: Int,
-    ) = Unit
+    ) {
+        projection.resizeAppSurface(texture, width, height)
+        updateAppInputBounds()
+    }
 
     /**
      * 接收纹理帧更新通知。

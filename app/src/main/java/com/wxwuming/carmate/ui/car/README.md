@@ -16,6 +16,13 @@
 ```text
 CarDashboardActivity
 ├── DashboardProjection / DashboardActivityLaunch   投影归属与应用显示
+├── DashboardDisplayMetrics / DashboardAppCommands  密度计算与已校验的地图命令
+├── DashboardTaskSnapshot                          后台任务快照的可见性解析
+├── projection/
+│   ├── DashboardDisplayLease                      临时解绑、重绑、原地调整与最终销毁
+│   ├── DashboardAppDisplayPort                    Shizuku 与 Surface 资源适配
+│   ├── DashboardDisplayPort                       可测试的资源操作端口
+│   └── DashboardDisplaySize/State/TouchTarget/BackProbe  显示与输入快照
 ├── DashboardPlayerResume                          有界音乐恢复
 ├── DashboardPalette                               日夜语义色
 ├── layout/
@@ -43,11 +50,19 @@ CarDashboardActivity
 当前调色板着色，避免主题回调表保留已移除 View。尺寸/密度/字号变化重建页面并恢复当前应用，
 纯日夜主题变化原地更新。
 
+地图虚拟屏由连接会话拥有。TextureView 临时销毁只解绑 Surface，新的纹理重绑到原 display，
+尺寸变化原地 resize，不迁移地图任务；新建应用屏声明最终移除时销毁其内容。会话关闭才移除
+显示屏及该会话任务。迟到的旧纹理回调只释放旧目标，绑定/尺寸失败显式记录，不以销毁任务重建兜底。
+`projection/` 的资源状态机由投影显示锁串行调用；Activity 的归属检查与输入边界发布保持无锁，
+避免同步 Binder 输入期间 UI 回调等待同一把锁。资源失败及导航状态仍需在实车验证。
+
 ## 共享逻辑查询
 
 新增控件前复用 `DashboardWidgets.button/iconButton/label/column/rounded/dp`；新增间距先检查
 `DashboardMetrics`；信号范围和未知规则使用 `DashboardSignalReading`；网络代际使用
 `networkGeneration`；信号测量对照日志使用 `DashboardSignalSample` 和 `DashboardSignalReporter`。
+显示密度使用 `DashboardDisplayMetrics`；任务可见性使用 `hasVisibleDashboardTask`；
+停止地图命令使用 `dashboardForceStopCommand`，显示资源生命周期使用 `DashboardDisplayLease`。
 不要在 Activity 或面板中重复读取电话服务、复制主题绑定或计算布局阈值。
 
 ## 验证边界
