@@ -2,6 +2,7 @@
 package com.wxwuming.carmate.bt
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioManager
@@ -54,6 +55,7 @@ internal object ProfileHandoffGuard {
      * @param scoActive 当前目标SCO状态，查询失败为空。
      * @return 固定原因，不包含号码、设备名或原始异常。
      */
+    @SuppressLint("MissingPermission") // Telecom仅在下方电话权限明确授权时读取，失败仍按未知拒绝。
     fun read(context: Context, selected: () -> Boolean, current: () -> Boolean, scoActive: Boolean?): String {
         val permission = context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
         val inCall = if (permission) runCatching { context.getSystemService(TelecomManager::class.java)?.isInCall }.getOrNull() else null

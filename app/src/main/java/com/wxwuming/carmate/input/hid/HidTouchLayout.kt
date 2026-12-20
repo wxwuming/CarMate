@@ -86,7 +86,8 @@ internal class HidTouchLayout(
                 "${it.reportId}/${(it.bits + Byte.SIZE_BITS - 1) / Byte.SIZE_BITS}B/slots=${it.contacts.size}" +
                     "/ids=${it.contacts.all { contact -> contact.id != null }}/count=${it.count != null}/scan=${it.scanTime != null}" +
                     "/fields=" + it.contacts.joinToString(",") { contact ->
-                        "tip:${contact.tip.offset}+${contact.tip.size}:x:${contact.x.offset}+${contact.x.size}:y:${contact.y.offset}+${contact.y.size}"
+                        "tip:${contact.tip.offset}+${contact.tip.size}:x:${contact.x.offset}+${contact.x.size}" +
+                            ":y:${contact.y.offset}+${contact.y.size}"
                     }
             } + " status=${error ?: if (reports.isEmpty()) "unsupported_layout" else "ready"}"
 }

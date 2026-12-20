@@ -214,13 +214,20 @@ internal class HidTouchDescriptor(
     private fun layout(id: Int, report: Report, range: TouchReports.CoordinateRange?): HidTouchReportLayout? {
         val contacts = mutableListOf<HidTouchContactLayout>()
         for (fields in report.contacts.values) {
-            val x = fields[usage(Hid.DESKTOP, Hid.X)] ?: continue
-            val y = fields[usage(Hid.DESKTOP, Hid.Y)] ?: return null
-            val tip = fields[usage(Hid.DIGITIZER, Hid.TIP)] ?: fields[usage(Hid.DIGITIZER, Hid.TOUCH)] ?: return null
-            if (range != null && listOf(x.minimum, x.maximum, y.minimum, y.maximum) != listOf(range.minX, range.maxX, range.minY, range.maxY)) {
+            val x = fields[usage(Hid.DESKTOP, Hid.X)]
+            val y = fields[usage(Hid.DESKTOP, Hid.Y)]
+            val tip = fields[usage(Hid.DIGITIZER, Hid.TIP)] ?: fields[usage(Hid.DIGITIZER, Hid.TOUCH)]
+            val contactId = fields[usage(Hid.DIGITIZER, Hid.CONTACT_ID)] ?: fields[usage(Hid.DIGITIZER, Hid.TRANSDUCER)]
+            if (x == null && y == null && tip == null && contactId == null) continue
+            if (x == null || y == null || tip == null) {
+                error = "incomplete_contact_layout"
                 return null
             }
-            contacts += HidTouchContactLayout(tip, x, y, fields[usage(Hid.DIGITIZER, Hid.CONTACT_ID)] ?: fields[usage(Hid.DIGITIZER, Hid.TRANSDUCER)])
+            if (range != null && listOf(x.minimum, x.maximum, y.minimum, y.maximum) != listOf(range.minX, range.maxX, range.minY, range.maxY)) {
+                error = "different_coordinate_spaces"
+                return null
+            }
+            contacts += HidTouchContactLayout(tip, x, y, contactId)
         }
         if (contacts.isEmpty()) return null
         return HidTouchReportLayout(id, report.bits, contacts, report.count, report.scan)

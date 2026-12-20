@@ -17,7 +17,7 @@ internal class HidTouchInput(
 ) {
     /** 已编译的描述符布局。 */ val layout = HidTouchDescriptor(descriptor).compile()
     /** 本设备的完整帧解码状态。 */ private val decoder = HidTouchDecoder(layout)
-    /** 上一条已输出的固定状态。 */ private var lastStatus: String? = null
+    /** 本设备已经输出的固定状态；hybrid首包与续包切换不逐帧刷屏。 */ private val reportedStatuses = mutableSetOf<String>()
     /** 已成功解码的触点峰值。 */ private var peak = 0
 
     init {
@@ -28,11 +28,10 @@ internal class HidTouchInput(
     fun parse(report: ByteArray): List<TouchReports.Contact>? {
         val result = decoder.decode(report)
         val active = result.contacts?.count { it.down } ?: 0
-        if (lastStatus != result.status || active > peak) {
+        if (reportedStatuses.add(result.status) || active > peak) {
             peak = maxOf(peak, active)
             val reportId = if (layout.numbered) report.firstOrNull()?.toInt()?.and(UByte.MAX_VALUE.toInt()) else 0
             log("HID-INPUT: device=$deviceKey report=$reportId bytes=${report.size} status=${result.status} active=$active peak=$peak")
-            lastStatus = result.status
         }
         return result.contacts
     }
