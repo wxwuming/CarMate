@@ -27,7 +27,8 @@ CarDashboardActivity
 │   ├── DashboardSignalReading                     测量时间仲裁
 │   ├── DashboardSimSignal                         不含身份信息的显示快照
 │   ├── DashboardNetworkGeneration                 系统网络类型映射
-│   └── DashboardStatusIcons                       状态矢量绘制
+│   ├── DashboardStatusIcons                       状态矢量绘制
+│   └── diagnostics/                               测量与展示对照、限频日志
 └── view/
     ├── DashboardWidgets / DashboardMetrics         共用控件、主题绑定和 dp 尺寸
     ├── DashboardStatusPanel                       SIM、网络与电池显示
@@ -46,10 +47,14 @@ CarDashboardActivity
 
 新增控件前复用 `DashboardWidgets.button/iconButton/label/column/rounded/dp`；新增间距先检查
 `DashboardMetrics`；信号范围和未知规则使用 `DashboardSignalReading`；网络代际使用
-`networkGeneration`。不要在 Activity 或面板中重复读取电话服务、复制主题绑定或计算布局阈值。
+`networkGeneration`；信号测量对照日志使用 `DashboardSignalSample` 和 `DashboardSignalReporter`。
+不要在 Activity 或面板中重复读取电话服务、复制主题绑定或计算布局阈值。
 
 ## 验证边界
 
 JVM 回归位于 `ui/car/layout/` 和 `ui/car/status/`，覆盖布局边界、字号、信号测量新旧竞争和网络代际。
+Android 15 Robolectric 回归额外测量状态栏与音乐 View、检查 48dp 媒体按钮和点击分派，
+并以原生图形执行实际 22×15 像素信号 Drawable 的 0–4 格绘图。测试使用合并后的真实资源，
+`robolectric.properties` 将默认 SDK 固定为 Gradle 已准备的 35，并隔离产品 Application 启动。
 编译与 JVM 回归不能证明车机真实渲染、触控、音频、信号与系统状态栏一致或首次回连成功。
 真实界面验收需在设备上检查日夜主题、1.3/1.5 字号、双 SIM/未知信号、矮屏滚动、应用恢复及长曲名。

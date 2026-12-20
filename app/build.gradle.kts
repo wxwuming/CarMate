@@ -199,6 +199,8 @@ android {
         // 协议层回放测试驱动真实 AirPlayClient，request() 里的 SystemClock 等
         // android 调用在 JVM 上返回默认值即可（否则 "not mocked" 直接炸）
         unitTests.isReturnDefaultValues = true
+        // 自绘车屏回归测量真实 View 和本地化资源，不通过伪造字符串替代布局行为。
+        unitTests.isIncludeAndroidResources = true
     }
 
     // 界面语言在应用内切换（AppLanguage）：若改发 AAB，语言资源不能按设备语言拆分下发

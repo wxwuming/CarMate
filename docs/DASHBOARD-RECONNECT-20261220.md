@@ -63,7 +63,7 @@ SIM 后，旧实例的回调不会更新新卡状态。未知信号不显示成�
 当前 `adb devices` 没有连接设备，未生成新版截图，也未打包或安装 APK。
 项目限制未明确请求时不得执行 `assemble*`，本轮只进行格式、编译、JVM 与 lint 验证。
 
-## 最终自动检查
+## 第一阶段自动检查
 
 - `spotlessApply` 与 `:app:compileStandardDebugKotlin` 通过。
 - 蓝牙 iAP2、`ui.car` 及架构定向测试共 232 项，0 失败、0 错误、0 跳过。新增能力缓存 4 项、
@@ -87,6 +87,62 @@ SIM 后，旧实例的回调不会更新新卡状态。未知信号不显示成�
 首次定向编译发现 `ScrollView.LayoutParams` 引用错误，已改为其父类 `FrameLayout.LayoutParams`，
 上述最终命令重试通过。为避免提交钩子重复启动 Gradle、额外引入未授权的 remote 检查，
 本轮阶段提交使用单次 hook 跳过；正式检查结果以上述实际命令为准。
+
+## 后续：系统读数与展示值对照和 View 回归（已验证）
+
+新增 `DASHBOARD: SIM sample` 固定字段日志：卡槽序号、系统整体格数、仲裁后的展示格数、
+LTE/NR 分量格数、测量年龄、信号/代际监听注册状态和回调/轮询来源。首次和事实变化立即记录，
+稳定状态每 60 秒记录一次，不对每次轮询刷屏。不会收集订阅 ID、手机号、运营商、小区标识或原始对象文本。
+
+这用于区分 `systemLevel=1 displayedLevel=1`、旧测量被仲裁丢弃，或系统整体格数与 LTE/NR 分量不同。
+它不把更强的 NR 分量自动替换为整体信号格数，也不据此宣称本次一格的根因已确定。
+时间戳和分量的含义依据 [Android SignalStrength API](https://developer.android.com/reference/android/telephony/SignalStrength)。
+
+原来缺失的 Android 15 Robolectric 运行时已从 Maven 官方重定向的镜像恢复；下载长度 199,527,464 字节，
+校验通过。新增 Android View 测量及原生矢量绘图回归；这些本地测量不能代替模拟器截图或实车验收。
+
+后续验证结果：
+
+- standard 与 remote Kotlin 编译、格式化通过。因本轮启用真实测试资源并修改 Gradle 测试配置，
+  同时验证 remote 编译与其专属测试。
+- 完整 standard 执行 2449 项；其中 2446 项首次通过，3 项旧偏好存储测试因为 SDK 21 无法解析
+  minSdk 31 的合并清单，在进入测试方法前失败。将该组无 API 21 专属逻辑的测试改为已准备的 SDK 35，
+  保留原有持久化、失败保留和过期断言，定向重跑 3 项全部通过。没有重复跑完整套件。
+- remote 专属测试 114 项全部通过。上述测试均无跳过。
+- 新增 13 项包括：诊断输出/限频/脱敏 6 项、原生像素绘图 2 项、双 SIM 状态 View 测量 3 项、
+  音乐 View 测量与点击分派 2 项。状态栏覆盖日夜主题及字号 1.0、1.3、1.5、2.0。
+- 原生图形回归确认实际 22×15 像素目标及放大目标可区分 0–4 格；未知蜂窝/Wi-Fi 不绘制有效格。
+- standard lint 通过，0 Error/Fatal、266 Warning、2 Information，未修改 baseline。
+
+离线 Gradle 的仓库元数据仍未将手工下载的文件识别为已缓存 artifact，因此将两份经过内容校验的
+运行时复制到构建配置指定的 `app/build/robolectric-runtime/`，只排除下载/复制准备任务。
+Android 5.0.2 与 Android 15 运行时的长度分别为 63,167,823 与 199,527,464 字节。
+本轮完整测试使用了实际运行时，不再排除 Robolectric 测试；未修改 Gradle 仓库或提交任何运行时二进制。
+
+```powershell
+.\gradlew.bat --offline spotlessApply `
+  :app:compileStandardDebugKotlin :app:compileRemoteDebugKotlin `
+  :app:testStandardDebugUnitTest `
+  :app:testRemoteDebugUnitTest `
+  --tests 'com.wxwuming.carmate.bridge.*' --tests 'com.wxwuming.carmate.usb.*' `
+  :app:lintStandardDebug -x :app:prepareRobolectricRuntime --console=plain
+
+# 仅重跑修正测试环境的三个失败用例，不重复 lint 或完整套件。
+.\gradlew.bat --offline spotlessApply :app:testStandardDebugUnitTest `
+  --tests 'com.wxwuming.carmate.bt.DashboardA2dpRecoveryStoreTest' `
+  -x :app:prepareRobolectricRuntime --console=plain
+```
+
+## 原目标核对（尚未结案）
+
+| 用户目标 | 已有证据 | 仍缺的验收证据 |
+| --- | --- | --- |
+| 左上角信号不再一直一格 | 时间仲裁/注册重试代码、原生 0–4 格绘图、真实 View 测量、可脱敏的测量对照日志 | 目标手机系统读数、新日志与车机画面的同时对照 |
+| 上车保留配对即可连接 | 通用 SDP 缓存修复及回归；原报告中曾沿用配对成功 | 修改后的首次上车回连实测及故障时的系统/车机证据 |
+| 自绘 UI 优化和重构 | 模块分层、响应式布局、真实资源/字号测量、媒体点击分派 | 完整车屏日夜视觉、触控与配置变化后恢复的设备验收 |
+
+当前 `adb devices` 仍为空、AVD 列表为空，未请求/执行 APK 打包或安装。三项原目标保持待实机验证，
+不能用上述单元回归代替车辆验收。
 
 ## 保留配对的复测步骤
 
