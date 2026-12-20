@@ -70,15 +70,17 @@ class Iap2BluetoothClient(
     private val wifiHandoffDetached: () -> Boolean = { false },
 ) {
     /** 自动模式 SDP 闸门结论。 */
-    enum class SdpGate {
-        /** SDP 已声明 …caff。 */
-        CONNECT,
+    class SdpGate private constructor() {
+        companion object {
+            /** SDP 已声明 …caff。 */
+            val CONNECT = SdpGate()
 
-        /** SDP 未声明，但有其它证据（车载音频类别 / 曾建立过 iAP2）——仍尝试。 */
-        CONNECT_DESPITE_SDP,
+            /** SDP 未声明，但有其它车机能力证据，仍尝试。 */
+            val CONNECT_DESPITE_SDP = SdpGate()
 
-        /** 没有任何 CarPlay 证据（耳机、手表等）——跳过，保持其音频连接。 */
-        SKIP,
+            /** 没有 CarPlay 证据，跳过并保持其音频连接。 */
+            val SKIP = SdpGate()
+        }
     }
 
     companion object {
@@ -247,8 +249,8 @@ class Iap2BluetoothClient(
     /** 拒绝主动连入的车机改为等回连（见 [InboundWaitPolicy]）。 */
     private val inboundWait = InboundWaitPolicy { SystemClock.elapsedRealtime() }
 
-    /** 「是否提供 iAP2 服务」结论缓存（地址→结论）：SDP 查询不便宜，勿每 3s 重查。 */
-    private val iap2ServiceCache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    /** 按设备限时缓存能力；实时 UUID 公告可以立即覆盖旧的未发现结论。 */
+    private val iap2ServiceCache = Iap2ServiceCache()
 
     /**
      * 设备是否提供配件端 iAP2 服务（…caff）：先读系统 uuids 缓存，缺失再
@@ -262,14 +264,14 @@ class Iap2BluetoothClient(
         device: BluetoothDevice,
         diagnosticEpoch: Long,
     ): Boolean {
-        iap2ServiceCache[device.address]?.let { return it }
-        if (cachedUuids(device).contains(ACCESSORY_IAP2_UUID)) {
-            iap2ServiceCache[device.address] = true
-            return true
+        return iap2ServiceCache.resolve(
+            device.address,
+            cachedUuids(device).contains(ACCESSORY_IAP2_UUID),
+            SystemClock.elapsedRealtime(),
+        ) {
+            val (completed, services) = probeServices(device, diagnosticEpoch)
+            completed to services.contains(ACCESSORY_IAP2_UUID)
         }
-        val has = probeServices(device, diagnosticEpoch).second.contains(ACCESSORY_IAP2_UUID)
-        iap2ServiceCache[device.address] = has
-        return has
     }
 
     @SuppressLint("MissingPermission")
