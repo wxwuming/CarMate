@@ -1,3 +1,4 @@
+/** 驱动单条双工流的 iAP2 链路，串行处理输入、节拍、关闭与可选蓝牙静默探测。 */
 package com.wxwuming.carmate.transport
 
 import com.wxwuming.carmate.iap2.Iap2LinkEngine
@@ -17,12 +18,27 @@ class Iap2LinkChannel(
     private val role: Role = Role.INITIATOR,
     private val initialMaxOutgoing: Int = Iap2LinkEngine.DEFAULT_MAX_OUTGOING,
     private val waitForPeerMarker: Boolean = false,
+    silentResponderProbe: Boolean = false,
     private val log: (String) -> Unit = {},
 ) : Closeable {
-    enum class Role {
-        INITIATOR,
-        RESPONDER,
+    /** 固定的链路开场角色；@constructor 仅允许伴生对象创建；@param label 诊断名称。 */
+    class Role private constructor(
+        /** 保持既有日志契约的固定名称。 */
+        private val label: String,
+    ) {
+        /** 返回固定的诊断名称，无入参。 */
+        override fun toString(): String = label
+
+        companion object {
+            /** 手机主动发起协商。 */
+            val INITIATOR = Role("INITIATOR")
+            /** 手机先等待远端开场。 */
+            val RESPONDER = Role("RESPONDER")
+        }
     }
+
+    /** 只允许显式开启的蓝牙响应方探测；marker-first 协议路径始终排除。 */
+    private val silentProbe = SilentResponderProbe(silentResponderProbe && role == Role.RESPONDER && !waitForPeerMarker, nowMillis())
 
     private val engine = Iap2LinkEngine(maxOutgoing = initialMaxOutgoing, waitForPeerMarker = waitForPeerMarker)
     private val lock = Object()
@@ -167,10 +183,7 @@ class Iap2LinkChannel(
     private fun runReader() {
         try {
             synchronized(lock) {
-                when (role) {
-                    Role.INITIATOR -> engine.start(nowMillis())
-                    Role.RESPONDER -> engine.startBluetoothResponder()
-                }
+                if (role == Role.INITIATOR) engine.start(nowMillis()) else engine.startBluetoothResponder()
                 drainOutputLocked()
             }
             val buffer = ByteArray(4096)
@@ -181,6 +194,7 @@ class Iap2LinkChannel(
                     return
                 }
                 if (count == 0) continue
+                silentProbe.onPeerBytes()
                 beforeInboundSnapshot?.invoke(buffer, count)
                 val sentSequenceAtArrival = engine.sentSequenceAtWireSnapshot()
                 val bytes = buffer.copyOf(count)
@@ -219,6 +233,12 @@ class Iap2LinkChannel(
             val deadline: Long?
             synchronized(lock) {
                 if (terminated) return
+                if (silentProbe.claim(nowMillis(), engine.state == Iap2LinkEngine.State.NEGOTIATING, terminated)) {
+                    log("LINK: 完全静默的蓝牙响应方执行一次协商探测（实验）")
+                    engine.initiate(nowMillis())
+                    // 本实验只有一次 marker + SYN，不开启引擎默认的周期重发。
+                    engine.stopNegotiationRetries()
+                }
                 engine.advanceTime(nowMillis())
                 processEventsLocked()
                 drainOutputLocked()

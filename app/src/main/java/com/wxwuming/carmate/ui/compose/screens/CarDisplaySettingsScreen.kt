@@ -54,6 +54,7 @@ import com.wxwuming.carmate.R
 import com.wxwuming.carmate.SessionController
 import com.wxwuming.carmate.audio.AudioDuckingPrefs
 import com.wxwuming.carmate.bt.AutoConnectPrefs
+import com.wxwuming.carmate.bt.BluetoothRecoveryPrefs
 import com.wxwuming.carmate.compat.CompatibilityPrefs
 import com.wxwuming.carmate.compat.ScreenBorrowMode
 import com.wxwuming.carmate.compat.ScreenReturnStrategy
@@ -77,6 +78,9 @@ import com.wxwuming.carmate.ui.compose.components.CarMateIcons
 import com.wxwuming.carmate.ui.compose.theme.CarMateColors
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+/** 所有车型共用的高级设置项数量，单位项，用于展示个性化设置计数。 */
+private const val BASE_ADVANCED_SETTING_COUNT = 8
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -127,6 +131,7 @@ fun CarDisplaySettingsScreen(
     var advancedExpanded by remember { mutableStateOf(false) }
     var reconnectOnDrop by remember { mutableStateOf(AutoConnectPrefs.reconnectOnDropEnabled(context)) }
     var disconnectBtProfiles by remember { mutableStateOf(AutoConnectPrefs.disconnectProfilesBeforeConnect(context)) }
+    var silentBtProbe by remember { mutableStateOf(BluetoothRecoveryPrefs.enabled(context)) }
     var transcodeMismatch by remember { mutableStateOf(CompatibilityPrefs.transcodeOnGeometryMismatch(context)) }
     var plainFallback by remember { mutableStateOf(CompatibilityPrefs.plainFallback(context)) }
     var audioBaseline by remember { mutableStateOf(CompatibilityPrefs.audioBaseline(context)) }
@@ -137,11 +142,12 @@ fun CarDisplaySettingsScreen(
     var wiredUsb by remember { mutableStateOf(CompatibilityPrefs.experimentalWiredUsb(context)) }
 
     val visibleAdvancedTotal =
-        7 + (if (isCheryPreset) 1 else 0) + (if (isVwPreset) 1 else 0) + (if (isRemoteFlavor) 1 else 0)
+        BASE_ADVANCED_SETTING_COUNT + (if (isCheryPreset) 1 else 0) + (if (isVwPreset) 1 else 0) + (if (isRemoteFlavor) 1 else 0)
     val customizedAdvancedCount =
         listOf(
             reconnectOnDrop != AutoConnectPrefs.RECONNECT_ON_DROP_DEFAULT,
             disconnectBtProfiles != AutoConnectPrefs.DISCONNECT_BT_PROFILES_DEFAULT,
+            silentBtProbe != BluetoothRecoveryPrefs.DEFAULT,
             transcodeMismatch != CompatibilityPrefs.TRANSCODE_ON_GEOMETRY_MISMATCH_DEFAULT,
             plainFallback != CompatibilityPrefs.PLAIN_FALLBACK_DEFAULT,
             audioBaseline != CompatibilityPrefs.AUDIO_BASELINE_DEFAULT,
@@ -152,11 +158,14 @@ fun CarDisplaySettingsScreen(
             isRemoteFlavor && wiredUsb != CompatibilityPrefs.EXPERIMENTAL_WIRED_USB_DEFAULT,
         ).count { it }
 
+    /** 恢复所有高级实验的默认选择，无入参、无返回值。 */
     fun resetAdvancedDefaults() {
         reconnectOnDrop = AutoConnectPrefs.RECONNECT_ON_DROP_DEFAULT
         AutoConnectPrefs.setReconnectOnDropEnabled(context, reconnectOnDrop)
         disconnectBtProfiles = AutoConnectPrefs.DISCONNECT_BT_PROFILES_DEFAULT
         AutoConnectPrefs.setDisconnectProfilesBeforeConnect(context, disconnectBtProfiles)
+        silentBtProbe = BluetoothRecoveryPrefs.DEFAULT
+        BluetoothRecoveryPrefs.setEnabled(context, silentBtProbe)
         transcodeMismatch = CompatibilityPrefs.TRANSCODE_ON_GEOMETRY_MISMATCH_DEFAULT
         CompatibilityPrefs.setTranscodeOnGeometryMismatch(context, transcodeMismatch)
         plainFallback = CompatibilityPrefs.PLAIN_FALLBACK_DEFAULT
@@ -646,6 +655,16 @@ fun CarDisplaySettingsScreen(
                                         if (enabled) R.string.sf_disconnect_bt_profiles_on else R.string.sf_disconnect_bt_profiles_off,
                                     ),
                                 )
+                            },
+                        )
+                        AiryDivider()
+                        AirySwitchRow(
+                            title = stringResource(R.string.cds_bt_silent_probe_title),
+                            subtitle = stringResource(R.string.cds_bt_silent_probe_sub),
+                            checked = silentBtProbe,
+                            onCheckedChange = { enabled ->
+                                silentBtProbe = enabled
+                                BluetoothRecoveryPrefs.setEnabled(context, enabled)
                             },
                         )
                         AiryDivider()

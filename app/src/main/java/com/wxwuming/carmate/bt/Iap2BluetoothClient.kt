@@ -3,6 +3,7 @@ package com.wxwuming.carmate.bt
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
@@ -404,6 +405,9 @@ class Iap2BluetoothClient(
     /** ACL 未知时的配置文件在线结论缓存（地址 → (在线, 查询时间)）。 */
     private val profileOnlineCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Boolean, Long>>()
 
+    /** 蓝牙重开或手动重试时，由连接线程消费重置请求，避免广播线程阻塞在 SDP 锁上。 */
+    private val refreshRequested = AtomicBoolean(false)
+
     /**
      * CarPlay 会话结束（推流终止）后调用：给一个短暂的探测宽限窗口——车上掉线时还能自动重连，
      * 车机已熄火（ACL 已断）时到点即停，不再整夜探测（2026-11-03/04 奇瑞日志）。
@@ -501,10 +505,11 @@ class Iap2BluetoothClient(
 
     /**
      * 启动或唤醒本轮蓝牙客户端。
-     * 无入参。
+     * @param refreshAttempt 是否撤销旧探测结论，用于显式重试；普通 ACL 重复拉起不重置退避。
      * @return 解析或检查的结果。
      */
-    fun start(): Boolean {
+    fun start(refreshAttempt: Boolean = false): Boolean {
+        if (refreshAttempt) refreshRequested.set(true)
         // 用户点连接 / ACL 自动拉起：都打开一次探测窗口（客户端可能正处于暂停探测状态）
         probePolicy.arm(SystemClock.elapsedRealtime(), OutboundProbePolicy.USER_WINDOW_MILLIS)
         if (running) {
@@ -542,7 +547,14 @@ class Iap2BluetoothClient(
                     diagnostics,
                     diagnosticEpoch,
                     targetProvider,
-                    onAdapterStateChanged = onAdapterStateChanged,
+                    onAdapterStateChanged = { state ->
+                        onAdapterStateChanged(state)
+                        if (state == BluetoothAdapter.STATE_ON) {
+                            refreshRequested.set(true)
+                            probePolicy.arm(SystemClock.elapsedRealtime(), OutboundProbePolicy.USER_WINDOW_MILLIS)
+                            probeWake.getAndSet(CountDownLatch(1)).countDown()
+                        }
+                    },
                 ) {
                     running && generation.get() == myGeneration
                 }.also { it.start() },
@@ -586,6 +598,15 @@ class Iap2BluetoothClient(
         // 每轮独占摘要标记，旧拨号返回时不能消耗新轮的报告机会。
         val targetServicesReported = HashSet<String>()
         while (running && generation.get() == myGeneration) {
+            if (refreshRequested.getAndSet(false)) {
+                iap2ServiceCache.clear()
+                inboundWait.reset()
+                profileOnlineCache.clear()
+                profileTrials.clear()
+                skippedNoService.clear()
+                targetServicesReported.clear()
+                log("BT-C: 已撤销旧 SDP 与回连退避结论，重新检查本轮蓝牙状态")
+            }
             // 检查候选前取得信号，避免上车事件落在检查后、开始等待前。
             val wake = probeWake.get()
             // 静默降噪（2026-10-10 用户实测后启用）——会话期间完全静默，不产生任何连接尝试/日志：

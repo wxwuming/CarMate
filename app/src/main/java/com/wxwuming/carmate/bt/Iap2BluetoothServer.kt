@@ -1,3 +1,4 @@
+/** 发布手机端蓝牙能力，并将接收端入站 RFCOMM 交给独立的 iAP2 会话。 */
 package com.wxwuming.carmate.bt
 
 import android.Manifest
@@ -67,12 +68,20 @@ class Iap2BluetoothServer(
         private const val SESSION_TIMEOUT_MILLIS = 60_000L
     }
 
-    enum class StartResult {
-        STARTED,
-        ALREADY_RUNNING,
-        BLOCKED_BY_OTHER_INSTANCE,
-        STALE_START,
-        FAILED,
+    /** 固定的启动结果；@constructor 仅伴生对象可创建，无入参。 */
+    class StartResult private constructor() {
+        companion object {
+            /** 本次完成启动。 */
+            val STARTED = StartResult()
+            /** 已有监听，复用当前资源。 */
+            val ALREADY_RUNNING = StartResult()
+            /** 另一安装实例持有监听租约。 */
+            val BLOCKED_BY_OTHER_INSTANCE = StartResult()
+            /** 启动请求已过期。 */
+            val STALE_START = StartResult()
+            /** 当前系统状态无法启动。 */
+            val FAILED = StartResult()
+        }
     }
 
     private var diagnosticsEpoch = 0L
@@ -463,7 +472,14 @@ class Iap2BluetoothServer(
             StreamDuplexStream(socket.inputStream, socket.outputStream) {
                 runCatching { socket.close() }
             }
-        val channel = createIap2BluetoothLinkChannel(stream, name = "iap2-bt", role = pairing.role, log = log)
+        val channel =
+            createIap2BluetoothLinkChannel(
+                stream,
+                name = "iap2-bt",
+                role = pairing.role,
+                silentResponderProbe = BluetoothRecoveryPrefs.enabled(context),
+                log = log,
+            )
         synchronized(channelLock) {
             activeChannel = channel
         }

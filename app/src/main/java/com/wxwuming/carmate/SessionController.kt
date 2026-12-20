@@ -1988,7 +1988,7 @@ object SessionController {
                 ui.hint { t(R.string.sc_bt_listener_conflict_hint) }
                 return@run
             }
-            if (!cancelled()) bluetoothClient?.start()
+            if (!cancelled()) bluetoothClient?.start(refreshAttempt = !automatic)
             if (cancelled()) {
                 bluetoothClient?.stop()
                 bluetoothServer?.stop()

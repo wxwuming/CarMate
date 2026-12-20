@@ -58,4 +58,6 @@
     <string name="carlife_hu_bridge_start">启动</string>
     <string name="carlife_hu_bridge_stop">停止</string>
     <string name="accessibility_description">镜像模式：把车机触摸手势注入手机屏幕，不读取屏幕内容</string>
+    <string name="cds_bt_silent_probe_title">蓝牙静默协商探测（实验）</string>
+    <string name="cds_bt_silent_probe_sub">默认关闭。车机已回连但一直没有进展时尝试开启；下次连接生效。</string>
 </resources>
