@@ -7,8 +7,8 @@
 
 - 导航占主要内容区域。默认地图可直接打开，切换地图和音乐应用由已有选择器处理。
 - 宽高足够时保留音乐侧栏；窄屏、矮屏或大字号采用可滚动的紧凑主页。
-- 侧栏宽度随字号预留空间，高度不足时纵向滚动。交互控件至少 48dp，抽屉按钮由内容决定高度。
-- 左上角只显示系统时间；不读取或展示电话信号、网络制式和电池状态。
+- 侧栏宽度随字号预留空间；时间与状态固定在顶部，下方按钮独立滚动。交互控件至少48dp。
+- 左上角显示系统时间、实际信号和电量；双SIM独立显示，未知为“—”，不固定或推算格数。
 - 音乐展示与页面协调分别负责自己的生命周期。
 
 ## 模块架构与依赖
@@ -32,14 +32,19 @@ CarDashboardActivity
 ├── layout/
 │   ├── DashboardLayoutPolicy                      宽高、字号布局计算
 │   └── DashboardLayoutSpec                        控制栏与音乐侧栏尺寸
+├── status/                                       SIM、默认网络、电池与缓存新鲜度
+│   └── diagnostics/                               固定状态、格数对照与采集能力
 └── view/
     ├── DashboardWidgets / DashboardMetrics         共用控件、主题绑定和 dp 尺寸
+    ├── DashboardDock / DashboardStatusPanel        固定状态头、独立操作滚动与状态绘图
     └── DashboardMusicPanel                        曲目信息、进度与媒体操作
 ```
 
 `layout/` 不访问 Android 服务。`view/` 只使用媒体状态和外部操作回调，
-不拥有蓝牙、Wi-Fi 或投影会话。Activity 连接各组件，并在停止时取消媒体定时任务。
-时钟使用 Android `TextClock` 自动更新，不为时间显示开启电话权限、SIM监听或信号轮询。
+不拥有蓝牙、Wi-Fi 或投影会话。Activity连接各组件，停止时取消定时任务与电话订阅监听。
+时钟使用Android `TextClock`；电话状态按需授权，拒绝仍可连接并显示未知。
+公开信号保留调制解调器测量时间，超过60秒失效；可选Shizuku只读系统当前显示快照按订阅隔离、
+限频和过期处理，原始系统输出不进日志。没有可识别数据时不伪造两格或5G。
 
 触摸路径保留车机实际上报的整帧触点，复用HID逻辑范围映射，再由`DashboardTouchInput`将全部
 活动触点固定到首指所在的地图屏或控制屏。独立服务的`TouchFrameInjector`使用`input/TouchGesture`
@@ -81,7 +86,8 @@ CarDashboardActivity
 ## 验证边界
 
 JVM 回归位于 `ui/car/layout/` 和 `ui/car/projection/`，覆盖布局边界、字号及显示归属。
-Android 15 Robolectric 回归额外测量音乐 View、检查 48dp 媒体按钮和点击分派。
+Android 15 Robolectric回归额外测量音乐、状态与完整Dock，检查48dp按钮和点击分派。
+完整Dock覆盖240/360/480dp高度、1/1.3/1.5/2字号、双卡/未知、日夜与原生图形PNG。
 测试使用合并后的真实资源，
 `robolectric.properties` 将默认 SDK 固定为 Gradle 已准备的 35，并隔离产品 Application 启动。
 编译与 JVM 回归不能证明车机真实渲染、触控、音频或首次回连成功。

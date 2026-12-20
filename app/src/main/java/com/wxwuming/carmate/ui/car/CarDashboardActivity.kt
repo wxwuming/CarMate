@@ -11,7 +11,6 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.SurfaceTexture
-import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -27,7 +26,6 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextClock
 import android.widget.Toast
 import androidx.core.view.doOnAttach
 import com.wxwuming.carmate.R
@@ -39,8 +37,13 @@ import com.wxwuming.carmate.settings.DashboardPrefs
 import com.wxwuming.carmate.settings.DisplayPrefs
 import com.wxwuming.carmate.ui.car.layout.DashboardLayoutPolicy
 import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskProbeReason
+import com.wxwuming.carmate.ui.car.status.DashboardSimSignal
+import com.wxwuming.carmate.ui.car.status.DashboardSimSignals
+import com.wxwuming.carmate.ui.car.status.DashboardStatus
 import com.wxwuming.carmate.ui.car.view.DashboardMetrics
+import com.wxwuming.carmate.ui.car.view.DashboardDock
 import com.wxwuming.carmate.ui.car.view.DashboardMusicPanel
+import com.wxwuming.carmate.ui.car.view.DashboardStatusPanel
 import com.wxwuming.carmate.ui.car.view.DashboardWidgets
 import com.wxwuming.carmate.ui.car.view.themed
 import com.wxwuming.carmate.util.Bg
@@ -82,6 +85,25 @@ class CarDashboardActivity :
 
     /** 独立音乐面板。 */
     private lateinit var musicPanel: DashboardMusicPanel
+
+    /** 独立系统状态面板。 */
+    private lateinit var statusPanel: DashboardStatusPanel
+
+    /** 最近已经渲染的系统网络与电池快照。 */
+    private var lastPhoneStatus: DashboardStatus? = null
+
+    /** 活动 SIM 的最新状态列表。 */
+    private var simStatuses = emptyList<DashboardSimSignal>()
+
+    /** 本页面的独立 SIM 信号观察器。 */
+    private val simSignals by lazy {
+        DashboardSimSignals(applicationContext, onDiagnostic = { SessionController.appendLog("DASHBOARD: SIM $it") }) { statuses ->
+            if (simStatuses != statuses) {
+                simStatuses = statuses
+                lastPhoneStatus?.let(::renderStatus)
+            }
+        }
+    }
 
     /** 当前解析后的日夜调色板。 */
     private var palette = DashboardPalette.LIGHT
@@ -150,6 +172,25 @@ class CarDashboardActivity :
             },
         )
     }
+
+    /** 系统状态与 SIM 补偿读取定时任务。 */
+    private val refreshStatus =
+        object : Runnable {
+            /**
+             * 处理当前页面的run操作。
+             * 无入参。
+             * @return 无返回值。
+             */
+            override fun run() {
+                simSignals.refresh()
+                val state = DashboardStatus.read(applicationContext)
+                if (state != lastPhoneStatus) {
+                    lastPhoneStatus = state
+                    renderStatus(state)
+                }
+                statusHandler.postDelayed(this, STATUS_REFRESH_MILLIS)
+            }
+        }
 
     /** 音乐播放进度定时任务。 */
     private val refreshProgress =
@@ -380,6 +421,7 @@ class CarDashboardActivity :
         palette = next
         widgets.applyTheme()
         panelDialog?.dismiss()
+        lastPhoneStatus?.let(::renderStatus)
         if (::musicPanel.isInitialized) renderMedia()
     }
 
@@ -488,60 +530,16 @@ class CarDashboardActivity :
      * @return 可在矮屏滚动的控制侧栏。
      */
     private fun createDock(showSideMusic: Boolean): View {
-        val controls =
-            LinearLayout(this)
-                .apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
-                    setPadding(widgets.dp(DashboardMetrics.DOCK_PADDING), 0, widgets.dp(DashboardMetrics.DOCK_PADDING), 0)
-                    addView(
-                        TextClock(context)
-                            .apply {
-                                format12Hour = "h:mm"
-                                format24Hour = "HH:mm"
-                                textSize = 22f
-                                typeface = Typeface.MONOSPACE
-                                paint.isFakeBoldText = true
-                                gravity = Gravity.CENTER
-                            }.themed(widgets) {
-                                setTextColor(palette.text)
-                            },
-                        LinearLayout.LayoutParams(-1, -2),
-                    )
-                    backButton = widgets.iconButton(R.string.car_back, R.drawable.ic_chev_left, pressed = ::returnFromApp)
-                    backButton.isEnabled = false
-                    dockPlay = widgets.iconButton(R.string.car_play, R.drawable.ic_play, pressed = ::togglePlayback)
-                    mapButton =
-                        widgets
-                            .iconButton(R.string.car_navigation, R.drawable.ic_dashboard_map) { openNavigation(showSideMusic) }
-                            .themed(widgets) { renderMapButton(this) }
-                    val apps = widgets.iconButton(R.string.car_apps, R.drawable.ic_menu_grid, pressed = ::showAppDrawer)
-                    val settings = widgets.iconButton(R.string.car_dashboard_settings, R.drawable.ic_tab_settings, pressed = ::showSettings)
-                    listOf(mapButton, dockPlay, backButton, settings, apps).forEach {
-                        addView(
-                            it,
-                            LinearLayout
-                                .LayoutParams(
-                                    widgets.dp(DashboardMetrics.DOCK_CONTROL_WIDTH),
-                                    widgets.dp(DashboardMetrics.TOUCH_TARGET),
-                                ).apply {
-                                    setMargins(
-                                        0,
-                                        widgets.dp(DashboardMetrics.GAP_TIGHT),
-                                        0,
-                                        widgets.dp(DashboardMetrics.GAP_TIGHT),
-                                    )
-                                },
-                        )
-                    }
-                }.themed(widgets) {
-                    background = widgets.rounded(palette.dock, 10, bordered = true)
-                }
-        return ScrollView(this).apply {
-            isFillViewport = true
-            isVerticalScrollBarEnabled = false
-            addView(controls, FrameLayout.LayoutParams(-1, -2))
-        }
+        backButton = widgets.iconButton(R.string.car_back, R.drawable.ic_chev_left, pressed = ::returnFromApp)
+        backButton.isEnabled = false
+        dockPlay = widgets.iconButton(R.string.car_play, R.drawable.ic_play, pressed = ::togglePlayback)
+        mapButton = widgets.iconButton(R.string.car_navigation, R.drawable.ic_dashboard_map) { openNavigation(showSideMusic) }
+            .themed(widgets) { renderMapButton(this) }
+        val apps = widgets.iconButton(R.string.car_apps, R.drawable.ic_menu_grid, pressed = ::showAppDrawer)
+        val settings = widgets.iconButton(R.string.car_dashboard_settings, R.drawable.ic_tab_settings, pressed = ::showSettings)
+        val dock = DashboardDock(this, widgets, { palette }, listOf(mapButton, dockPlay, backButton, settings, apps))
+        statusPanel = dock.status
+        return dock.root
     }
 
     /**
@@ -654,7 +652,9 @@ class CarDashboardActivity :
     override fun onStart() {
         super.onStart()
         pageStarted = true
-        if (::musicPanel.isInitialized) {
+        if (::statusPanel.isInitialized) {
+            simSignals.start()
+            statusHandler.post(refreshStatus)
             statusHandler.post(refreshProgress)
             launchPendingApp(reuseVisibleApp = true)
             projection.inspectTasks(DashboardTaskProbeReason.PAGE_STARTED)
@@ -662,7 +662,7 @@ class CarDashboardActivity :
     }
 
     /**
-     * 停止页面媒体定时任务并撤销后台应用操作。
+     * 停止页面定时任务并释放信号监听。
      * 无入参。
      * @return 无返回值。
      */
@@ -671,9 +671,18 @@ class CarDashboardActivity :
         launchGeneration.incrementAndGet()
         if (::projection.isInitialized) projection.inspectTasks(DashboardTaskProbeReason.PAGE_STOPPED)
         playerResume.cancel()
+        statusHandler.removeCallbacks(refreshStatus)
         statusHandler.removeCallbacks(refreshProgress)
+        if (::statusPanel.isInitialized) simSignals.stop()
         super.onStop()
     }
+
+    /**
+     * 更新网络、电池及各 SIM 的展示。
+     * @param state 最新系统网络与电池快照。
+     * @return 无返回值。
+     */
+    private fun renderStatus(state: DashboardStatus) = statusPanel.render(state, simStatuses)
 
     /**
      * 显示实际已安装的地图选择列表。
@@ -1136,6 +1145,9 @@ class CarDashboardActivity :
             ActivityInfo.CONFIG_ORIENTATION or ActivityInfo.CONFIG_SCREEN_SIZE or
                 ActivityInfo.CONFIG_SCREEN_LAYOUT or ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE or ActivityInfo.CONFIG_DENSITY or
                 ActivityInfo.CONFIG_FONT_SCALE
+
+        /** 系统状态与 SIM 补偿读取周期，单位毫秒。 */
+        const val STATUS_REFRESH_MILLIS = 5_000L
 
         /** 播放进度刷新周期，单位毫秒。 */
         const val PROGRESS_REFRESH_MILLIS = 1_000L

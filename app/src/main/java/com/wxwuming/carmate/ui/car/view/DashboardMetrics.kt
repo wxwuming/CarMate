@@ -65,4 +65,19 @@ internal object DashboardMetrics {
 
     /** InitialArtworkSize 对应的布局尺寸，单位 dp。 */
     const val INITIAL_ARTWORK_SIZE = 104
+
+    /** SignalHeight 对应的布局尺寸，单位 dp。 */
+    const val SIGNAL_HEIGHT = 18
+
+    /** SignalWidth 对应的布局尺寸，单位 dp。 */
+    const val SIGNAL_WIDTH = 24
+
+    /** StatusIconHeight 对应的布局尺寸，单位 dp。 */
+    const val STATUS_ICON_HEIGHT = 24
+
+    /** StatusIconWidth 对应的布局尺寸，单位 dp。 */
+    const val STATUS_ICON_WIDTH = 26
+
+    /** NetworkRowHeight 对应的布局尺寸，单位 dp。 */
+    const val NETWORK_ROW_HEIGHT = 36
 }

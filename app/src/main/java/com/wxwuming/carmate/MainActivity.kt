@@ -196,6 +196,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+    /** 按需申请状态区信号与电话交接共用的电话状态权限，拒绝后仍可继续连接。 */
+    private val dashboardSignalPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            proceedWithAudioChoice()
+        }
+
     private val projectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val data = result.data
@@ -963,7 +969,7 @@ class MainActivity : AppCompatActivity() {
         ensureBluetoothReady {
             if (pendingDetectionTarget != null) {
                 beginWithAudio(enabled = true)
-            } else {
+            } else if (!requestDashboardSignalPermission()) {
                 proceedWithAudioChoice()
             }
         }
@@ -1271,6 +1277,26 @@ class MainActivity : AppCompatActivity() {
             SessionController.startConnection(this)
             if (detectionTarget != null) showReceiverDetection()
         }
+    }
+
+    /**
+     * 自绘源首次连接前请求实际SIM状态所需权限。
+     * 无入参。
+     * @return 已发起系统授权时为true；拒绝或曾请求时继续正常连接并显示未知信号。
+     */
+    private fun requestDashboardSignalPermission(): Boolean {
+        if (usesCarWith() ||
+            !packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) ||
+            checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        val prefs = getSharedPreferences("settings", Context.MODE_PRIVATE)
+        val key = "dashboard_signal_permission_requested"
+        if (prefs.getBoolean(key, false)) return false
+        prefs.edit().putBoolean(key, true).apply()
+        dashboardSignalPermissionLauncher.launch(Manifest.permission.READ_PHONE_STATE)
+        return true
     }
 
     private fun promptCancelConnecting() {
