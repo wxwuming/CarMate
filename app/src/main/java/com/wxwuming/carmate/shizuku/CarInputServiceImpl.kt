@@ -1,3 +1,4 @@
+/** 承载Shizuku独立进程中的输入、显示屏和音频服务，并在应用升级时释放进程资源。 */
 package com.wxwuming.carmate.shizuku
 
 import android.annotation.SuppressLint
@@ -133,6 +134,7 @@ class CarInputServiceImpl(
                         context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
                     }.getOrDefault(-1L)
                 if (startupLastUpdateTime > 0 && now > 0 && now != startupLastUpdateTime) {
+                    mainAudio.closeAll()
                     // 物理屏若被我们置为 OFF，自尽前必须恢复：否则新版本进程还没起来，
                     // 手机就停在一块「逻辑醒着、物理黑着」的屏上（按电源键两次才恢复）。
                     if (physicalScreenOff) {

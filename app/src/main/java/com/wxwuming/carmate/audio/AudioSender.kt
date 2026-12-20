@@ -1,3 +1,4 @@
+/** 采集或接收主媒体PCM并发送到已协商的音频流，按发送器归属清理采集与手机音量。 */
 package com.wxwuming.carmate.audio
 
 import android.media.AudioAttributes
@@ -91,9 +92,6 @@ class AudioSender(
 
         private const val READ_TIMEOUT_QUIET_MILLIS = 500L
 
-        /** 静音前媒体音量的持久化键（进程被杀也不丢恢复目标）。 */
-        private const val KEY_SAVED_VOLUME = "audio_saved_media_volume"
-
         /** 小端 s16 → 大端 s16（每两字节换序）。CarPlay 线格式要求大端样本。 */
         fun bigEndianS16(source: ByteArray): ByteArray {
             val out = source.copyOf()
@@ -175,78 +173,19 @@ class AudioSender(
         musicAttenuationDb = db
     }
 
-    /** 静音前的手机媒体音量 index（-1 = 未静音）。 */
-    private var mutedOriginalVolume = -1
+    /** 本发送器的应用侧音量租约，shell采集路径只预存恢复记录，由独立进程执行静音。 */
+    private val phoneMediaVolume = context?.let { PhoneMediaVolume(it.applicationContext, log) }
 
-    /**
-     * 静音手机媒体输出：音频通道激活后声音只从车机出（真 CarPlay 行为）。
-     * 依据（实测 2026-10-10）：播放捕获取自 REMOTE_SUBMIX（音量应用点之前），
-     * 手机流音量静音**不影响捕获数据**——手机不响、车机照常出声。
-     *
-     * 恢复值持久化（SharedPreferences）：进程被系统杀死/安装更新时来不及恢复，
-     * 下次静音若读到 0 会把它当"原音量"，导致断开后永久静音（2026-10-10 踩过）。
-     */
+    /** 标准播放采集启动后取得可恢复的静音租约，无入参、无返回值。 */
     private fun mutePhoneMedia() {
-        val ctx = context ?: return
-        try {
-            val manager =
-                ctx.getSystemService(android.content.Context.AUDIO_SERVICE)
-                    as android.media.AudioManager
-            if (mutedOriginalVolume >= 0) return
-            val prefs = ctx.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-            val saved = prefs.getInt(KEY_SAVED_VOLUME, -1)
-            val current = manager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
-            // 目标恢复值：优先上次未恢复成功的保存值；否则当前值（>0 才可信）
-            val restoreTarget =
-                when {
-                    saved > 0 -> saved
-                    current > 0 -> current
-                    else -> -1
-                }
-            if (restoreTarget > 0) {
-                prefs.edit().putInt(KEY_SAVED_VOLUME, restoreTarget).apply()
-            }
-            mutedOriginalVolume = restoreTarget
-            manager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 0, 0)
-            // 回读校验：ROM 的音频策略可能拒绝/立刻回弹（实测见过 volume 仍为原值），
-            // 此时手机继续外放——必须让日志能直接看出来
-            val after = manager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
-            log(
-                "AUDIO: 已静音手机媒体输出（原音量 ${if (restoreTarget > 0) restoreTarget else "未知"}，" +
-                    "断开后恢复）——回读音量=$after" +
-                    if (after != 0) "（⚠ 静音未生效，手机仍会外放）" else "",
-            )
-        } catch (error: Exception) {
-            log("AUDIO: 静音手机媒体失败 - ${error.message}")
+        synchronized(this) {
+            if (!stopped.get()) phoneMediaVolume?.mute()
         }
     }
 
+    /** 只恢复本发送器持有的音量，过期发送器不能干预新会话；无入参、无返回值。 */
     private fun restorePhoneMedia() {
-        val ctx = context ?: return
-        try {
-            val manager =
-                ctx.getSystemService(android.content.Context.AUDIO_SERVICE)
-                    as android.media.AudioManager
-            val prefs = ctx.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-            val target =
-                when {
-                    mutedOriginalVolume > 0 -> mutedOriginalVolume
-                    else -> prefs.getInt(KEY_SAVED_VOLUME, -1)
-                }
-            if (target > 0) {
-                manager.setStreamVolume(
-                    android.media.AudioManager.STREAM_MUSIC,
-                    target,
-                    0,
-                )
-                log("AUDIO: 已恢复手机媒体音量（$target）")
-            } else {
-                log("AUDIO: 无有效原音量记录，手机媒体保持当前值（请按音量键调整）")
-            }
-            prefs.edit().remove(KEY_SAVED_VOLUME).apply()
-        } catch (_: Exception) {
-        }
-        mutedOriginalVolume = -1
+        phoneMediaVolume?.restore()
     }
 
     /**
@@ -341,9 +280,12 @@ class AudioSender(
      * 音量时，第二次恢复会用旧值把它覆盖回去。
      */
     fun stop() {
-        if (!stopped.compareAndSet(false, true)) return
-        running.set(false)
-        externalRunning.set(false)
+        synchronized(this) {
+            if (!stopped.compareAndSet(false, true)) return
+            running.set(false)
+            externalRunning.set(false)
+        }
+        try {
         runCatching { onStopped?.invoke() }
         navigationAudio.getAndSet(null)?.close()
         runCatching { shellAudioDescriptor.getAndSet(null)?.close() }
@@ -364,19 +306,22 @@ class AudioSender(
         syncThread = null
         thread?.interrupt()
         thread = null
+        } finally {
         restorePhoneMedia()
         externalPcm.clear()
         log("AUDIO: 已停止（共发 $packetsSent 包 / ${bytesSent / 1024}KB）")
+        }
     }
 
     /**
      * Starts an already-negotiated stream from an external PCM producer. Used
      * by the CarWith native-audio bridge, without playback capture.
      */
+    @Synchronized
     fun startExternalSource(): Boolean {
+        if (stopped.get()) return false
         if (running.get()) return true
         if (!externalRunning.compareAndSet(false, true)) return true
-        stopped.set(false)
         return try {
             val client = DatagramSocket()
             client.connect(InetAddress.getByName(host), dataPort)
@@ -440,59 +385,89 @@ class AudioSender(
 
     /**
      * 实验：通过 Shizuku AudioPolicy 捕获系统主媒体音频并经外部 PCM 通路发出（无需 MediaProjection）。
-     * 失败时自动清理并返回 false，便于调用方回退到标准播放捕获。
+     * 失败或取消时清理本次局部资源；远端打开不持有本地生命周期锁。
+     * 无入参。
+     * @return 成功启动且未被取消时为true。
      */
     fun startShellCapture(): Boolean {
+        return startShellCapture(com.wxwuming.carmate.shizuku.CarInputClient.service)
+    }
+
+    /**
+     * 通过明确捕获的服务启动本次采集，服务重绑不改变本次清理归属。
+     * @param service 当前可用的独立采集服务；未绑定时为null。
+     * @return 成功启动且未取消时为true。
+     */
+    internal fun startShellCapture(service: com.wxwuming.carmate.shizuku.ICarInput?): Boolean {
         if (running.get()) return true
         if (stopped.get()) return false
-        val service = com.wxwuming.carmate.shizuku.CarInputClient.service
         if (service == null) {
             log("AUDIO: Shizuku 主媒体音频未就绪（UserService 未连接）")
             return false
         }
+        synchronized(this) {
+            if (stopped.get() || phoneMediaVolume?.prepare() == false) return false
+        }
         val owner = android.os.Binder()
         val excludeUids = intArrayOf(android.os.Process.myUid())
-        val descriptor =
-            runCatching { service.openMainAudio(sampleRate, owner, excludeUids) }.getOrNull()
-        if (descriptor == null) {
-            log("AUDIO: Shizuku 主媒体音频打开失败（可能受 ROM AudioPolicy 权限限制）")
-            return false
-        }
-        shellAudioOwner.set(owner)
-        shellAudioDescriptor.set(descriptor)
-        onCaptureStarting?.invoke()
-        if (!startExternalSource()) {
-            runCatching { shellAudioDescriptor.getAndSet(null)?.close() }
-            shellAudioOwner.getAndSet(null)?.let { runCatching { service.closeMainAudio(it) } }
-            return false
-        }
-        mutePhoneMedia()
-        log("AUDIO: 已启动 Shizuku 主媒体音频捕获（实验，${sampleRate}Hz 立体声）")
-        Thread(
+        var descriptor: android.os.ParcelFileDescriptor? = null
+        var started = false
+        try {
+            val opened = service.openMainAudio(sampleRate, owner, excludeUids)
+            descriptor = opened
+            if (opened == null) {
+                log("AUDIO: Shizuku 主媒体音频打开失败（可能受 ROM AudioPolicy 权限限制）")
+                return false
+            }
+            synchronized(this) {
+                if (stopped.get()) return false
+                shellAudioOwner.set(owner)
+                shellAudioDescriptor.set(opened)
+            }
+            onCaptureStarting?.invoke()
+            if (stopped.get() || !startExternalSource()) return false
+            val reader = Thread(
             {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO)
                 val frameBytes = framePcmBytes
                 val buffer = ByteArray(frameBytes)
                 try {
-                    java.io.DataInputStream(android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)).use { input ->
+                    java.io.DataInputStream(android.os.ParcelFileDescriptor.AutoCloseInputStream(opened)).use { input ->
                         while (running.get() && externalRunning.get()) {
                             input.readFully(buffer)
                             submitExternalPcm(buffer)
                         }
                     }
-                } catch (_: Exception) {
-                    // 断开或管道关闭
+                } catch (error: Exception) {
+                    if (!stopped.get()) log("AUDIO: 主媒体采集终止（${error.javaClass.simpleName}）")
                 } finally {
                     runCatching { shellAudioDescriptor.getAndSet(null)?.close() }
                     shellAudioOwner.getAndSet(null)?.let { runCatching { service.closeMainAudio(it) } }
+                    stop()
                 }
             },
             "audio-shell-main",
-        ).apply {
-            isDaemon = true
-            start()
+            ).apply { isDaemon = true }
+            synchronized(this) {
+                if (stopped.get()) return false
+                reader.start()
+                started = true
+            }
+            log("AUDIO: 已启动 Shizuku 主媒体音频捕获（实验，${sampleRate}Hz 立体声；独立租约负责退出恢复）")
+            return !stopped.get()
+        } catch (error: Exception) {
+            log("AUDIO: 主媒体采集启动失败（${error.javaClass.simpleName}）")
+            return false
+        } finally {
+            if (!started) {
+                shellAudioDescriptor.compareAndSet(descriptor, null)
+                shellAudioOwner.compareAndSet(owner, null)
+                runCatching { descriptor?.close() }
+                runCatching { service.closeMainAudio(owner) }
+                restorePhoneMedia()
+                if (running.get()) stop()
+            }
         }
-        return true
     }
 
     fun stopExternalSource() {
