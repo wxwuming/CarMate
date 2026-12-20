@@ -3300,3 +3300,24 @@ Android `connect()` 在 socket 关闭后仍未返回的超时路径由并发单�
   看 `requestUI（手机→车机）ok=true`、`modesChanged` 是否回显归属、`sourceVideoFrames/videoFramesSent`
   是否同步增长、触摸是否到达，以及音频 `6011` 是否仍 `ECONNREFUSED`。SETUP 隧道应答 `streams=null`
   与音频 controlPort 拒绝暂不改代码。
+
+
+## 2026-12-20 16:37：多数旧问题改善，双指与电话占用仍需复验
+
+用户测试包为正式签名1.0.0.1220/100001220，手机24122RKC7C、Android17/SDK37，
+CarWith4.0.23-20261016、CarLife8.8.5。报告仍为MB_D-M2-5蓝牙、MB_D-M2-6 AirPlay，
+5.0.0/320.17.8、1748×720；没有补充整车固件或车型支持结论。
+
+用户未按旧流程测试，反馈旧问题基本解决，剩余地图双指、仅时间状态区显示差和电话蓝牙已连时CarPlay点选无效。
+之后明确要求恢复时间、信号和电量。报告中已解析输入上千帧、峰值始终1，但原始描述符已被脱敏省略，
+不能区分单指上报与旧解析器漏读第二指；旧解析器确有仅按Collection数选固定布局的公共缺口。
+本轮改为HID位布局/Report ID/Count及同扫描hybrid聚合，增加不含坐标的布局与状态诊断。
+
+电话在线与出站快速READ_FAILED多次并存，用户观察手动关闭电话后接入；所有OPTIONS仍为
+目标未选、profileDetach关闭。16:22存在ACL冷启动，16:31等存在自动入站，因此不统一归因系统未自启。
+复用默认关闭交接开关，要求明确目标和电话权限，每次释放前核对通话、语音、目标和轮次；未加车型例外。
+已有音频租约6次结束均restoreFailures=0，owner_died/pipe_ended/explicit_close后音量记录恢复37。
+
+独立代码复核发现的“不完整第二Finger被忽略”已经关闭；旧Audi/DiPlay生产解码、ContactCount包含释放记录、
+未知身份/其他品牌/正常负例与原生View布局纳入回归。本轮实车仍未验收；证据、检索、检查与三组停车复测见
+[16:37跟进记录](VEHICLE-FOLLOWUP-20261220-1637.md)。

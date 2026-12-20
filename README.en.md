@@ -31,6 +31,11 @@ CarPlay head units with audio and touch input.
 3. Choose the **Video source** (CarWith or Built-in Dashboard UI) in the Hero card, toggle audio as needed, tap **Start connection**, and approve the hotspot join prompt.
 4. While parked, verify map rendering, audio playback, touch gestures, and screen recovery after switching back to the car's native home screen.
 
+The dashboard sidebar shows time, actual signal and battery; unavailable signal stays explicitly unknown.
+Phone-state access enables SIM status and the optional, target-scoped call/media Bluetooth handoff.
+HID input follows descriptor bit layouts and same-scan multitouch aggregation. Vehicle validation remains pending;
+see the [December 20 follow-up](docs/VEHICLE-FOLLOWUP-20261220-1637.md).
+
 ## Local Build
 
 Requires JDK 21, Android SDK Platform 35, and Build Tools 35.0.0 (`ANDROID_HOME` or `sdk.dir` in ignored `local.properties`):

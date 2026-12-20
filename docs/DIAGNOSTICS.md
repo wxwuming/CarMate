@@ -41,9 +41,17 @@ Do not drive or repeatedly select reverse to obtain logs.
 - Phone/Android/ROM and CarWith/CarLife versions, entry availability, permissions,
   Bluetooth/WLAN and active/bound network transports. Environment fields describe
   export time, not necessarily the state when the problem occurred.
-- The built-in dashboard shows only the clock in its status area. It no longer
-  subscribes to SIM signal updates, polls phone status or emits `DASHBOARD: SIM
-  sample`. Older retained logs can still contain these historical numeric samples.
+- The dashboard status area again shows time, actual SIM/network signal and battery, following the latest
+  user requirement on December 20. `DASHBOARD: SIM sample` compares numeric source/display levels and freshness;
+  fixed capability results contain no subscriber identity, phone number or raw SystemUI dump. Permission denial,
+  stale measurements and unrecognized system snapshots remain explicitly unknown.
+- `HID-SHAPE` records descriptor-derived report lengths, field offsets/widths and parallel capacity;
+  `HID-INPUT` records the first occurrence of each fixed decode state and new contact peaks. Hybrid packet
+  alternation does not log every move. These diagnostics survive existing wire-payload redaction without
+  exporting descriptors, contact IDs, scan-time values or coordinates. Unsupported layouts are explicit.
+- Export-time `autoConnect.enabled`, `autoConnect.targetSelected` and `autoConnect.profileDetach` describe
+  app settings only; they do not establish system auto-start authorization. Profile handoff rejection uses a
+  fixed `reason`, with missing phone permission and unknown state kept distinct from an active call.
 - Vehicle retests add `BT-C: OPTIONS` for the selected Bluetooth experiments and
   `DASHBOARD: TOUCH` for parsed contact peaks, routed contact counts, input-call
   acceptance and cancellation reasons. Stable moves do not emit a line per frame.
