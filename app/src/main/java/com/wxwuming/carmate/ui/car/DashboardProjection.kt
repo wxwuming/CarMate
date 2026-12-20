@@ -9,6 +9,7 @@ import android.os.Binder
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.Surface
+import com.wxwuming.carmate.input.TouchReports
 import com.wxwuming.carmate.session.EventCommandRouter
 import com.wxwuming.carmate.shizuku.CarInputClient
 import com.wxwuming.carmate.shizuku.ICarInput
@@ -23,6 +24,7 @@ import com.wxwuming.carmate.ui.car.projection.DashboardDisplayState
 import com.wxwuming.carmate.ui.car.projection.DashboardPageOwnership
 import com.wxwuming.carmate.ui.car.projection.DashboardThemeListener
 import com.wxwuming.carmate.ui.car.projection.DashboardTouchTarget
+import com.wxwuming.carmate.ui.car.projection.DashboardTouchInput
 import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskProbeGate
 import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskProbeReason
 import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskReporter
@@ -123,14 +125,14 @@ internal class DashboardProjection(
         themeRefreshListener.refresh()
     }
 
-    /** 一次手势固定使用的目标及坐标快照。 */
-    private var pointerTarget: DashboardTouchTarget? = null
-
-    /** 最近一次注入的目标横坐标，单位像素。 */
-    private var pointerX = 0
-
-    /** 最近一次注入的目标纵坐标，单位像素。 */
-    private var pointerY = 0
+    /** 整帧多指输入，页面更新只发布失效，实际注入沿用显示资源锁。 */
+    private val touchInput = DashboardTouchInput(
+        displayLock,
+        { input.takeIf { !closed.get() && carDisplay > 0 } },
+        ::touchTarget,
+        ::enqueue,
+        log,
+    )
 
     /** 当前有界返回观察，由应用工作队列读写。 */
     private var backProbe: DashboardBackProbe? = null
@@ -212,6 +214,7 @@ internal class DashboardProjection(
      */
     fun claimInputOwner(owner: Any) {
         if (closed.get()) return
+        if (!inputOwnership.owns(owner)) touchInput.invalidate()
         inputOwnership.claim(owner)
         if (closed.get()) inputOwnership.release(owner)
     }
@@ -229,7 +232,7 @@ internal class DashboardProjection(
      * @return 无返回值。
      */
     fun releaseInputOwner(owner: Any) {
-        inputOwnership.release(owner)
+        if (inputOwnership.release(owner)) touchInput.invalidate()
     }
 
     /**
@@ -243,7 +246,10 @@ internal class DashboardProjection(
         bounds: Rect?,
     ) {
         require(bounds == null || !bounds.isEmpty) { "Dashboard application input bounds must not be empty" }
-        if (!closed.get()) inputOwnership.update(owner, bounds?.let(::Rect))
+        if (!closed.get()) {
+            val previous = inputOwnership.value
+            if (inputOwnership.update(owner, bounds?.let(::Rect)) && previous != bounds) touchInput.invalidate()
+        }
     }
 
     /** 在让屏时仅分离编码器，保留自绘与地图任务；无入参，返回分离是否成功。 */
@@ -251,11 +257,7 @@ internal class DashboardProjection(
         synchronized(displayLock) {
             val controller = input ?: return@synchronized false
             if (closed.get() || carDisplay <= 0) return@synchronized false
-            pointerTarget?.let {
-                runCatching { controller.pointerUp(it.id, pointerX, pointerY) }
-                    .onFailure { reportInputFailure(INPUT_RELEASE, it) }
-                pointerTarget = null
-            }
+            touchInput.cancel()
             runCatching { controller.setDisplaySurface(carDisplay, null) }
                 .onFailure { reportInputFailure(ENCODER_DETACH, it) }
                 .getOrDefault(false)
@@ -278,22 +280,10 @@ internal class DashboardProjection(
         x: Int,
         y: Int,
         down: Boolean,
-    ): Boolean =
-        synchronized(displayLock) {
-            val controller = input ?: return@synchronized false
-            if (closed.get() || carDisplay <= 0) return@synchronized false
-            val current = pointerTarget
-            if (!down && current == null) return@synchronized false
-            val target = current ?: touchTarget(x, y)
-            pointerX = ((x - target.bounds.left) * target.width / target.bounds.width()).coerceIn(0, target.width - 1)
-            pointerY = ((y - target.bounds.top) * target.height / target.bounds.height()).coerceIn(0, target.height - 1)
-            val written =
-                runCatching { sendTouch(controller, target.id, pointerX, pointerY, down, current != null) }
-                    .onFailure { reportInputFailure(INPUT_TOUCH, it) }
-                    .getOrDefault(false)
-            pointerTarget = if (down && (written || current != null)) target else null
-            written
-        }
+    ): Boolean = sendTouches(listOf(TouchReports.Contact(SINGLE_TOUCH_SLOT, x, y, down)))
+
+    /** 传递完整触点帧；@param contacts 编码车屏中的全部触点；@return 是否成功注入。 */
+    override fun sendTouches(contacts: List<TouchReports.Contact>): Boolean = touchInput.send(contacts)
 
     /**
      * 按内容边界选择直接地图输入或自绘页面输入。
@@ -713,6 +703,7 @@ internal class DashboardProjection(
         if (!closed.compareAndSet(false, true)) return
         themeRefreshListener.close()
         synchronized(displayLock) {
+            touchInput.cancel()
             inputOwnership.clear()
             runCatching { appDisplayLease.close() }.onFailure {
                 log("DASHBOARD: 应用屏释放失败 error=${it.javaClass.simpleName}")
@@ -723,7 +714,6 @@ internal class DashboardProjection(
             }
             carDisplay = -1
             input = null
-            pointerTarget = null
         }
         worker.shutdown()
     }
@@ -742,40 +732,12 @@ internal class DashboardProjection(
         if (reportedInputFailures.add(failure)) log("DASHBOARD: 操作失败 operation=$operation error=${error.javaClass.simpleName}")
     }
 
-    /**
-     * 将手势状态转换为底层按下、移动或抬起。
-     * @param controller 当前 Shizuku 服务。
-     * @param id 输入目标显示屏 ID。
-     * @param x 目标横坐标，单位像素。
-     * @param y 目标纵坐标，单位像素。
-     * @param down 本次是否按下。
-     * @param wasDown 上一次是否已经按下。
-     * @return 底层是否成功注入动作。
-     */
-    private fun sendTouch(
-        controller: ICarInput,
-        id: Int,
-        x: Int,
-        y: Int,
-        down: Boolean,
-        wasDown: Boolean,
-    ): Boolean =
-        when {
-            down && !wasDown -> controller.pointerDown(id, x, y)
-            down -> controller.pointerMove(id, x, y)
-            wasDown -> controller.pointerUp(id, x, y)
-            else -> false
-        }
-
     private companion object {
-        /** 让屏时结束按下手势的固定诊断操作。 */
-        const val INPUT_RELEASE = "pointer_release"
+        /** 兼容单指入口使用的稳定触点槽号。 */
+        const val SINGLE_TOUCH_SLOT = 0
 
         /** 让屏时解绑编码输出的固定诊断操作。 */
         const val ENCODER_DETACH = "encoder_detach"
-
-        /** 车机触摸注入的固定诊断操作。 */
-        const val INPUT_TOUCH = "touch"
 
         /** 车机按键注入的固定诊断操作。 */
         const val INPUT_KEY = "key"

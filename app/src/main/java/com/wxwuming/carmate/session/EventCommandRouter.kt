@@ -182,23 +182,20 @@ internal class EventCommandRouter(
                         )
                     }
                     counters.touchLogCount++
-                    if (target != null) {
-                        val contact =
-                            normalizedContacts.firstOrNull { it.slot == 0 }
-                                ?: normalizedContacts.first()
-                        val point =
-                            mapCarLifeTouch(
+                    if (target != null && target.videoWidth > 0 && target.videoHeight > 0) {
+                        val mapped = normalizedContacts.map { contact ->
+                            val point = checkNotNull(mapCarLifeTouch(
                                 x = contact.xPixels,
                                 y = contact.yPixels,
                                 source = sourceRange,
                                 targetWidth = target.videoWidth,
                                 targetHeight = target.videoHeight,
-                            )
-                        if (point != null) {
-                            if (target.sendTouch(point.first, point.second, contact.down)) {
+                            )) { "Invalid touch target dimensions" }
+                            contact.copy(xPixels = point.first, yPixels = point.second)
+                        }
+                            if (target.sendTouches(mapped)) {
                                 output.onTouchSent()
                             }
-                        }
                     }
                 } else if (report != null) {
                     output.appendLog(
@@ -401,6 +398,16 @@ internal class EventCommandRouter(
             y: Int,
             down: Boolean,
         ): Boolean
+
+        /**
+         * 发送一帧完整触点；单指协议目标继续采用既有slot0优先策略。
+         * @param contacts 已映射到目标视频表面的全部槽位，包含抬起状态。
+         * @return 目标是否接受本次更新。
+         */
+        fun sendTouches(contacts: List<TouchReports.Contact>): Boolean {
+            val primary = contacts.firstOrNull { it.slot == 0 } ?: contacts.firstOrNull() ?: return false
+            return sendTouch(primary.xPixels, primary.yPixels, primary.down)
+        }
     }
 
     /** 可测试输入缝；生产默认实现直接委托原 HID/触摸 helper，不复制解码算法。 */

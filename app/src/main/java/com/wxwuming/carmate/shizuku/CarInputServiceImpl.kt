@@ -325,6 +325,28 @@ class CarInputServiceImpl(
     // A projected touch is active on the dashboard and the app display at the same time.
     private val pointerDownTimes = ConcurrentHashMap<Int, Long>()
 
+    /** 每个投影屏独立的多指手势，与旧单指AIDL入口保持隔离。 */
+    private val touchFrames = TouchFrameInjector { event, displayId -> inject(event, displayId) }
+
+    /**
+     * 将本帧全部活动触点注入自有投影屏。
+     * @param displayId 由本服务创建的目标屏。
+     * @param ids 稳定触点ID数组。
+     * @param xs 横坐标数组，单位像素。
+     * @param ys 纵坐标数组，单位像素。
+     * @return 是否成功注入；非应用调用者或非自有屏返回false。
+     */
+    override fun touchFrame(displayId: Int, ids: IntArray, xs: IntArray, ys: IntArray): Boolean {
+        if (Binder.getCallingUid() != context.applicationInfo.uid || virtualDisplays.get(displayId) == null) return false
+        return touchFrames.update(displayId, ids, xs, ys)
+    }
+
+    /** 取消自有屏手势；@param displayId 目标投影屏；@return 是否成功取消。 */
+    override fun cancelTouchFrame(displayId: Int): Boolean {
+        if (Binder.getCallingUid() != context.applicationInfo.uid) return false
+        return touchFrames.cancel(displayId)
+    }
+
     override fun pointerDown(
         displayId: Int,
         x: Int,
@@ -363,7 +385,10 @@ class CarInputServiceImpl(
 
     private val virtualDisplays =
         OwnedDisplayRegistry<VirtualDisplay> { display ->
-            display.display?.let { pointerDownTimes.remove(it.displayId) }
+            display.display?.let {
+                touchFrames.cancel(it.displayId)
+                pointerDownTimes.remove(it.displayId)
+            }
             display.release()
         }
 

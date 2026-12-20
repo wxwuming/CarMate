@@ -20,4 +20,8 @@ internal class DashboardTouchTarget(
     val width: Int,
     /** 目标高度，单位像素。 */
     val height: Int,
-)
+) {
+    init {
+        require(id > 0 && width > 0 && height > 0 && !bounds.isEmpty) { "Invalid dashboard touch target" }
+    }
+}

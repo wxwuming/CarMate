@@ -24,6 +24,7 @@ CarDashboardActivity
 │   ├── DashboardDisplayPort                       可测试的资源操作端口
 │   ├── DashboardAppOperation / DashboardAppReuse   过期启动、一次完成和同屏复用
 │   ├── DashboardPageOwnership / DashboardThemeListener  页面共享状态归属
+│   ├── DashboardTouchInput                        多指整帧路由、固定手势归属和异步取消
 │   ├── DashboardDisplaySize/State/TouchTarget/BackProbe  显示与输入快照
 │   └── diagnostics/                               自然页面事件采样、提交限频和脱敏归属日志
 ├── DashboardPlayerResume                          有界音乐恢复
@@ -39,6 +40,12 @@ CarDashboardActivity
 `layout/` 不访问 Android 服务。`view/` 只使用媒体状态和外部操作回调，
 不拥有蓝牙、Wi-Fi 或投影会话。Activity 连接各组件，并在停止时取消媒体定时任务。
 时钟使用 Android `TextClock` 自动更新，不为时间显示开启电话权限、SIM监听或信号轮询。
+
+触摸路径保留车机实际上报的整帧触点，复用HID逻辑范围映射，再由`DashboardTouchInput`将全部
+活动触点固定到首指所在的地图屏或控制屏。独立服务的`TouchFrameInjector`使用`input/TouchGesture`
+生成DOWN、POINTER_DOWN、MOVE、POINTER_UP、UP及CANCEL；稳定ID与整段downTime不随首指抬起改变。
+第二指从其他区域开始时不拆成另一块屏的手势。页面/区域变化只发布代次并异步取消，服务重绑、
+让屏与最终释放会撤销旧手势；取消后等真实抬指再开始新手势。单指硬件不会被模拟成双指。
 
 `DashboardWidgets` 的主题绑定只用于页面生命周期内常驻控件；反复重建的临时状态节点直接按
 当前调色板着色，避免主题回调表保留已移除 View。尺寸/密度/字号变化重建页面并恢复当前应用，

@@ -4986,6 +4986,11 @@ object SessionController {
                                                             down: Boolean,
                                                         ): Boolean = active.sendTouch(x, y, down)
 
+                                                        /** 传递完整HID触点帧；@param contacts 映射后的全部触点；@return 是否成功注入。 */
+                                                        override fun sendTouches(
+                                                            contacts: List<com.wxwuming.carmate.input.TouchReports.Contact>,
+                                                        ): Boolean = active.sendTouches(contacts)
+
                                                         override fun key(keyCode: Int) {
                                                             active.key(keyCode)
                                                         }

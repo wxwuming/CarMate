@@ -383,6 +383,21 @@ class EventCommandRouterTest {
         assertEquals(0, empty.counters.touchLogCount)
     }
 
+    /** 路由器保留并映射整帧两个触点，默认CarLife适配仍只发送原主触点；无入参、无返回值。 */
+    @Test
+    fun h6CompleteTouchFrameSurvivesMappingBeforeSingleTouchFallback() {
+        val inputs = FakeInputs()
+        val target = FakeTouchTarget(width = 200, height = 400)
+        val harness = Harness(inputs = inputs)
+        harness.touchTarget = target
+        inputs.contacts = listOf(TouchReports.Contact(0, 10, 20, true), TouchReports.Contact(1, 90, 80, true))
+        harness.send(hidCommand(null, ByteArray(5)))
+        assertEquals(listOf(0, 1), target.frames.single().map { it.slot })
+        assertEquals(listOf(20, 181), target.frames.single().map { it.xPixels })
+        assertEquals(listOf(81, 322), target.frames.single().map { it.yPixels })
+        assertEquals(Triple(20, 81, true), target.sends.single())
+    }
+
     @Test
     fun h6HidDescriptorRangeDrivesTouchMappingWhenItDiffersFromDisplay() {
         val inputs = FakeInputs()
@@ -1497,11 +1512,19 @@ class EventCommandRouterTest {
         var failure: Throwable? = null,
         var report: Boolean? = null,
     ) : EventCommandRouter.TouchTarget {
+        /** 已映射的完整帧，验证多指没有在路由器中丢失。 */
+        val frames = mutableListOf<List<TouchReports.Contact>>()
         val sends = mutableListOf<Triple<Int, Int, Boolean>>()
         var sendCalls = 0
         var widthReads = 0
         var heightReads = 0
         var onWidth: (() -> Unit)? = null
+
+        /** 保存完整帧后复用单指目标默认行为；@param contacts 全部触点；@return 默认主触点发送结果。 */
+        override fun sendTouches(contacts: List<TouchReports.Contact>): Boolean {
+            frames.add(contacts)
+            return super.sendTouches(contacts)
+        }
 
         override val videoWidth: Int
             get() {
