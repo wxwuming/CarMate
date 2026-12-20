@@ -716,7 +716,19 @@ class Iap2BluetoothClient(
                     profileTrials.add(device.address)
                     val trialEpoch = if (detectionDisconnect) ReceiverDetectionRuntime.profileTrialStarting(device.address) else null
                     // 主动断 HFP/A2DP 可能连带 ACL 断开：标记为自己引起，不能据此停止重试
-                    val result = selfLinkChange { BtProfiles.disconnectChecked(context, device) }
+                    val result = selfLinkChange {
+                        BtProfiles.disconnectChecked(context, device) {
+                            ProfileHandoffGuard.read(
+                                context = context,
+                                selected = { targetProvider()?.let { TargetDevicePrefs.matches(it, device.address) } == true },
+                                current = { running && generation.get() == myGeneration && !BtSessionGate.outboundPaused && !wifiHandoffDetached() &&
+                                    (AutoConnectPrefs.disconnectProfilesBeforeConnect(context) ||
+                                        ReceiverDetectionRuntime.bluetooth(device.address) == BluetoothBringup.DISCONNECT_PROFILES) },
+                                scoActive = BtProfiles.scoActive(context, device),
+                            )
+                        }
+                    }
+                    result.blocked?.let { log("BT-C: 配置文件交接已跳过 reason=$it；保持电话连接，可在电话结束及准备完成后重试") }
                     if (detectionDisconnect) {
                         ReceiverDetectionRuntime.profileTrialCompleted(
                             trialEpoch,

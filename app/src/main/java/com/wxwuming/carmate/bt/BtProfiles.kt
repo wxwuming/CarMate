@@ -1,8 +1,10 @@
+/** 蓝牙配置文件查询与有界释放；检测/连接交接仅操作目标HFP/A2DP并逐次复核通话守卫。 */
 package com.wxwuming.carmate.bt
 
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothHeadset
 import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.os.Looper
@@ -58,19 +60,35 @@ object BtProfiles {
         val known: Boolean,
         val before: List<String>,
         val remaining: List<String>,
+        /** 守卫拒绝的固定原因，未拒绝为空。 */
+        val blocked: String? = null,
     ) {
-        val disconnected: Boolean get() = known && remaining.isEmpty()
+        val disconnected: Boolean get() = known && remaining.isEmpty() && blocked == null
     }
 
-    /** 检测路径不使用设备级 disconnect 兜底；查询失败不能当作「原本未连接」。 */
+    /**
+     * 仅释放目标经典配置文件；查询失败不能当作「原本未连接」。
+     * @param context 应用上下文，必须在后台线程调用。
+     * @param device 已明确选择的目标车机。
+     * @param canDisconnect 每次实际释放前复核电话、目标和轮次，返回固定原因。
+     * @return 已核验的前后状态与守卫拒绝原因；不采用设备级断开兜底。
+     */
     fun disconnectChecked(
         context: Context,
         device: BluetoothDevice,
+        canDisconnect: () -> String,
     ): DisconnectResult {
         val address = runCatching { device.address }.getOrNull() ?: return DisconnectResult(false, emptyList(), emptyList())
         val before = checkedState(context, address)
+        if (!before.first) return DisconnectResult(false, before.second, before.second, ProfileHandoffGuard.UNKNOWN)
         for (id in profiles.filter { it != BluetoothProfile.LE_AUDIO }) {
-            if (profileName(id) in before.second) proxy(context, id)?.let { disconnectProfile(it, device) }
+            if (profileName(id) !in before.second) continue
+            val service = proxy(context, id) ?: return DisconnectResult(false, before.second, before.second, ProfileHandoffGuard.UNKNOWN)
+            val guarded = canDisconnect()
+            if (guarded != ProfileHandoffGuard.READY) {
+                return DisconnectResult(false, before.second, checkedState(context, address).second, guarded)
+            }
+            disconnectProfile(service, device)
         }
         val deadline = SystemClock.uptimeMillis() + 1_500L
         var after = checkedState(context, address)
@@ -84,6 +102,10 @@ object BtProfiles {
         }
         return DisconnectResult(before.first && after.first, before.second, after.second)
     }
+
+    /** 查询当前目标SCO；@param context 应用上下文；@param device 明确目标；@return 语音音频状态，无法核验为空。 */
+    internal fun scoActive(context: Context, device: BluetoothDevice): Boolean? =
+        runCatching { (proxy(context, BluetoothProfile.HEADSET) as? BluetoothHeadset)?.isAudioConnected(device) }.getOrNull()
 
     private fun checkedState(
         context: Context,

@@ -86,7 +86,7 @@
 
     <!-- Tier 1 -->
     <string name="cds_auto_connect_title">Auto-connect in the car</string>
-    <string name="cds_auto_connect_sub">Automatically launch CarPlay when car Bluetooth connects (requires Shizuku)</string>
+    <string name="cds_auto_connect_sub">Prepare CarPlay when car Bluetooth connects. Allow system auto-start and background activity; Shizuku provides optional assistance</string>
     <string name="cds_scale_title">Display resolution scale</string>
     <string name="cds_scale_preset_compact">Lite 75%</string>
     <string name="cds_scale_preset_standard">Balanced 100%</string>
@@ -118,8 +118,8 @@
     <string name="cds_adv_banner">Note: These switches are only for troubleshooting black screens, missing sound, or drop-outs on specific head units.</string>
     <string name="cds_reconnect_drop_title">Auto-reconnect on unexpected drop</string>
     <string name="cds_reconnect_drop_sub">Enable if the stream drops while Bluetooth stays connected; skipped after manual disconnect</string>
-    <string name="cds_bt_detach_title">Disconnect competing Bluetooth profiles first</string>
-    <string name="cds_bt_detach_sub">Helps head units that refuse CarPlay while HFP/A2DP audio profiles are active</string>
+    <string name="cds_bt_detach_title">Release car call/media Bluetooth before connecting</string>
+    <string name="cds_bt_detach_sub">Enable only when call Bluetooth blocks CarPlay. Select a target and allow phone-state access first. One handoff per attempt; calls or unknown state keep the connection</string>
     <string name="cds_plain_title">Try unencrypted session after pairing fails</string>
     <string name="cds_plain_sub">Use only if pairing always stalls and the receiver supports plain sessions only</string>
     <string name="cds_audio_base_title">Force default audio when format is undeclared</string>
@@ -153,4 +153,6 @@
     <string name="update_channel_title">Include pre-release previews</string>
     <string name="update_channel_sub">Turn off to check stable releases only</string>
     <string name="update_notes_title">Release notes</string>
+    <string name="cds_bt_detach_target_required">Select this car under Target head unit on the main screen first</string>
+    <string name="cds_bt_detach_phone_required">Phone-state access is required to avoid Bluetooth handoff during a call</string>
 </resources>

@@ -75,7 +75,10 @@ class CarBluetoothReceiver : BroadcastReceiver() {
             AutoConnectRequests.onAclDisconnected(address)
         }
         val autoConnectEnabled = AutoConnectPrefs.enabled(app)
-        if (action == BluetoothDevice.ACTION_ACL_CONNECTED && !autoConnectEnabled) return
+        if (action == BluetoothDevice.ACTION_ACL_CONNECTED && !autoConnectEnabled) {
+            DebugFileLog.append(app, "AUTO: 应用内上车自动连接已关闭——仅记录ACL，不准备CarPlay监听")
+            return
+        }
         val name = runCatching { device.name }.getOrNull()
         val deviceClass = runCatching { device.bluetoothClass?.deviceClass }.getOrNull()
 
