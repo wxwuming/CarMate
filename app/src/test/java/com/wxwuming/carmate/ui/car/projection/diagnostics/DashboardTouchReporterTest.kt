@@ -18,7 +18,8 @@ class DashboardTouchReporterTest {
         reporter.routed(APP_DISPLAY, ONE_CONTACT, true)
         assertTrue(lines.first().contains("observedPeak=2"))
         assertTrue(lines.last().contains("display=7 active=2 routed=1 accepted=true"))
-        assertFalse(lines.any { it.contains("x=") || it.contains("y=") || it.contains("package=") })
+        val privateFields = Regex("(?:^|\\s)(?:x|y|package)=")
+        assertFalse(lines.any(privateFields::containsMatchIn))
         assertEquals(lines.joinToString("\n"), DiagnosticRedactor().redact(lines.joinToString("\n")))
     }
 
@@ -50,12 +51,16 @@ class DashboardTouchReporterTest {
     companion object {
         /** 单指活动数量，单位触点。 */
         private const val ONE_CONTACT = 1
+
         /** 双指活动数量，单位触点。 */
         private const val TWO_CONTACTS = 2
+
         /** 重复MOVE的模拟帧数，单位帧。 */
         private const val REPEATED_FRAMES = 100
+
         /** 首次能力和路由事件各一条，单位条。 */
         private const val TWO_LINES = 2
+
         /** 合成地图显示屏ID，不对应用户身份。 */
         private const val APP_DISPLAY = 7
     }

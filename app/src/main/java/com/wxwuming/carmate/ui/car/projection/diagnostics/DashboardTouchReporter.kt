@@ -7,12 +7,16 @@ import com.wxwuming.carmate.input.TouchGesture
 internal object DashboardTouchCancelReason {
     /** 本帧包含重复或越界触点槽。 */
     const val INVALID_REPORT = "invalid_report"
+
     /** 页面代次或输入服务已改变。 */
     const val STALE_CONTEXT = "stale_context"
+
     /** 页面或输入区域发布了新的归属。 */
     const val REGION_CHANGED = "region_changed"
+
     /** 让屏、显示释放或主动取消。 */
     const val EXPLICIT_RELEASE = "explicit_release"
+
     /** 整帧输入没有得到系统确认。 */
     const val REJECTED = "rejected"
 
@@ -31,10 +35,13 @@ internal class DashboardTouchReporter(
 ) {
     /** 收到的完整触点帧数，不代表车机界面已响应。 */
     private var frames = 0L
+
     /** 当前原始输入中仍按下的触点数。 */
     private var observed = 0
+
     /** 当前投影实际收到的最大同时按下触点数。 */
     private var observedPeak = 0
+
     /** 最近已输出的路由事实，排除逐帧增长的计数。 */
     private var lastRoute: String? = null
 
@@ -60,7 +67,11 @@ internal class DashboardTouchReporter(
      * @param accepted 整帧调用是否得到系统确认，不代表地图缩放已发生。
      * @return 无返回值。
      */
-    fun routed(displayId: Int, routed: Int, accepted: Boolean) {
+    fun routed(
+        displayId: Int,
+        routed: Int,
+        accepted: Boolean,
+    ) {
         require(displayId > 0 && routed in 0..observed) { "Invalid routed touch facts" }
         val state = "display=$displayId active=$observed routed=$routed accepted=$accepted"
         if (state == lastRoute) return
@@ -75,7 +86,11 @@ internal class DashboardTouchReporter(
      * @param confirmed 系统是否确认取消。
      * @return 无返回值。
      */
-    fun cancelled(reason: String, displayId: Int, confirmed: Boolean) {
+    fun cancelled(
+        reason: String,
+        displayId: Int,
+        confirmed: Boolean,
+    ) {
         require(reason in DashboardTouchCancelReason.ALL && displayId > 0) { "Invalid touch cancellation facts" }
         log("DASHBOARD: TOUCH cancel reason=$reason display=$displayId confirmed=$confirmed observedPeak=$observedPeak frames=$frames")
         lastRoute = null

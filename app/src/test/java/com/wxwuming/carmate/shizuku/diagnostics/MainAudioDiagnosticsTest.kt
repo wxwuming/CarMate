@@ -64,10 +64,13 @@ class MainAudioDiagnosticsTest {
     companion object {
         /** 模拟uptime起点，单位毫秒。 */
         private const val START_MILLIS = 1_000L
+
         /** 模拟事件间隔，单位毫秒。 */
         private const val EVENT_INTERVAL_MILLIS = 100L
+
         /** 日志故障对应的原音量索引，无单位。 */
         private const val ORIGINAL_VOLUME = 82
+
         /** 静音后的音量索引，无单位。 */
         private const val MUTED_VOLUME = 0
     }

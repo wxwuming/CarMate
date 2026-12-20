@@ -12,16 +12,22 @@ internal class MainAudioDiagnostics(
 ) {
     /** 最近固定事件，进程消失后不假定历史仍然存在。 */
     private val events = ArrayDeque<String>()
+
     /** 当前独立进程观察到的打开尝试数。 */
     private var attempts = 0L
+
     /** 已成功静音并启动采集的次数。 */
     private var starts = 0L
+
     /** 已完成收尾或打开回滚的次数。 */
     private var ends = 0L
+
     /** 恢复或回读失败次数，不把失败写成成功。 */
     private var restoreFailures = 0L
+
     /** 最后一次记录对应的uptime，单位毫秒。 */
     private var lastEventAt: Long? = null
+
     /** 是否有已经开始、尚未收尾的采集。 */
     private var active = false
 
@@ -39,7 +45,10 @@ internal class MainAudioDiagnostics(
      * @return 无返回值。
      */
     @Synchronized
-    fun started(volumeBeforeMute: Int?, volumeAfterMute: Int?) {
+    fun started(
+        volumeBeforeMute: Int?,
+        volumeAfterMute: Int?,
+    ) {
         require((volumeBeforeMute == null || volumeBeforeMute >= 0) && (volumeAfterMute == null || volumeAfterMute >= 0)) {
             "Invalid audio diagnostic volume"
         }
@@ -56,7 +65,11 @@ internal class MainAudioDiagnostics(
      * @return 无返回值。
      */
     @Synchronized
-    fun ended(reason: String, restoreOk: Boolean?, volumeAfter: Int?) {
+    fun ended(
+        reason: String,
+        restoreOk: Boolean?,
+        volumeAfter: Int?,
+    ) {
         require(reason in MainAudioCloseReason.ALL) { "Unknown main audio close reason" }
         require(volumeAfter == null || volumeAfter >= 0) { "Invalid audio diagnostic volume" }
         ends++
@@ -87,6 +100,7 @@ internal class MainAudioDiagnostics(
     companion object {
         /** 最多保留的生命周期事件数量，单位条，避免报告随运行时长增长。 */
         internal const val HISTORY_LIMIT = 8
+
         /** 未取得租约、读数或测量时的固定标记。 */
         private const val UNKNOWN = "unknown"
     }

@@ -146,12 +146,18 @@ internal class ShellMainAudio(
      * @return 无返回值。
      */
     @Synchronized
-    private fun closeStream(owner: IBinder, reason: String) {
+    private fun closeStream(
+        owner: IBinder,
+        reason: String,
+    ) {
         stream?.takeIf { it.owner == owner }?.let { retire(it, reason) }
     }
 
     /** 释放当前采集；@param active 需要退役的流；@param reason 固定收尾原因；@return 无返回值。 */
-    private fun retire(active: Stream, reason: String) {
+    private fun retire(
+        active: Stream,
+        reason: String,
+    ) {
         if (stream !== active) return
         stream = null
         runCatching { active.owner.unlinkToDeath(active.death, 0) }
