@@ -1,3 +1,4 @@
+/** 按 SIM 订阅系统信号，并用周期快照补偿回调失败或遗漏；所有入口在主线程执行。 */
 package com.wxwuming.carmate.ui.car
 
 import android.Manifest
@@ -10,127 +11,229 @@ import android.telephony.TelephonyCallback
 import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
 
-internal data class DashboardSimSignal(
-    val slot: Int,
-    val level: Int?,
-    val generation: String?,
-)
-
-/** Each SIM is observed independently, including when the phone uses Wi-Fi for internet access. */
+/**
+ * 各张 SIM 独立观察；信号和网络代际分开注册，避免一个监听失败拖累另一个。
+ * @constructor 创建尚未启动的订阅观察器。
+ * @param context 用于系统服务、权限核对和主线程执行器的应用上下文。
+ * @param onFailure 失败诊断回调，只提供操作和异常类型，不包含用户身份。
+ * @param onChanged 按卡槽排序的最新 SIM 状态回调。
+ */
 internal class DashboardSimSignals(
+    /** 系统服务和权限的访问上下文。 */
     private val context: Context,
+    /** 向会话诊断报告失败，避免静默保留旧格数。 */
+    private val onFailure: (String) -> Unit,
+    /** 向状态栏发布不可变快照。 */
     private val onChanged: (List<DashboardSimSignal>) -> Unit,
 ) {
+    /** 活动 SIM 订阅服务，不具备电话能力的设备可能没有此服务。 */
     private val subscriptions = context.getSystemService(SubscriptionManager::class.java)
+    /** 用于创建按订阅隔离的电话服务。 */
     private val phones = context.getSystemService(TelephonyManager::class.java)
+    /** 当前订阅 ID 对应的观察实例。 */
     private val watched = mutableMapOf<Int, SimCallback>()
+    /** 是否仍处于可见页面的观察周期。 */
     private var started = false
+    /** 活动订阅监听是否已经注册。 */
+    private var subscriptionsRegistered = false
+    /** 同一观察周期内已报告的错误，防止每五秒刷屏。 */
+    private val reportedFailures = mutableSetOf<String>()
+    /** 系统订阅变化回调。 */
     private val listener =
         object : SubscriptionManager.OnSubscriptionsChangedListener() {
-            override fun onSubscriptionsChanged() = refreshSubscriptions()
+            /** 同步最新活动卡槽，无入参、无返回值。 */
+            override fun onSubscriptionsChanged() = refresh()
         }
 
+    /** 开始观察并立即读取快照，无入参、无返回值；重复调用不会重复注册。 */
     fun start() {
-        if (started ||
-            subscriptions == null ||
-            phones == null ||
-            context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-        started = runCatching { subscriptions.addOnSubscriptionsChangedListener(context.mainExecutor, listener) }.isSuccess
-        if (started) refreshSubscriptions()
+        if (started) return
+        reportedFailures.clear()
+        started = true
+        refresh()
     }
 
+    /** 释放监听并清除展示状态，无入参、无返回值。 */
     fun stop() {
-        if (!started) return
         started = false
-        runCatching { subscriptions?.removeOnSubscriptionsChangedListener(listener) }
+        if (subscriptionsRegistered) attempt("remove subscriptions") { subscriptions?.removeOnSubscriptionsChangedListener(listener) }
+        subscriptionsRegistered = false
         watched.values.forEach { it.unregister() }
         watched.clear()
         onChanged(emptyList())
     }
 
+    /** 重读系统快照并重试尚未成功的监听，无入参、无返回值；由状态定时器调用。 */
     @SuppressLint("MissingPermission")
-    private fun refreshSubscriptions() {
+    fun refresh() {
         if (!started) return
-        val manager = phones ?: return
-        val active = runCatching { subscriptions?.activeSubscriptionInfoList }.getOrNull().orEmpty()
+        if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            report("permission", "READ_PHONE_STATE unavailable")
+            watched.values.forEach { it.unregister() }
+            watched.clear()
+            onChanged(emptyList())
+            return
+        }
+        val manager = phones
+        val subscriptionManager = subscriptions
+        if (manager == null || subscriptionManager == null) {
+            report("services", "telephony unavailable")
+            onChanged(emptyList())
+            return
+        }
+        if (!subscriptionsRegistered) {
+            subscriptionsRegistered = attempt("register subscriptions") {
+                subscriptionManager.addOnSubscriptionsChangedListener(context.mainExecutor, listener)
+            }
+        }
+        val active =
+            try {
+                subscriptionManager.activeSubscriptionInfoList.orEmpty()
+            } catch (error: RuntimeException) {
+                report("read subscriptions", error.javaClass.simpleName)
+                watched.values.forEach { it.unregister() }
+                watched.clear()
+                onChanged(emptyList())
+                return
+            }
         val ids = active.map { it.subscriptionId }.toSet()
         (watched.keys - ids).forEach { watched.remove(it)?.unregister() }
         for (subscription in active) {
             val id = subscription.subscriptionId
             val existing = watched[id]
-            if (existing?.slot == subscription.simSlotIndex) continue
-            existing?.unregister()
-            val phone = manager.createForSubscriptionId(id)
-            val callback = SimCallback(subscription.simSlotIndex, phone)
-            watched[id] = callback
-            runCatching { phone.registerTelephonyCallback(context.mainExecutor, callback) }
+            val callback =
+                if (existing?.slot == subscription.simSlotIndex) {
+                    existing
+                } else {
+                    watched.remove(id)?.unregister()
+                    SimCallback(id, subscription.simSlotIndex, manager.createForSubscriptionId(id)).also { watched[id] = it }
+                }
+            callback.refresh()
         }
         publish()
     }
 
+    /** 发布当前卡槽状态，无入参、无返回值；停止后不再发布迟到回调。 */
     private fun publish() {
         if (started) onChanged(watched.values.sortedBy { it.slot }.map { it.snapshot() })
     }
 
+    /**
+     * 执行系统 API 并报告失败。
+     * @param operation 诊断使用的固定操作名。
+     * @param block 要执行的系统调用。
+     * @return 调用成功时为 true；失败会写诊断并允许后续重试。
+     */
+    private fun attempt(
+        operation: String,
+        block: () -> Unit,
+    ): Boolean =
+        try {
+            block()
+            true
+        } catch (error: RuntimeException) {
+            report(operation, error.javaClass.simpleName)
+            false
+        }
+
+    /**
+     * 每个观察周期只报告一次相同错误。
+     * @param operation 固定操作名。
+     * @param reason 固定原因或异常类名，不使用可能含用户内容的异常消息。
+     * @return 无返回值。
+     */
+    private fun report(
+        operation: String,
+        reason: String,
+    ) {
+        val failure = "$operation: $reason"
+        if (reportedFailures.add(failure)) onFailure(failure)
+    }
+
+    /**
+     * 单个订阅的信号监听和快照。
+     * @constructor 创建独立的订阅观察实例。
+     * @param id 系统订阅 ID，只用于回调实例归属。
+     * @param slot 系统卡槽下标。
+     * @param phone 绑定到该订阅的电话服务。
+     */
     private inner class SimCallback(
+        /** 系统订阅 ID。 */
+        private val id: Int,
+        /** 系统卡槽下标。 */
         val slot: Int,
+        /** 该订阅专属的电话服务。 */
         private val phone: TelephonyManager,
     ) : TelephonyCallback(),
-        TelephonyCallback.SignalStrengthsListener,
-        TelephonyCallback.DisplayInfoListener {
-        private var level = runCatching { phone.signalStrength?.level }.getOrNull()
-        private var generation =
-            try {
-                networkGeneration(phone.dataNetworkType) ?: networkGeneration(phone.voiceNetworkType)
-            } catch (_: SecurityException) {
-                null
-            } catch (_: UnsupportedOperationException) {
-                null
+        TelephonyCallback.SignalStrengthsListener {
+        /** 使用测量时间仲裁轮询与回调的信号。 */
+        private val reading = DashboardSignalReading()
+        /** 最新已知网络代际。 */
+        private var generation: String? = null
+        /** 信号监听注册结果，失败时下次刷新重试。 */
+        private var signalRegistered = false
+        /** 代际监听注册结果，与信号监听互不阻塞。 */
+        private var displayRegistered = false
+        /** 系统显示代际观察器。 */
+        private val displayCallback =
+            object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener {
+                /**
+                 * 更新该订阅的显示网络代际。
+                 * @param telephonyDisplayInfo 系统报告的网络类型及 5G 覆盖信息。
+                 * @return 无返回值。
+                 */
+                override fun onDisplayInfoChanged(telephonyDisplayInfo: TelephonyDisplayInfo) {
+                    if (!current()) return
+                    generation = networkGeneration(telephonyDisplayInfo.networkType, telephonyDisplayInfo.overrideNetworkType)
+                    publish()
+                }
             }
 
+        /** 返回此实例是否仍属于活动订阅，无入参。 */
+        private fun current(): Boolean = started && watched[id] === this
+
+        /** 重试注册并重读缓存，无入参、无返回值。 */
+        @SuppressLint("MissingPermission")
+        fun refresh() {
+            if (!signalRegistered) {
+                signalRegistered = attempt("register signal slot=$slot") { phone.registerTelephonyCallback(context.mainExecutor, this) }
+            }
+            if (!displayRegistered) {
+                displayRegistered = attempt("register display slot=$slot") {
+                    phone.registerTelephonyCallback(context.mainExecutor, displayCallback)
+                }
+            }
+            attempt("read signal slot=$slot") {
+                val signal = phone.signalStrength
+                if (signal != null) reading.update(signal.level, signal.timestampMillis)
+            }
+            if (!displayRegistered || generation == null) {
+                attempt("read network slot=$slot") {
+                    generation = networkGeneration(phone.dataNetworkType) ?: networkGeneration(phone.voiceNetworkType)
+                }
+            }
+        }
+
+        /**
+         * 接收最新信号读数，过期实例或测量不会覆盖新状态。
+         * @param signalStrength 该订阅的系统信号强度。
+         * @return 无返回值。
+         */
         override fun onSignalStrengthsChanged(signalStrength: SignalStrength) {
-            level = signalStrength.level
+            if (!current()) return
+            reading.update(signalStrength.level, signalStrength.timestampMillis)
             publish()
         }
 
-        override fun onDisplayInfoChanged(telephonyDisplayInfo: TelephonyDisplayInfo) {
-            generation = networkGeneration(telephonyDisplayInfo.networkType, telephonyDisplayInfo.overrideNetworkType)
-            publish()
-        }
+        /** 返回当前订阅的不可变展示快照，无入参。 */
+        fun snapshot(): DashboardSimSignal = DashboardSimSignal(slot, reading.level, generation)
 
-        fun snapshot() = DashboardSimSignal(slot, level?.takeIf { it in 0..4 }, generation)
-
+        /** 释放已成功注册的监听，无入参、无返回值。 */
         fun unregister() {
-            runCatching { phone.unregisterTelephonyCallback(this) }
+            if (signalRegistered) attempt("unregister signal slot=$slot") { phone.unregisterTelephonyCallback(this) }
+            if (displayRegistered) attempt("unregister display slot=$slot") { phone.unregisterTelephonyCallback(displayCallback) }
+            signalRegistered = false
+            displayRegistered = false
         }
-    }
-}
-
-@Suppress("DEPRECATION")
-internal fun networkGeneration(
-    networkType: Int,
-    overrideType: Int = TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NONE,
-): String? {
-    if (overrideType == TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA ||
-        overrideType == TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED ||
-        overrideType == TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA_MMWAVE
-    ) {
-        return "5G"
-    }
-    return when (networkType) {
-        TelephonyManager.NETWORK_TYPE_NR -> "5G"
-        TelephonyManager.NETWORK_TYPE_LTE -> "4G"
-        TelephonyManager.NETWORK_TYPE_UMTS, TelephonyManager.NETWORK_TYPE_HSDPA, TelephonyManager.NETWORK_TYPE_HSUPA,
-        TelephonyManager.NETWORK_TYPE_HSPA, TelephonyManager.NETWORK_TYPE_HSPAP, TelephonyManager.NETWORK_TYPE_TD_SCDMA,
-        TelephonyManager.NETWORK_TYPE_EVDO_0, TelephonyManager.NETWORK_TYPE_EVDO_A, TelephonyManager.NETWORK_TYPE_EVDO_B,
-        TelephonyManager.NETWORK_TYPE_EHRPD,
-        -> "3G"
-        TelephonyManager.NETWORK_TYPE_GPRS, TelephonyManager.NETWORK_TYPE_EDGE, TelephonyManager.NETWORK_TYPE_GSM,
-        TelephonyManager.NETWORK_TYPE_CDMA, TelephonyManager.NETWORK_TYPE_1xRTT, TelephonyManager.NETWORK_TYPE_IDEN,
-        -> "2G"
-        else -> null
     }
 }

@@ -70,7 +70,7 @@ class CarDashboardActivity :
     private var lastPhoneStatus: DashboardStatus? = null
     private var simStatuses = emptyList<DashboardSimSignal>()
     private val simSignals by lazy {
-        DashboardSimSignals(applicationContext) { statuses ->
+        DashboardSimSignals(applicationContext, onFailure = { SessionController.appendLog("DASHBOARD: SIM $it") }) { statuses ->
             if (simStatuses != statuses) {
                 simStatuses = statuses
                 lastPhoneStatus?.let(::renderNetworkStatus)
@@ -116,6 +116,7 @@ class CarDashboardActivity :
     private val refreshStatus =
         object : Runnable {
             override fun run() {
+                simSignals.refresh()
                 val state = DashboardStatus.read(applicationContext)
                 if (state != lastPhoneStatus) {
                     lastPhoneStatus = state
