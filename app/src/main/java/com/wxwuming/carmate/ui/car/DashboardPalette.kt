@@ -1,26 +1,51 @@
+/** 自绘车机的日夜语义色定义，与页面组件和媒体逻辑分离。 */
 package com.wxwuming.carmate.ui.car
 
 /**
  * CarMate 自绘车机仪表盘调色板：简约轻盈（Airy Minimalist — Cloud & Mist / Midnight Mist）。
  * 日间采用清透云雾白 + 地平线青强调；夜间采用静谧雾夜炭灰 + 柔和雾青与青翠状态，夜间不刺眼。
+ * @constructor 创建日间或夜间的语义色组。
+ * @param backdrop 全屏背景色，ARGB。
+ * @param dock 侧栏表面色，ARGB。
+ * @param card 内容表面色，ARGB。
+ * @param control 次要控件表面色，ARGB。
+ * @param text 主要文字与图标色，ARGB。
+ * @param muted 次要文字色，ARGB。
+ * @param track 状态轨道及边框色，ARGB。
+ * @param accent 主要操作和有效信号色，ARGB。
+ * @param onAccent 强调表面上的文字图标色，ARGB。
+ * @param charging 充电状态色，ARGB。
+ * @param ripple 触控涟漪色，含透明度，ARGB。
  */
 internal class DashboardPalette(
-    val backdrop: IntArray,
+    /** 全屏背景色，ARGB。 */
+    val backdrop: Int,
+    /** 侧栏表面色，ARGB。 */
     val dock: Int,
+    /** 内容表面色，ARGB。 */
     val card: Int,
+    /** 次要控件表面色，ARGB。 */
     val control: Int,
+    /** 主要文字与图标色，ARGB。 */
     val text: Int,
+    /** 次要文字色，ARGB。 */
     val muted: Int,
+    /** 状态轨道及边框色，ARGB。 */
     val track: Int,
+    /** 主要操作和有效信号色，ARGB。 */
     val accent: Int,
+    /** 强调表面上的文字图标色，ARGB。 */
     val onAccent: Int,
+    /** 充电状态色，ARGB。 */
     val charging: Int,
+    /** 触控涟漪色，含透明度，ARGB。 */
     val ripple: Int,
 ) {
     companion object {
+        /** 明亮座舱的日间调色板。 */
         val LIGHT =
             DashboardPalette(
-                backdrop = intArrayOf(0xfff1f5f8.toInt(), 0xfff6f8fa.toInt(), 0xffebf1f5.toInt()),
+                backdrop = 0xfff6f8fa.toInt(),
                 dock = 0xffffffff.toInt(),
                 card = 0xffffffff.toInt(),
                 control = 0xffedf1f5.toInt(),
@@ -33,9 +58,10 @@ internal class DashboardPalette(
                 ripple = 0x1e0e7c90,
             )
 
+        /** 夜间座舱的低眩光调色板。 */
         val DARK =
             DashboardPalette(
-                backdrop = intArrayOf(0xff0c0f14.toInt(), 0xff0e1116.toInt(), 0xff11161e.toInt()),
+                backdrop = 0xff0e1116.toInt(),
                 dock = 0xff151921.toInt(),
                 card = 0xff181d27.toInt(),
                 control = 0xff202633.toInt(),

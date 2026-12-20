@@ -1,5 +1,5 @@
 /** 将系统网络类型转换为状态栏代际标签，不据连接速度推测网络类型。 */
-package com.wxwuming.carmate.ui.car
+package com.wxwuming.carmate.ui.car.status
 
 import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager

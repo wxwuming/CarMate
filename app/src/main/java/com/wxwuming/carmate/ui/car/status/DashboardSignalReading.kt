@@ -1,5 +1,5 @@
 /** 保存可比较时间的系统信号读数，防止迟到回调覆盖较新的轮询结果。 */
-package com.wxwuming.carmate.ui.car
+package com.wxwuming.carmate.ui.car.status
 
 /**
  * 单张 SIM 最近一次有效系统读数，不推算或补造信号格数。
@@ -26,6 +26,11 @@ internal class DashboardSignalReading {
         if (measuredAtMillis < this.measuredAtMillis) return
         this.measuredAtMillis = measuredAtMillis
         this.level = level?.takeIf { it in MIN_LEVEL..MAX_LEVEL }
+    }
+
+    /** 清除当前读数，供系统无法提供快照时显示未知，无入参、无返回值。 */
+    fun clear() {
+        level = null
     }
 
     companion object {

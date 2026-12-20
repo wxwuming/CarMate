@@ -1,5 +1,5 @@
 /** 按 SIM 订阅系统信号，并用周期快照补偿回调失败或遗漏；所有入口在主线程执行。 */
-package com.wxwuming.carmate.ui.car
+package com.wxwuming.carmate.ui.car.status
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -28,16 +28,22 @@ internal class DashboardSimSignals(
 ) {
     /** 活动 SIM 订阅服务，不具备电话能力的设备可能没有此服务。 */
     private val subscriptions = context.getSystemService(SubscriptionManager::class.java)
+
     /** 用于创建按订阅隔离的电话服务。 */
     private val phones = context.getSystemService(TelephonyManager::class.java)
+
     /** 当前订阅 ID 对应的观察实例。 */
     private val watched = mutableMapOf<Int, SimCallback>()
+
     /** 是否仍处于可见页面的观察周期。 */
     private var started = false
+
     /** 活动订阅监听是否已经注册。 */
     private var subscriptionsRegistered = false
+
     /** 同一观察周期内已报告的错误，防止每五秒刷屏。 */
     private val reportedFailures = mutableSetOf<String>()
+
     /** 系统订阅变化回调。 */
     private val listener =
         object : SubscriptionManager.OnSubscriptionsChangedListener() {
@@ -82,9 +88,10 @@ internal class DashboardSimSignals(
             return
         }
         if (!subscriptionsRegistered) {
-            subscriptionsRegistered = attempt("register subscriptions") {
-                subscriptionManager.addOnSubscriptionsChangedListener(context.mainExecutor, listener)
-            }
+            subscriptionsRegistered =
+                attempt("register subscriptions") {
+                    subscriptionManager.addOnSubscriptionsChangedListener(context.mainExecutor, listener)
+                }
         }
         val active =
             try {
@@ -168,12 +175,16 @@ internal class DashboardSimSignals(
         TelephonyCallback.SignalStrengthsListener {
         /** 使用测量时间仲裁轮询与回调的信号。 */
         private val reading = DashboardSignalReading()
+
         /** 最新已知网络代际。 */
         private var generation: String? = null
+
         /** 信号监听注册结果，失败时下次刷新重试。 */
         private var signalRegistered = false
+
         /** 代际监听注册结果，与信号监听互不阻塞。 */
         private var displayRegistered = false
+
         /** 系统显示代际观察器。 */
         private val displayCallback =
             object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener {
@@ -199,14 +210,17 @@ internal class DashboardSimSignals(
                 signalRegistered = attempt("register signal slot=$slot") { phone.registerTelephonyCallback(context.mainExecutor, this) }
             }
             if (!displayRegistered) {
-                displayRegistered = attempt("register display slot=$slot") {
-                    phone.registerTelephonyCallback(context.mainExecutor, displayCallback)
+                displayRegistered =
+                    attempt("register display slot=$slot") {
+                        phone.registerTelephonyCallback(context.mainExecutor, displayCallback)
+                    }
+            }
+            val signalRead =
+                attempt("read signal slot=$slot") {
+                    val signal = phone.signalStrength
+                    if (signal != null) reading.update(signal.level, signal.timestampMillis) else reading.clear()
                 }
-            }
-            attempt("read signal slot=$slot") {
-                val signal = phone.signalStrength
-                if (signal != null) reading.update(signal.level, signal.timestampMillis)
-            }
+            if (!signalRead) reading.clear()
             if (!displayRegistered || generation == null) {
                 attempt("read network slot=$slot") {
                     generation = networkGeneration(phone.dataNetworkType) ?: networkGeneration(phone.voiceNetworkType)

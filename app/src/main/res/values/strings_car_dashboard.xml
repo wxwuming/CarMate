@@ -44,4 +44,7 @@
     <string name="car_map_start_failed_retry">地图未能打开。可点 Dock 的地图图标或重新选择地图重试。</string>
     <string name="car_player_resume_timeout">未能自动续播，请打开播放器后手动播放。</string>
     <string name="car_player_resume_no_access">请在手机上为 CarMate 授予通知使用权，再从车机续播。</string>
+    <string name="car_open_navigation">打开导航</string>
+    <string name="car_dashboard_choose_navigation">选择常用地图，开始导航</string>
+    <string name="car_network_signal_unknown">%1$s，信号未知</string>
 </resources>

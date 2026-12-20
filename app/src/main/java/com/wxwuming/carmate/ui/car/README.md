@@ -1,0 +1,55 @@
+# 自绘车机页面
+
+本模块在编码显示屏上保留常驻控制栏，在内容区域显示导航应用、主页或应用列表。
+沿用 Airy Minimalist 的青色日夜语义色；主题、系统状态和媒体数据直接来自当前会话与 Android。
+
+## 设计思路
+
+- 导航占主要内容区域。默认地图可直接打开，切换地图和音乐应用由已有选择器处理。
+- 宽高足够时保留音乐侧栏；窄屏、矮屏或大字号采用可滚动的紧凑主页。
+- 侧栏宽度随字号预留空间，高度不足时纵向滚动。交互控件至少 48dp，抽屉按钮由内容决定高度。
+- 网络/电池采集、状态图标、音乐展示和页面协调分别负责自己的生命周期。
+- 信号未知时显示未知，不用装饰性格数代替真实测量。
+
+## 模块架构与依赖
+
+```text
+CarDashboardActivity
+├── DashboardProjection / DashboardActivityLaunch   投影归属与应用显示
+├── DashboardPlayerResume                          有界音乐恢复
+├── DashboardPalette                               日夜语义色
+├── layout/
+│   ├── DashboardLayoutPolicy                      宽高、字号布局计算
+│   └── DashboardLayoutSpec                        控制栏与音乐侧栏尺寸
+├── status/
+│   ├── DashboardStatus                            默认互联网与电池快照
+│   ├── DashboardSimSignals                        SIM 监听、补偿读取与失败诊断
+│   ├── DashboardSignalReading                     测量时间仲裁
+│   ├── DashboardSimSignal                         不含身份信息的显示快照
+│   ├── DashboardNetworkGeneration                 系统网络类型映射
+│   └── DashboardStatusIcons                       状态矢量绘制
+└── view/
+    ├── DashboardWidgets / DashboardMetrics         共用控件、主题绑定和 dp 尺寸
+    ├── DashboardStatusPanel                       SIM、网络与电池显示
+    └── DashboardMusicPanel                        曲目信息、进度与媒体操作
+```
+
+`layout/` 不访问 Android 服务。`status/` 不依赖 Activity、SessionController 或媒体组件，
+采集失败通过调用方提供的日志回调报告。`view/` 只使用系统状态快照、媒体状态和外部操作回调，
+不拥有蓝牙、Wi-Fi 或投影会话。Activity 连接各组件，并在停止时释放监听、取消定时任务。
+
+`DashboardWidgets` 的主题绑定只用于页面生命周期内常驻控件；反复重建的临时状态节点直接按
+当前调色板着色，避免主题回调表保留已移除 View。尺寸/密度/字号变化重建页面并恢复当前应用，
+纯日夜主题变化原地更新。
+
+## 共享逻辑查询
+
+新增控件前复用 `DashboardWidgets.button/iconButton/label/column/rounded/dp`；新增间距先检查
+`DashboardMetrics`；信号范围和未知规则使用 `DashboardSignalReading`；网络代际使用
+`networkGeneration`。不要在 Activity 或面板中重复读取电话服务、复制主题绑定或计算布局阈值。
+
+## 验证边界
+
+JVM 回归位于 `ui/car/layout/` 和 `ui/car/status/`，覆盖布局边界、字号、信号测量新旧竞争和网络代际。
+编译与 JVM 回归不能证明车机真实渲染、触控、音频、信号与系统状态栏一致或首次回连成功。
+真实界面验收需在设备上检查日夜主题、1.3/1.5 字号、双 SIM/未知信号、矮屏滚动、应用恢复及长曲名。

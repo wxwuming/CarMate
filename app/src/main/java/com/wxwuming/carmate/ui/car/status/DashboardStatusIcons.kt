@@ -1,96 +1,12 @@
-package com.wxwuming.carmate.ui.car
+/** 车机状态栏矢量图标；坐标使用 26 单位视口，按实际控件边界等比缩放。 */
+package com.wxwuming.carmate.ui.car.status
 
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
-import android.net.wifi.WifiInfo
-import android.net.wifi.WifiManager
-import android.os.BatteryManager
-import android.telephony.SubscriptionManager
-import android.telephony.TelephonyManager
-import com.wxwuming.carmate.R
-import kotlin.math.roundToInt
-
-internal data class DashboardStatus(
-    val network: Network,
-    val signal: Int?,
-    val battery: Int?,
-    val charging: Boolean,
-) {
-    enum class Network(
-        val label: Int,
-    ) {
-        WIFI(R.string.car_network_wifi),
-        CELLULAR(R.string.car_network_cell),
-        ONLINE(R.string.car_network_online),
-        OFFLINE(R.string.car_network_offline),
-    }
-
-    companion object {
-        private val batteryChanged = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-
-        fun read(context: Context): DashboardStatus {
-            val connectivity = context.getSystemService(ConnectivityManager::class.java)
-            // The default internet network may be cellular while the CarPlay sockets use a local Wi-Fi link.
-            val capabilities = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
-            val network =
-                when {
-                    capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) != true -> Network.OFFLINE
-                    capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Network.WIFI
-                    capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> Network.CELLULAR
-                    else -> Network.ONLINE
-                }
-            val signal =
-                when (network) {
-                    Network.WIFI -> {
-                        val info = capabilities?.transportInfo as? WifiInfo
-                        val wifi = context.getSystemService(WifiManager::class.java)
-                        val rssi = info?.rssi?.takeIf { it in -126..0 }
-                        if (wifi != null && rssi != null && wifi.maxSignalLevel > 0) {
-                            (wifi.calculateSignalLevel(rssi) * 4f / wifi.maxSignalLevel).roundToInt().coerceIn(0, 4)
-                        } else {
-                            null
-                        }
-                    }
-
-                    Network.CELLULAR ->
-                        runCatching {
-                            val subscription = SubscriptionManager.getActiveDataSubscriptionId()
-                            if (!SubscriptionManager.isValidSubscriptionId(subscription)) return@runCatching null
-                            context
-                                .getSystemService(TelephonyManager::class.java)
-                                ?.createForSubscriptionId(subscription)
-                                ?.signalStrength
-                                ?.level
-                                ?.coerceIn(0, 4)
-                        }.getOrNull()
-
-                    else -> null
-                }
-            val battery = context.getSystemService(BatteryManager::class.java)
-            val percentage = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }
-            val snapshot = context.registerReceiver(null, batteryChanged)
-            val status = snapshot?.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN)
-            val plugged = (snapshot?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) > 0
-            val charging =
-                when (status) {
-                    BatteryManager.BATTERY_STATUS_CHARGING -> true
-                    BatteryManager.BATTERY_STATUS_FULL -> plugged
-                    BatteryManager.BATTERY_STATUS_DISCHARGING, BatteryManager.BATTERY_STATUS_NOT_CHARGING -> false
-                    else -> battery?.isCharging == true
-                }
-            return DashboardStatus(network, signal, percentage, charging)
-        }
-    }
-}
 
 /** Vector status icons whose fill reflects the measurements reported by Android. */
 private class DashboardStatusIcon(
@@ -98,6 +14,11 @@ private class DashboardStatusIcon(
 ) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
+    /**
+     * 在控件边界内等比绘制状态图标。
+     * @param canvas Android 提供的绘图画布。
+     * @return 无返回值。
+     */
     override fun draw(canvas: Canvas) {
         val saved = canvas.save()
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
@@ -108,14 +29,38 @@ private class DashboardStatusIcon(
         canvas.restoreToCount(saved)
     }
 
+    /**
+     * 接收 Drawable 透明度设置。
+     * @param alpha 0–255 的透明度。
+     * @return 无返回值。
+     */
     override fun setAlpha(alpha: Int) = Unit
 
+    /**
+     * 接收 Drawable 色彩过滤设置。
+     * @param colorFilter 可为空的 Android 色彩过滤器。
+     * @return 无返回值。
+     */
     override fun setColorFilter(colorFilter: ColorFilter?) = Unit
+
+    /**
+     * 返回图标使用透明像素格式。
+     * 无入参。
+     * @return PixelFormat.TRANSLUCENT。
+     */
 
     @Deprecated("Android no longer uses drawable opacity")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
 
+/**
+ * 按系统网络类别与格数创建矢量网络图标。
+ * @param network 系统默认网络类别。
+ * @param level 系统报告的 0–4 格数，未知时为空。
+ * @param accent 有效测量的 ARGB 图标颜色。
+ * @param track 未知或未填充部分的 ARGB 颜色。
+ * @return 显示当前网络状态的矢量 Drawable。
+ */
 internal fun networkIcon(
     network: DashboardStatus.Network,
     level: Int?,
@@ -133,7 +78,7 @@ internal fun networkIcon(
                 }
 
             DashboardStatus.Network.WIFI -> {
-                paint.color = if (level == 0) track else accent
+                paint.color = if (level == null || level == 0) track else accent
                 canvas.drawCircle(13f, 20f, 1.6f, paint)
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = 2.3f
@@ -161,6 +106,14 @@ internal fun networkIcon(
         }
     }
 
+/**
+ * 按真实电量和充电状态创建电池图标。
+ * @param status 本次操作使用的 status 参数。
+ * @param fill 电量填充的 ARGB 颜色。
+ * @param outline 电池轮廓的 ARGB 颜色。
+ * @param boltColor 充电标识的 ARGB 颜色。
+ * @return 显示电量及充电状态的矢量 Drawable。
+ */
 internal fun batteryIcon(
     status: DashboardStatus,
     fill: Int,

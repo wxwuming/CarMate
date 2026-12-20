@@ -1,5 +1,5 @@
 /** 自绘状态栏使用的单 SIM 展示快照，不包含电话号码或运营商标识。 */
-package com.wxwuming.carmate.ui.car
+package com.wxwuming.carmate.ui.car.status
 
 /**
  * 一张活动 SIM 的显示数据。

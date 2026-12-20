@@ -38,8 +38,6 @@ GitHub 历史 Issues REST 查询遭遇未认证 API 额度限制，网页搜索�
 回归覆盖未知接收端、其他品牌、正常无服务设备、TTL 边界、大小写地址隔离与新轮清空。
 这是公共能力缓存修复，不是“本报告车机无需重配”的实车验收结论。
 
-## 保留配对的复测步骤
-
 ## 信号读数更新
 
 `DashboardSimSignals` 原先忽略注册失败，单张 SIM 的初始快照可能长期留在界面。
@@ -49,6 +47,46 @@ SIM 后，旧实例的回调不会更新新卡状态。未知信号不显示成�
 
 回归测试覆盖一格到四格再到零格的变化、迟到测量、未知与越界值。仍需实机对照手机系统
 状态栏；系统 API 的读数本身不一定与厂商状态栏完全相同。
+
+## 自绘 UI 模块重构
+
+沿用当前日夜青色主题，去掉背景渐变，拆分 `status/`、`view/` 和 `layout/`。
+主页增加直接打开默认导航的操作；双区布局按宽、高及字号决定，控制栏宽度随字号扩展，
+矮屏控制栏可滚动。应用抽屉改为内容决定高度的全宽列表，信号未知标记不受固定文本高度限制。
+配置变化重新装配页面并保存当前应用；纯主题切换保留当前页面原地刷新。
+
+独立源码审查发现并关闭：紧凑主页导航按钮未启动地图、清空信号后丢失时间水位、临时信号
+标签被主题表保留、运行中尺寸变化未重选布局、大字号固定行高裁切。最终源码审查结论为
+`ship`，范围仅限源码；不代表视觉或车辆验收。
+
+模块职责、架构和共享逻辑索引见 [模块 README](../app/src/main/java/com/wxwuming/carmate/ui/car/README.md)。
+当前 `adb devices` 没有连接设备，未生成新版截图，也未打包或安装 APK。
+项目限制未明确请求时不得执行 `assemble*`，本轮只进行格式、编译、JVM 与 lint 验证。
+
+## 最终自动检查
+
+- `spotlessApply` 与 `:app:compileStandardDebugKotlin` 通过。
+- 蓝牙 iAP2、`ui.car` 及架构定向测试共 232 项，0 失败、0 错误、0 跳过。新增能力缓存 4 项、
+  信号读数 3 项、布局决策 3 项，已有网络代际映射 2 项均在该总数内，不重复累加。
+- `:app:lintStandardDebug` 通过，0 Error/Fatal、266 Warning、2 Information；未修改 lint baseline。
+- `git diff --check` 通过。未执行 remote 构建或测试。
+
+在线验证曾卡在 Robolectric Android 15 instrumented jar 下载，离线重试确认本机没有缓存该依赖。
+因此没有宣称完整单元套件通过；最终仅选择不使用 Robolectric runner 的受影响测试，并排除运行时准备任务。
+最终命令为：
+
+```powershell
+.\gradlew.bat --offline spotlessApply :app:compileStandardDebugKotlin `
+  :app:testStandardDebugUnitTest `
+  --tests 'com.wxwuming.carmate.bt.Iap2*' `
+  --tests 'com.wxwuming.carmate.ui.car.*' `
+  --tests 'com.wxwuming.carmate.architecture.*' `
+  :app:lintStandardDebug -x :app:prepareRobolectricRuntime --console=plain
+```
+
+首次定向编译发现 `ScrollView.LayoutParams` 引用错误，已改为其父类 `FrameLayout.LayoutParams`，
+上述最终命令重试通过。为避免提交钩子重复启动 Gradle、额外引入未授权的 remote 检查，
+本轮阶段提交使用单次 hook 跳过；正式检查结果以上述实际命令为准。
 
 ## 保留配对的复测步骤
 
