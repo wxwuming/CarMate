@@ -374,9 +374,12 @@ class CarDashboardActivity :
      * @return 页面已经过期时为 true，否则为 false。
      */
     private fun finishIfStale(): Boolean {
-        if (::projection.isInitialized && SessionController.dashboardFor(display?.displayId ?: -1) === projection &&
+        if (::projection.isInitialized &&
+            SessionController.dashboardFor(display?.displayId ?: -1) === projection &&
             projection.ownsInputOwner(inputOwner)
-        ) return false
+        ) {
+            return false
+        }
         if (!isFinishing) finish()
         return true
     }
@@ -967,8 +970,11 @@ class CarDashboardActivity :
      * @return 无返回值。
      */
     private fun updateAppInputBounds() {
-        if (foregroundApp == null || appView.width <= 0 || appView.height <= 0 ||
-            panelDialog != null || appDrawer.visibility == View.VISIBLE
+        if (foregroundApp == null ||
+            appView.width <= 0 ||
+            appView.height <= 0 ||
+            panelDialog != null ||
+            appDrawer.visibility == View.VISIBLE
         ) {
             projection.setAppInputBounds(inputOwner, null)
             return

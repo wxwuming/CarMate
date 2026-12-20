@@ -220,7 +220,10 @@ class DashboardDisplayLeaseTest {
          * @param size 初始配置。
          * @return 固定的有效显示屏 ID。
          */
-        override fun create(target: Any, size: DashboardDisplaySize): Int {
+        override fun create(
+            target: Any,
+            size: DashboardDisplaySize,
+        ): Int {
             created++
             bound = target
             this.size = size
@@ -234,7 +237,11 @@ class DashboardDisplayLeaseTest {
          * @param size 新配置。
          * @return 测试开关是否允许调整。
          */
-        override fun resize(id: Int, target: Any?, size: DashboardDisplaySize): Boolean {
+        override fun resize(
+            id: Int,
+            target: Any?,
+            size: DashboardDisplaySize,
+        ): Boolean {
             assertEquals(DISPLAY_ID, id)
             assertSame(bound, target)
             if (!resizeSucceeds) return false
@@ -250,7 +257,11 @@ class DashboardDisplayLeaseTest {
          * @param size 当前配置。
          * @return 测试开关是否允许绑定。
          */
-        override fun bind(id: Int, target: Any?, size: DashboardDisplaySize): Boolean {
+        override fun bind(
+            id: Int,
+            target: Any?,
+            size: DashboardDisplaySize,
+        ): Boolean {
             assertEquals(DISPLAY_ID, id)
             assertEquals(this.size, size)
             bindings += target

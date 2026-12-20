@@ -1,9 +1,9 @@
 /** 管理地图显示屏的临时解绑、重绑和最终释放；由投影的显示锁串行调用。 */
 package com.wxwuming.carmate.ui.car.projection
 
+import com.wxwuming.carmate.util.WeakIdentitySet
 import java.util.Collections
 import java.util.IdentityHashMap
-import com.wxwuming.carmate.util.WeakIdentitySet
 
 /**
  * 一个 CarPlay 会话只创建一个应用显示屏，纹理变化不迁移导航任务。
@@ -39,7 +39,10 @@ internal class DashboardDisplayLease<T : Any>(
      * @param size 新视图需要的屏幕配置。
      * @return 已生效的显示屏快照；失败显式抛出错误，不悄悄销毁任务重建。
      */
-    fun attach(nextTarget: T, size: DashboardDisplaySize): DashboardDisplayState {
+    fun attach(
+        nextTarget: T,
+        size: DashboardDisplaySize,
+    ): DashboardDisplayState {
         check(!closed) { "Dashboard application display already closed" }
         check(nextTarget !in disposedTargets && nextTarget !in pendingRetirements) { "Dashboard target already retired" }
         val previous = current
@@ -65,7 +68,10 @@ internal class DashboardDisplayLease<T : Any>(
      * @param size 要应用的屏幕配置。
      * @return 是否属于当前绑定；底层调整失败显式抛错。
      */
-    fun resize(expectedTarget: T, size: DashboardDisplaySize): Boolean {
+    fun resize(
+        expectedTarget: T,
+        size: DashboardDisplaySize,
+    ): Boolean {
         if (closed || target !== expectedTarget || current == null) return false
         if (current?.size != size) resizeCurrent(size)
         return true

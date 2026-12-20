@@ -14,7 +14,11 @@ private val validComponentName = Regex("[a-zA-Z0-9_.$/]+")
  * @param flags 可选 Android Intent 标志位。
  * @return 参数经过校验的基础启动命令；非法输入显式抛错。
  */
-internal fun dashboardActivityCommand(component: String, displayId: Int, flags: Int? = null): String {
+internal fun dashboardActivityCommand(
+    component: String,
+    displayId: Int,
+    flags: Int? = null,
+): String {
     require(validComponentName.matches(component)) { "Invalid Android component" }
     require(displayId > 0) { "Expected a dashboard virtual display" }
     val flagArgument = flags?.let { " -f 0x${it.toString(16)}" }.orEmpty()

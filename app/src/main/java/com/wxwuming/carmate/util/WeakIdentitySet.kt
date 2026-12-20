@@ -15,7 +15,10 @@ internal class WeakIdentitySet<T : Any> {
      * @param value 要按引用身份核对的对象。
      * @param queue 回收队列；临时查询引用为空。
      */
-    private class IdentityReference<T : Any>(value: T, queue: ReferenceQueue<T>?) : WeakReference<T>(value, queue) {
+    private class IdentityReference<T : Any>(
+        value: T,
+        queue: ReferenceQueue<T>?,
+    ) : WeakReference<T>(value, queue) {
         /** 对象被回收后仍保持不变的身份哈希。 */
         private val identityHash = System.identityHashCode(value)
 

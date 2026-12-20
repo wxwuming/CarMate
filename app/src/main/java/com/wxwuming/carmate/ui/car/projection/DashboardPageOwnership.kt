@@ -33,7 +33,10 @@ internal class DashboardPageOwnership<T : Any> {
      * @param value 接管时发布的初始值。
      * @return 无返回值。
      */
-    fun claim(owner: Any, value: T? = null) = current.set(Entry(owner, value))
+    fun claim(
+        owner: Any,
+        value: T? = null,
+    ) = current.set(Entry(owner, value))
 
     /**
      * 核对调用方是否仍拥有当前页面状态。
@@ -48,7 +51,10 @@ internal class DashboardPageOwnership<T : Any> {
      * @param value 新值，暂停输入时可为空。
      * @return 是否完成更新；迟到的旧页面返回 false。
      */
-    fun update(owner: Any, value: T?): Boolean {
+    fun update(
+        owner: Any,
+        value: T?,
+    ): Boolean {
         while (true) {
             val previous = current.get() ?: return false
             if (previous.owner !== owner) return false

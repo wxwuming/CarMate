@@ -53,8 +53,10 @@ internal class DashboardPlayerResume(
         /** 允许后台媒体探测读取的有效性标记。 */
         @Volatile
         var active = true
+
         /** 是否已经尝试过一次应用启动。 */
         var launchAttempted = false
+
         /** 已执行的延迟重试次数。 */
         var retries = 0
     }
@@ -143,6 +145,7 @@ internal class DashboardPlayerResume(
     private companion object {
         /** 初次探测之后最多延迟重试的次数。 */
         const val MAX_RETRIES = 12
+
         /** 相邻播放探测间隔，单位毫秒。 */
         const val RETRY_DELAY_MS = 500L
     }

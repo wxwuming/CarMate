@@ -18,7 +18,10 @@ internal class DashboardAppReuse {
      * @param packageName 已成功提交启动的目标包名。
      * @return 无返回值。
      */
-    fun started(displayId: Int, packageName: String) {
+    fun started(
+        displayId: Int,
+        packageName: String,
+    ) {
         require(displayId > 0 && packageName.isNotBlank()) { "Invalid dashboard application launch identity" }
         startedDisplayId = displayId
         startedPackage = packageName
@@ -31,7 +34,11 @@ internal class DashboardAppReuse {
      * @param visible 系统明确可见/不可见，查询失败时为空。
      * @return 明确可见或本屏本应用已有启动且未见退出时可复用；空屏 unknown 不可复用。
      */
-    fun canReuse(displayId: Int, packageName: String, visible: Boolean?): Boolean {
+    fun canReuse(
+        displayId: Int,
+        packageName: String,
+        visible: Boolean?,
+    ): Boolean {
         if (visible == true) {
             started(displayId, packageName)
             return true
@@ -50,7 +57,10 @@ internal class DashboardAppReuse {
      * @param packageName 已退出的包名；该屏没有任何任务时为空。
      * @return 无返回值；其他显示屏或应用的记录不变。
      */
-    fun forget(displayId: Int, packageName: String? = null) {
+    fun forget(
+        displayId: Int,
+        packageName: String? = null,
+    ) {
         if (startedDisplayId == displayId && (packageName == null || startedPackage == packageName)) {
             startedDisplayId = null
             startedPackage = null

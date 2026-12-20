@@ -20,8 +20,10 @@ class DashboardTaskReporterTest {
     @Test
     fun navigationOnTheDashboardIsReportedWithoutClaimingAConfirmedRootCause() {
         val lines = mutableListOf<String>()
-        val snapshot = NORMAL_TASKS.replace("$DASHBOARD_PACKAGE/.Dashboard", "$MAP_PACKAGE/.FullMap")
-            .replace("$MAP_PACKAGE/.Embedded userId=0 visible=true", "$MAP_PACKAGE/.Embedded userId=0 visible=false")
+        val snapshot =
+            NORMAL_TASKS
+                .replace("$DASHBOARD_PACKAGE/.Dashboard", "$MAP_PACKAGE/.FullMap")
+                .replace("$MAP_PACKAGE/.Embedded userId=0 visible=true", "$MAP_PACKAGE/.Embedded userId=0 visible=false")
         DashboardTaskReporter(lines::add).report(sample(snapshot))
         assertTrue(lines.single().contains("dashboardVisible=false appOnTarget=false appOnDashboard=true"))
     }
@@ -77,7 +79,12 @@ class DashboardTaskReporterTest {
      */
     private fun sample(snapshot: String?): DashboardTaskSample =
         DashboardTaskSample(
-            DashboardTaskProbeReason.MAP_CHECK, DASHBOARD_DISPLAY, APP_DISPLAY, snapshot, DASHBOARD_PACKAGE, MAP_PACKAGE,
+            DashboardTaskProbeReason.MAP_CHECK,
+            DASHBOARD_DISPLAY,
+            APP_DISPLAY,
+            snapshot,
+            DASHBOARD_PACKAGE,
+            MAP_PACKAGE,
         )
 
     private companion object {

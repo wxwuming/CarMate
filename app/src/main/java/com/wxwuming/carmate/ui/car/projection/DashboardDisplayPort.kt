@@ -9,7 +9,10 @@ internal interface DashboardDisplayPort<T : Any> {
      * @param size 初始屏幕配置。
      * @return 正数显示屏 ID；失败可返回非正数或抛出异常。
      */
-    fun create(target: T, size: DashboardDisplaySize): Int
+    fun create(
+        target: T,
+        size: DashboardDisplaySize,
+    ): Int
 
     /**
      * 原地调整显示屏及当前目标缓冲区。
@@ -18,7 +21,11 @@ internal interface DashboardDisplayPort<T : Any> {
      * @param size 要应用的完整屏幕配置。
      * @return 是否成功；失败应保留原屏幕和原配置。
      */
-    fun resize(id: Int, target: T?, size: DashboardDisplaySize): Boolean
+    fun resize(
+        id: Int,
+        target: T?,
+        size: DashboardDisplaySize,
+    ): Boolean
 
     /**
      * 替换或临时解绑显示目标，不移除显示屏及其任务。
@@ -27,7 +34,11 @@ internal interface DashboardDisplayPort<T : Any> {
      * @param size 当前已生效的屏幕配置。
      * @return 是否成功；失败保留原绑定。
      */
-    fun bind(id: Int, target: T?, size: DashboardDisplaySize): Boolean
+    fun bind(
+        id: Int,
+        target: T?,
+        size: DashboardDisplaySize,
+    ): Boolean
 
     /**
      * 最终销毁本会话的显示屏及其内容。

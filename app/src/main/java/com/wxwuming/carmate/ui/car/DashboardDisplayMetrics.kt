@@ -7,7 +7,10 @@ package com.wxwuming.carmate.ui.car
  * @param height 编码屏高度，单位像素。
  * @return 限制在可用范围内的密度，单位 dpi。
  */
-internal fun dashboardDisplayDpi(width: Int, height: Int): Int {
+internal fun dashboardDisplayDpi(
+    width: Int,
+    height: Int,
+): Int {
     require(width > 0 && height > 0) { "Dashboard dimensions must be positive" }
     return (minOf(width, height) * DisplayDensity.BASELINE_DPI / DisplayDensity.DASHBOARD_HEIGHT_DP)
         .coerceIn(DisplayDensity.MIN_DASHBOARD_DPI, DisplayDensity.MAX_DASHBOARD_DPI)
@@ -20,7 +23,11 @@ internal fun dashboardDisplayDpi(width: Int, height: Int): Int {
  * @param dashboardDpi 已校验的车屏密度，单位 dpi。
  * @return 应用屏密度；视图尚无尺寸时沿用车屏密度。
  */
-internal fun dashboardAppDisplayDpi(appWidth: Int, appHeight: Int, dashboardDpi: Int): Int {
+internal fun dashboardAppDisplayDpi(
+    appWidth: Int,
+    appHeight: Int,
+    dashboardDpi: Int,
+): Int {
     require(dashboardDpi > 0) { "Dashboard density must be positive" }
     if (appWidth <= 0 || appHeight <= 0) return dashboardDpi
     val targetDpi =

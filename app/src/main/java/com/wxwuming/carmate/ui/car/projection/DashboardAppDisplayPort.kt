@@ -33,7 +33,10 @@ internal class DashboardAppDisplayPort(
      * @param size 初始像素尺寸和密度。
      * @return 有效显示屏 ID；失败时抛出错误并释放尚未绑定的 Surface。
      */
-    override fun create(target: SurfaceTexture, size: DashboardDisplaySize): Int {
+    override fun create(
+        target: SurfaceTexture,
+        size: DashboardDisplaySize,
+    ): Int {
         target.setDefaultBufferSize(size.width, size.height)
         val next = Surface(target)
         try {
@@ -56,7 +59,11 @@ internal class DashboardAppDisplayPort(
      * @param size 新的屏幕配置。
      * @return 是否成功；失败恢复原纹理缓冲区尺寸。
      */
-    override fun resize(id: Int, target: SurfaceTexture?, size: DashboardDisplaySize): Boolean {
+    override fun resize(
+        id: Int,
+        target: SurfaceTexture?,
+        size: DashboardDisplaySize,
+    ): Boolean {
         val previous = this.size
         target?.setDefaultBufferSize(size.width, size.height)
         val resized =
@@ -81,7 +88,11 @@ internal class DashboardAppDisplayPort(
      * @param size 当前生效的屏幕配置。
      * @return 是否成功；失败保留原 Surface。
      */
-    override fun bind(id: Int, target: SurfaceTexture?, size: DashboardDisplaySize): Boolean {
+    override fun bind(
+        id: Int,
+        target: SurfaceTexture?,
+        size: DashboardDisplaySize,
+    ): Boolean {
         target?.setDefaultBufferSize(size.width, size.height)
         val next = target?.let(::Surface)
         try {

@@ -21,14 +21,14 @@ import com.wxwuming.carmate.ui.car.projection.DashboardDisplayLease
 import com.wxwuming.carmate.ui.car.projection.DashboardDisplaySize
 import com.wxwuming.carmate.ui.car.projection.DashboardDisplayState
 import com.wxwuming.carmate.ui.car.projection.DashboardPageOwnership
-import com.wxwuming.carmate.ui.car.projection.DashboardTouchTarget
 import com.wxwuming.carmate.ui.car.projection.DashboardThemeListener
-import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskProbeReason
+import com.wxwuming.carmate.ui.car.projection.DashboardTouchTarget
 import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskProbeGate
+import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskProbeReason
 import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskReporter
 import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskSample
-import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -54,21 +54,28 @@ internal class DashboardProjection(
     EventCommandRouter.TouchTarget {
     /** 车屏逻辑密度，单位 dpi。 */
     private val dpi = dashboardDisplayDpi(width, height)
+
     /** 最终关闭标记，所有异步动作均须核对。 */
     private val closed = AtomicBoolean(false)
+
     /** 串行运行应用启动、纹理解绑和可见性观察，避免主线程 Shell I/O。 */
     private val worker =
         ScheduledThreadPoolExecutor(1) { task -> Thread(task, "car-dashboard-apps").apply { isDaemon = true } }.apply {
             setExecuteExistingDelayedTasksAfterShutdownPolicy(false)
         }
+
     /** 串行保护显示屏与一次手势；UI 回调不能等待此同步注入锁。 */
     private val displayLock = Any()
+
     /** 由 Shizuku 监听死亡的会话资源所有者。 */
     private val displayOwner = Binder()
+
     /** 本会话车屏 Activity 的独立启动身份。 */
     private val activityLaunch = DashboardActivityLaunch()
+
     /** 编码屏坐标中的完整自绘区域。 */
     private val dashboardBounds = Rect(0, 0, width, height)
+
     /** 当前接入的 Shizuku 输入与显示服务。 */
     private var input: ICarInput? = null
 
@@ -118,10 +125,13 @@ internal class DashboardProjection(
 
     /** 一次手势固定使用的目标及坐标快照。 */
     private var pointerTarget: DashboardTouchTarget? = null
+
     /** 最近一次注入的目标横坐标，单位像素。 */
     private var pointerX = 0
+
     /** 最近一次注入的目标纵坐标，单位像素。 */
     private var pointerY = 0
+
     /** 当前有界返回观察，由应用工作队列读写。 */
     private var backProbe: DashboardBackProbe? = null
 
@@ -162,7 +172,8 @@ internal class DashboardProjection(
             synchronized(displayLock) {
                 check(!closed.get()) { "Dashboard already closed" }
                 val controller =
-                    input ?: checkNotNull(CarInputClient.awaitReady(context, INPUT_READY_TIMEOUT_MS)) { "Shizuku input service unavailable" }
+                    input
+                        ?: checkNotNull(CarInputClient.awaitReady(context, INPUT_READY_TIMEOUT_MS)) { "Shizuku input service unavailable" }
                 input = controller
                 if (carDisplay > 0) {
                     check(controller.setDisplaySurface(carDisplay, surface)) { "Could not reattach the dashboard display" }
@@ -227,7 +238,10 @@ internal class DashboardProjection(
      * @param bounds 编码屏中的有效矩形；为空时暂停地图输入。
      * @return 无返回值；非法矩形显式拒绝。
      */
-    fun setAppInputBounds(owner: Any, bounds: Rect?) {
+    fun setAppInputBounds(
+        owner: Any,
+        bounds: Rect?,
+    ) {
         require(bounds == null || !bounds.isEmpty) { "Dashboard application input bounds must not be empty" }
         if (!closed.get()) inputOwnership.update(owner, bounds?.let(::Rect))
     }
@@ -249,6 +263,7 @@ internal class DashboardProjection(
 
     /** 提供 HID 坐标映射使用的编码宽度，单位像素。 */
     override val videoWidth: Int get() = width
+
     /** 提供 HID 坐标映射使用的编码高度，单位像素。 */
     override val videoHeight: Int get() = height
 
@@ -458,7 +473,11 @@ internal class DashboardProjection(
      * @param height 内容区域高度，单位像素。
      * @return 无返回值；过期纹理不修改当前屏，失败写诊断。
      */
-    fun resizeAppSurface(texture: SurfaceTexture, width: Int, height: Int) {
+    fun resizeAppSurface(
+        texture: SurfaceTexture,
+        width: Int,
+        height: Int,
+    ) {
         if (width <= 0 || height <= 0) {
             log("DASHBOARD: 忽略无效应用区域尺寸 ${width}x$height")
             return
@@ -480,7 +499,10 @@ internal class DashboardProjection(
      * @param onEmpty 地图退出后通知页面恢复首页。
      * @return 无返回值。
      */
-    fun appBack(canAct: () -> Boolean = { true }, onEmpty: () -> Unit) {
+    fun appBack(
+        canAct: () -> Boolean = { true },
+        onEmpty: () -> Unit,
+    ) {
         enqueue {
             if (closed.get() || !canAct()) return@enqueue
             if (backProbe?.canAct?.invoke() == true) return@enqueue
@@ -560,7 +582,9 @@ internal class DashboardProjection(
                     taskProbeGate.complete(reason)
                 }
             }
-        ) taskProbeGate.complete(reason)
+        ) {
+            taskProbeGate.complete(reason)
+        }
     }
 
     /**
@@ -570,7 +594,11 @@ internal class DashboardProjection(
      * @param packageName 当前预期应用包名，仅用于匹配。
      * @return Shell 成功时的局部快照文本，失败为 null。
      */
-    private fun readTaskSnapshot(display: DashboardDisplayState?, reason: String, packageName: String?): String? {
+    private fun readTaskSnapshot(
+        display: DashboardDisplayState?,
+        reason: String,
+        packageName: String?,
+    ): String? {
         val dashboardId = carDisplay
         if (closed.get() || dashboardId <= 0) return null
         val result = Shell.exec("cmd activity stack list", timeoutMs = TASK_SNAPSHOT_TIMEOUT_MS)
@@ -618,9 +646,7 @@ internal class DashboardProjection(
     private fun launch(
         component: ComponentName,
         displayId: Int,
-    ): Boolean {
-        return startActivity(dashboardActivityCommand(component.flattenToString(), displayId))
-    }
+    ): Boolean = startActivity(dashboardActivityCommand(component.flattenToString(), displayId))
 
     /**
      * 优先使用已有地图车载入口，失败后使用普通入口。
@@ -708,7 +734,10 @@ internal class DashboardProjection(
      * @param error 底层失败，仅记录异常类名。
      * @return 无返回值。
      */
-    private fun reportInputFailure(operation: String, error: Throwable) {
+    private fun reportInputFailure(
+        operation: String,
+        error: Throwable,
+    ) {
         val failure = "$operation:${error.javaClass.simpleName}"
         if (reportedInputFailures.add(failure)) log("DASHBOARD: 操作失败 operation=$operation error=${error.javaClass.simpleName}")
     }

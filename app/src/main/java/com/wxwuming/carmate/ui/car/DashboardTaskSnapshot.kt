@@ -20,13 +20,22 @@ private val taskPackage = Regex("""^taskId=\d+:\s+([\w.]+)/""")
  * @param packageName 要检查的包名；为空时检查该屏是否有任意可见任务。
  * @return 明确可见为 true、明确不可见为 false；无法确认时为 null。
  */
-internal fun hasVisibleDashboardTask(snapshot: String, displayId: Int, packageName: String? = null): Boolean? {
+internal fun hasVisibleDashboardTask(
+    snapshot: String,
+    displayId: Int,
+    packageName: String? = null,
+): Boolean? {
     var hasRootTask = false
     var onAppDisplay = false
     var unknownTask = false
     for (line in snapshot.lineSequence().map(String::trimStart)) {
         if (line.startsWith("RootTask id=")) {
-            val id = rootDisplay.find(line)?.groupValues?.get(1)?.toIntOrNull() ?: return null
+            val id =
+                rootDisplay
+                    .find(line)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.toIntOrNull() ?: return null
             hasRootTask = true
             onAppDisplay = id == displayId
         } else if (onAppDisplay && line.startsWith("taskId=")) {

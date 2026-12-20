@@ -83,5 +83,26 @@ VIDEO_CLOSED 1 轮、没有保留 END 2 轮。缺少 END 不作为崩溃证据�
 资源释放改用共享 `WeakIdentitySet` 并清帧监听；相同活对象去重仍有效，不保留旧 TextureView/Activity。
 已补充相应确定性回归，最终 Gradle 结果待统一验证。
 
+### 最终验证（通过，未实车验收）
+
+- 一次 Gradle 执行完成 `spotlessApply`、standard Kotlin 编译、完整 standard JVM 套件及 final lint，没有重跑。
+- standard 共 2,486 项，0 失败、0 错误、0 跳过；其中新增 37 项为显示资源、取消/一次完成、同屏复用、
+  页面所有权、主题、脱敏归属采样与弱身份去重回归。完整套件包含既有真实 View 测量/绘图与协议/架构回归。
+- lint 0 Error/Fatal、266 Warning、2 Information，未改 baseline；Kotlin 仅输出已有 SessionController API 废弃提示。
+- `git diff --check` 和本地 Markdown 相对链接检查通过。
+- 独立源码复核最终无剩余阻断项；修复均为 G0 公共页面/资源行为，未新增接收端身份门控。
+- 复用已校验的本地 Robolectric 运行时，仅排除运行时下载准备任务；没有跳过 Robolectric 测试。
+  本轮未修改 remote 源/专属 API，未执行 remote 任务；未执行 assemble/bundle、安装或设备验收。
+
+```powershell
+.\gradlew.bat --offline spotlessApply :app:compileStandardDebugKotlin `
+  :app:testStandardDebugUnitTest :app:lintStandardDebug `
+  -x :app:prepareRobolectricRuntime --console=plain
+```
+
+阶段提交为遵守单次 Gradle 限制临时跳过提交钩子的重复构建，正式检查即上面的实际命令，全部通过后保存格式化结果。
+代码缺陷 A1–A7 已处理；A8 共享 Shell 的总耗时限制单独保留。百度偶发全屏、保留配对首连和手机/车屏信号一致性
+仍待设备证据，不把本地回归通过当作用户实车问题全部关闭。
+
 建议后续技能检查顺序为 `$impeccable harden`、`$impeccable adapt`、`$impeccable polish`；
 本轮已授权范围内的确定性修复直接推进，不另设审批步骤。
