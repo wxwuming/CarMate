@@ -33,11 +33,22 @@ internal class DashboardSignalReading {
         level = null
     }
 
+    /**
+     * 只返回仍在有效期内的调制解调器读数，不把轮询时间冒充测量时间。
+     * @param nowMillis 当前开机后的毫秒数。
+     * @return 新鲜的合法格数；陈旧、未来或不可读时为 null。
+     */
+    fun currentLevel(nowMillis: Long): Int? =
+        level?.takeIf { measuredAtMillis <= nowMillis && nowMillis - measuredAtMillis in 0..MAX_SAMPLE_AGE_MILLIS }
+
     companion object {
         /** 系统信号等级下界，单位格，0 表示极弱或无信号。 */
         const val MIN_LEVEL = 0
 
         /** 系统信号等级上界，单位格，4 表示最强。 */
         const val MAX_LEVEL = 4
+
+        /** 公开电话缓存可展示的最大年龄，单位毫秒，超过后显示未知。 */
+        const val MAX_SAMPLE_AGE_MILLIS = 60_000L
     }
 }

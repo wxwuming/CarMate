@@ -31,7 +31,7 @@ internal class DashboardSignalReporter(
             "slot=${sample.slot + SLOT_DISPLAY_OFFSET} systemLevel=${sample.systemLevel ?: UNKNOWN} " +
                 "displayedLevel=${sample.displayedLevel ?: UNKNOWN} signalRegistered=${sample.signalRegistered} " +
                 "displayRegistered=${sample.displayRegistered} " +
-                "lteLevels=${levels(sample.lteLevels)} nrLevels=${levels(sample.nrLevels)}"
+                "lteLevels=${levels(sample.lteLevels)} nrLevels=${levels(sample.nrLevels)} systemUiLevel=${sample.systemUiLevel ?: UNKNOWN}"
         val previousAt = lastReportedAtMillis
         val heartbeatDue = previousAt == null || nowMillis < previousAt || nowMillis - previousAt >= HEARTBEAT_MILLIS
         if (state == lastState && !heartbeatDue) return false

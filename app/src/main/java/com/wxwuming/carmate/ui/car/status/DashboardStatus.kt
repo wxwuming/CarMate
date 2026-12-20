@@ -9,6 +9,7 @@ import android.net.NetworkCapabilities
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
+import android.os.SystemClock
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import com.wxwuming.carmate.R
@@ -97,8 +98,10 @@ internal data class DashboardStatus(
                                 .getSystemService(TelephonyManager::class.java)
                                 ?.createForSubscriptionId(subscription)
                                 ?.signalStrength
-                                ?.level
-                                ?.takeIf { it in DashboardSignalReading.MIN_LEVEL..DashboardSignalReading.MAX_LEVEL }
+                                ?.let { sample ->
+                                    DashboardSignalReading().apply { update(sample.level, sample.timestampMillis) }
+                                        .currentLevel(SystemClock.elapsedRealtime())
+                                }
                         }.getOrNull()
 
                     else -> null

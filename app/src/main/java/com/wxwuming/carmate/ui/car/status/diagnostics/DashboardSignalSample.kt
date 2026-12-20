@@ -15,6 +15,7 @@ import com.wxwuming.carmate.ui.car.status.DashboardSignalReading
  * @param fromCallback 是否来自系统信号回调；false 表示补偿轮询。
  * @param lteLevels 本次测量中全部 LTE 分量的格数，不据此替换系统整体格数。
  * @param nrLevels 本次测量中全部 NR 分量的格数，不据此替换系统整体格数。
+ * @param systemUiLevel 当前状态栏快照的格数；格式不可识别或快照过期时为 null。
  */
 internal class DashboardSignalSample(
     /** 从零开始的卡槽序号。 */
@@ -35,12 +36,14 @@ internal class DashboardSignalSample(
     val lteLevels: List<Int>,
     /** 本次测量内的 NR 分量格数。 */
     val nrLevels: List<Int>,
+    /** 当前可识别的状态栏显示等级，不是调制解调器的新测量。 */
+    val systemUiLevel: Int? = null,
 ) {
     init {
         require(slot >= 0) { "Signal diagnostic slot must not be negative" }
         require(measuredAtMillis == null || measuredAtMillis >= 0L) { "Signal diagnostic timestamp must not be negative" }
         val range = DashboardSignalReading.MIN_LEVEL..DashboardSignalReading.MAX_LEVEL
-        require((listOfNotNull(systemLevel, displayedLevel) + lteLevels + nrLevels).all { it in range }) {
+        require((listOfNotNull(systemLevel, displayedLevel, systemUiLevel) + lteLevels + nrLevels).all { it in range }) {
             "Signal diagnostic levels must be between 0 and 4"
         }
     }

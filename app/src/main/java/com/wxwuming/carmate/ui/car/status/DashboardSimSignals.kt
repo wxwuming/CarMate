@@ -40,6 +40,9 @@ internal class DashboardSimSignals(
     /** 当前订阅 ID 对应的观察实例。 */
     private val watched = mutableMapOf<Int, SimCallback>()
 
+    /** 可识别时与系统状态栏使用同一显示等级，陈旧电话缓存不能压过当前显示快照。 */
+    private val systemSignals = DashboardSystemSignals(context, ::publish, onDiagnostic)
+
     /** 是否仍处于可见页面的观察周期。 */
     private var started = false
 
@@ -67,6 +70,7 @@ internal class DashboardSimSignals(
     /** 释放监听并清除展示状态，无入参、无返回值。 */
     fun stop() {
         started = false
+        systemSignals.clear()
         if (subscriptionsRegistered) attempt("remove subscriptions") { subscriptions?.removeOnSubscriptionsChangedListener(listener) }
         subscriptionsRegistered = false
         watched.values.forEach { it.unregister() }
@@ -79,6 +83,7 @@ internal class DashboardSimSignals(
     fun refresh() {
         if (!started) return
         if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            systemSignals.clear()
             report("permission", "READ_PHONE_STATE unavailable")
             watched.values.forEach { it.unregister() }
             watched.clear()
@@ -109,6 +114,7 @@ internal class DashboardSimSignals(
                 return
             }
         val ids = active.map { it.subscriptionId }.toSet()
+        systemSignals.refresh(ids)
         (watched.keys - ids).forEach { watched.remove(it)?.unregister() }
         for (subscription in active) {
             val id = subscription.subscriptionId
@@ -266,20 +272,24 @@ internal class DashboardSimSignals(
                     DashboardSignalSample(
                         slot = slot,
                         systemLevel = signal?.level,
-                        displayedLevel = reading.level,
+                        displayedLevel = displayedLevel(),
                         measuredAtMillis = signal?.timestampMillis,
                         signalRegistered = signalRegistered,
                         displayRegistered = displayRegistered,
                         fromCallback = fromCallback,
                         lteLevels = signal?.getCellSignalStrengths(CellSignalStrengthLte::class.java)?.map { it.level }.orEmpty(),
                         nrLevels = signal?.getCellSignalStrengths(CellSignalStrengthNr::class.java)?.map { it.level }.orEmpty(),
+                        systemUiLevel = systemSignals.level(id),
                     )
                 signalReporter.report(sample, SystemClock.elapsedRealtime())
             }
         }
 
         /** 返回当前订阅的不可变展示快照，无入参。 */
-        fun snapshot(): DashboardSimSignal = DashboardSimSignal(slot, reading.level, generation)
+        fun snapshot(): DashboardSimSignal = DashboardSimSignal(slot, displayedLevel(), generation)
+
+        /** 返回新鲜的状态栏或电话等级，无入参；两者不可用时返回 null。 */
+        private fun displayedLevel(): Int? = systemSignals.level(id) ?: reading.currentLevel(SystemClock.elapsedRealtime())
 
         /** 释放已成功注册的监听，无入参、无返回值。 */
         fun unregister() {
