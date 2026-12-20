@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.Rect
 import android.graphics.SurfaceTexture
 import android.os.Binder
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.Surface
 import com.wxwuming.carmate.session.EventCommandRouter
@@ -13,12 +14,21 @@ import com.wxwuming.carmate.shizuku.CarInputClient
 import com.wxwuming.carmate.shizuku.ICarInput
 import com.wxwuming.carmate.shizuku.Shell
 import com.wxwuming.carmate.ui.car.projection.DashboardAppDisplayPort
+import com.wxwuming.carmate.ui.car.projection.DashboardAppOperation
+import com.wxwuming.carmate.ui.car.projection.DashboardAppReuse
 import com.wxwuming.carmate.ui.car.projection.DashboardBackProbe
 import com.wxwuming.carmate.ui.car.projection.DashboardDisplayLease
 import com.wxwuming.carmate.ui.car.projection.DashboardDisplaySize
 import com.wxwuming.carmate.ui.car.projection.DashboardDisplayState
+import com.wxwuming.carmate.ui.car.projection.DashboardPageOwnership
 import com.wxwuming.carmate.ui.car.projection.DashboardTouchTarget
+import com.wxwuming.carmate.ui.car.projection.DashboardThemeListener
+import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskProbeReason
+import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskProbeGate
+import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskReporter
+import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskSample
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -63,25 +73,31 @@ internal class DashboardProjection(
     private var input: ICarInput? = null
 
     /** 编码显示屏 ID；无锁读取供同步输入期间的 Activity 核对。 */
-    /** 接收端最近一次明确的日夜模式，未知时为空。 */
     @Volatile
     private var carDisplay = -1
 
-    /** 当前页面主题刷新监听。 */
+    /** 接收端最近一次明确的日夜模式，未知时为空。 */
     @Volatile
     var vehicleNightMode: Boolean? = null
         private set
 
-    @Volatile
-    private var themeRefreshListener: (() -> Unit)? = null
+    /** 当前页面主题监听及身份比较清理，不使用同步输入锁。 */
+    private val themeRefreshListener = DashboardThemeListener()
 
     /**
      * 安装当前页面的主题刷新监听。
-     * @param listener 新监听；为空时移除。
+     * @param listener 当前页面的新监听身份。
      * @return 无返回值。
      */
-    fun setThemeRefreshListener(listener: (() -> Unit)?) {
-        themeRefreshListener = listener
+    fun setThemeRefreshListener(listener: () -> Unit) = themeRefreshListener.set(listener)
+
+    /**
+     * 仅清理调用页面仍拥有的主题监听。
+     * @param listener 该页面原先注册的同一个回调。
+     * @return 无返回值。
+     */
+    fun clearThemeRefreshListener(listener: () -> Unit) {
+        themeRefreshListener.clear(listener)
     }
 
     /**
@@ -92,12 +108,12 @@ internal class DashboardProjection(
     fun updateNightMode(nightMode: Boolean?) {
         if (vehicleNightMode == nightMode) return
         vehicleNightMode = nightMode
-        themeRefreshListener?.invoke()
+        themeRefreshListener.refresh()
     }
 
     /** 请求当前页面重新解析主题，无入参、无返回值。 */
     fun refreshTheme() {
-        themeRefreshListener?.invoke()
+        themeRefreshListener.refresh()
     }
 
     /** 一次手势固定使用的目标及坐标快照。 */
@@ -115,9 +131,26 @@ internal class DashboardProjection(
     /** 当前已生效的应用屏身份与尺寸。 */
     private val appDisplay: DashboardDisplayState? get() = appDisplayLease.current
 
-    /** 当前页面允许直接发送地图触控的内容边界；UI 线程无锁发布。 */
-    @Volatile
-    private var appInputBounds: Rect? = null
+    /** 当前后台启动所期望的应用，仅用于匹配归属，不原样输出。 */
+    private var expectedAppPackage: String? = null
+
+    /** 应用队列内对显示归属去重输出的诊断器。 */
+    private val taskReporter = DashboardTaskReporter(log)
+
+    /** 合并高频失焦事件，后台归属诊断不为每次焦点变化读取任务列表。 */
+    private val taskProbeGate = DashboardTaskProbeGate(SystemClock::elapsedRealtime)
+
+    /** 只有已经实际启动过的同屏应用，查询 unknown 时才可保守复用。 */
+    private val appReuse = DashboardAppReuse()
+
+    /** 每个会话只记录一次同类输入异常，避免触摸失败按帧刷日志。 */
+    private val reportedInputFailures = ConcurrentHashMap.newKeySet<String>()
+
+    /** 当前页面拥有的输入区域，旧页面迟到清理不得覆盖新页面。 */
+    private val inputOwnership = DashboardPageOwnership<Rect>()
+
+    /** 当前页面允许直接发送地图触控的内容边界；原子发布且不等待显示锁。 */
+    private val appInputBounds: Rect? get() = inputOwnership.value
 
     /**
      * 接入编码器或在回屏时重绑原车屏。
@@ -162,13 +195,41 @@ internal class DashboardProjection(
     fun displayIds(): Set<Int> = synchronized(displayLock) { listOfNotNull(carDisplay.takeIf { it > 0 }, appDisplay?.id).toSet() }
 
     /**
-     * 无锁发布地图可触控区域，保存独立坐标快照。
+     * 由新页面接管输入区域，旧页面之后只能清理自己的状态。
+     * @param owner 当前 Activity 的独立身份。
+     * @return 无返回值。
+     */
+    fun claimInputOwner(owner: Any) {
+        if (closed.get()) return
+        inputOwnership.claim(owner)
+        if (closed.get()) inputOwnership.release(owner)
+    }
+
+    /**
+     * 无锁核对页面输入归属。
+     * @param owner Activity 的独立身份。
+     * @return 页面是否仍属于未关闭的投影。
+     */
+    fun ownsInputOwner(owner: Any): Boolean = !closed.get() && inputOwnership.owns(owner)
+
+    /**
+     * 仅释放调用页面仍拥有的输入区域。
+     * @param owner 准备退出的 Activity 身份。
+     * @return 无返回值。
+     */
+    fun releaseInputOwner(owner: Any) {
+        inputOwnership.release(owner)
+    }
+
+    /**
+     * 无锁发布当前页面地图可触控区域，保存独立坐标快照。
+     * @param owner 发出更新的页面身份。
      * @param bounds 编码屏中的有效矩形；为空时暂停地图输入。
      * @return 无返回值；非法矩形显式拒绝。
      */
-    fun setAppInputBounds(bounds: Rect?) {
+    fun setAppInputBounds(owner: Any, bounds: Rect?) {
         require(bounds == null || !bounds.isEmpty) { "Dashboard application input bounds must not be empty" }
-        appInputBounds = bounds?.let(::Rect)
+        if (!closed.get()) inputOwnership.update(owner, bounds?.let(::Rect))
     }
 
     /** 在让屏时仅分离编码器，保留自绘与地图任务；无入参，返回分离是否成功。 */
@@ -178,9 +239,12 @@ internal class DashboardProjection(
             if (closed.get() || carDisplay <= 0) return@synchronized false
             pointerTarget?.let {
                 runCatching { controller.pointerUp(it.id, pointerX, pointerY) }
+                    .onFailure { reportInputFailure(INPUT_RELEASE, it) }
                 pointerTarget = null
             }
-            runCatching { controller.setDisplaySurface(carDisplay, null) }.getOrDefault(false)
+            runCatching { controller.setDisplaySurface(carDisplay, null) }
+                .onFailure { reportInputFailure(ENCODER_DETACH, it) }
+                .getOrDefault(false)
         }
 
     /** 提供 HID 坐标映射使用的编码宽度，单位像素。 */
@@ -208,7 +272,10 @@ internal class DashboardProjection(
             val target = current ?: touchTarget(x, y)
             pointerX = ((x - target.bounds.left) * target.width / target.bounds.width()).coerceIn(0, target.width - 1)
             pointerY = ((y - target.bounds.top) * target.height / target.bounds.height()).coerceIn(0, target.height - 1)
-            val written = runCatching { sendTouch(controller, target.id, pointerX, pointerY, down, current != null) }.getOrDefault(false)
+            val written =
+                runCatching { sendTouch(controller, target.id, pointerX, pointerY, down, current != null) }
+                    .onFailure { reportInputFailure(INPUT_TOUCH, it) }
+                    .getOrDefault(false)
             pointerTarget = if (down && (written || current != null)) target else null
             written
         }
@@ -240,7 +307,7 @@ internal class DashboardProjection(
             val app = if (keyCode != KeyEvent.KEYCODE_BACK && appInputBounds != null) appDisplay else null
             runCatching {
                 input?.keyEvent(app?.id ?: carDisplay, keyCode) == true
-            }.getOrDefault(false)
+            }.onFailure { reportInputFailure(INPUT_KEY, it) }.getOrDefault(false)
         }
 
     /**
@@ -267,37 +334,42 @@ internal class DashboardProjection(
         canLaunch: () -> Boolean = { true },
         completed: (Boolean) -> Unit,
     ) {
-        /**
-         * 报告本轮启动结果。
-         * @param success 是否完成启动。
-         * @return 无返回值。
-         */
-        fun finish(success: Boolean) {
-            if (!success && !closed.get()) log("DASHBOARD: 应用打开失败 ${component.packageName}")
-            completed(success)
-        }
+        val operation =
+            DashboardAppOperation({ !closed.get() && canLaunch() }) { success ->
+                if (!success && !closed.get() && canLaunch()) log("DASHBOARD: 应用打开失败 ${component.packageName}")
+                completed(success)
+            }
         if (!enqueue {
-                if (closed.get() || !canLaunch()) return@enqueue completed(false)
+                if (!operation.proceed()) return@enqueue
+                expectedAppPackage = component.packageName
                 val previousDisplay = appDisplay?.id
                 val display =
-                    runCatching { ensureAppDisplay(texture, width, height) }.getOrNull()
-                if (display == null || closed.get()) return@enqueue finish(false)
-                if (!canLaunch()) return@enqueue completed(false)
-                if (reuseVisibleApp && previousDisplay == display.id && hasVisibleApp(display, component.packageName) != false) {
-                    return@enqueue finish(true)
+                    runCatching { ensureAppDisplay(texture, width, height) }
+                        .onFailure { log("DASHBOARD: 应用显示准备失败 error=${it.javaClass.simpleName}") }
+                        .getOrNull()
+                if (display == null) return@enqueue operation.complete(false)
+                if (!operation.proceed()) return@enqueue
+                if (reuseVisibleApp && previousDisplay == display.id) {
+                    val visible = hasVisibleApp(display, component.packageName)
+                    if (appReuse.canReuse(display.id, component.packageName, visible)) return@enqueue operation.complete(true)
                 }
-                stopConflictingPackages(stopPackages, keepPackage = component.packageName)
-                if (closed.get() || !canLaunch()) return@enqueue completed(false)
-                if (!runCatching { launchApp(component, display.id) }.getOrDefault(false)) return@enqueue finish(false)
+                stopConflictingPackages(stopPackages, component.packageName, operation)
+                if (!operation.proceed()) return@enqueue
+                if (!runCatching { launchApp(component, display.id) }
+                        .onFailure { log("DASHBOARD: 应用启动调用失败 error=${it.javaClass.simpleName}") }
+                        .getOrDefault(false)
+                ) {
+                    return@enqueue operation.complete(false)
+                }
+                appReuse.started(display.id, component.packageName)
                 if (verifyMap) {
-                    // A successful am start can still be followed by the map immediately exiting.
-                    checkAfterMapLaunch(display, component.packageName, ::finish)
+                    checkAfterMapLaunch(display, component.packageName, operation)
                 } else {
-                    finish(true)
+                    operation.complete(true)
                 }
             }
         ) {
-            finish(false)
+            operation.complete(false)
         }
     }
 
@@ -305,15 +377,18 @@ internal class DashboardProjection(
      * 停止用户选定地图以外的已安装地图。
      * @param packages 已安装的候选包名。
      * @param keepPackage 本次需要保留的目标包。
+     * @param operation 仍然有效的当前启动操作。
      * @return 无返回值。
      */
     private fun stopConflictingPackages(
         packages: List<String>,
         keepPackage: String,
+        operation: DashboardAppOperation,
     ) {
         for (pkg in packages.distinct()) {
-            if (pkg == keepPackage || closed.get()) continue
-            val command = dashboardForceStopCommand(pkg) ?: continue
+            if (!operation.proceed()) return
+            if (pkg == keepPackage) continue
+            val command = requireNotNull(dashboardForceStopCommand(pkg)) { "Invalid dashboard map package" }
             val result = Shell.exec("$command 2>&1", timeoutMs = MAP_STOP_TIMEOUT_MS)
             if (result.ok) {
                 log("DASHBOARD: 切换导航前已停止旧导航 $pkg")
@@ -327,30 +402,32 @@ internal class DashboardProjection(
      * 在地图启动后有界观察其任务是否仍在应用屏。
      * @param display 本次启动所属的显示屏。
      * @param packageName 目标地图包名。
-     * @param completed 最终结果回调。
+     * @param operation 当前请求有效性及最终结果交付。
      * @param remaining 尚可执行的观察次数。
      * @return 无返回值。
      */
     private fun checkAfterMapLaunch(
         display: DashboardDisplayState,
         packageName: String,
-        completed: (Boolean) -> Unit,
+        operation: DashboardAppOperation,
         remaining: Int = MAP_CHECK_ATTEMPTS,
     ) {
         try {
             worker.schedule({
-                if (closed.get() || appDisplay?.id != display.id) {
-                    completed(false)
+                if (!operation.proceed()) return@schedule
+                if (appDisplay?.id != display.id) {
+                    operation.complete(false)
                 } else if (hasVisibleApp(display, packageName) != false) {
-                    completed(true)
+                    operation.complete(true)
                 } else if (remaining > 1) {
-                    checkAfterMapLaunch(display, packageName, completed, remaining - 1)
+                    checkAfterMapLaunch(display, packageName, operation, remaining - 1)
                 } else {
-                    completed(false)
+                    appReuse.forget(display.id, packageName)
+                    operation.complete(false)
                 }
             }, MAP_CHECK_DELAY_MS, TimeUnit.MILLISECONDS)
         } catch (_: RejectedExecutionException) {
-            completed(false)
+            operation.complete(false)
         }
     }
 
@@ -399,39 +476,57 @@ internal class DashboardProjection(
 
     /**
      * 向地图发送一次返回，并有界检查是否退出。
+     * @param canAct 本次返回是否仍然有效的线程安全检查。
      * @param onEmpty 地图退出后通知页面恢复首页。
      * @return 无返回值。
      */
-    fun appBack(onEmpty: () -> Unit) {
+    fun appBack(canAct: () -> Boolean = { true }, onEmpty: () -> Unit) {
         enqueue {
-            if (closed.get() || backProbe != null) return@enqueue
+            if (closed.get() || !canAct()) return@enqueue
+            if (backProbe?.canAct?.invoke() == true) return@enqueue
             val display = appDisplay ?: return@enqueue onEmpty()
-            if (hasVisibleApp(display) == false) return@enqueue returnToDashboardHome(onEmpty)
-            backProbe = DashboardBackProbe(display, onEmpty)
+            if (hasVisibleApp(display, reason = DashboardTaskProbeReason.BACK_CHECK) == false) {
+                appReuse.forget(display.id)
+                return@enqueue returnToDashboardHome(onEmpty)
+            }
+            if (!canAct() || closed.get()) return@enqueue
+            val probe = DashboardBackProbe(display, onEmpty, canAct)
+            backProbe = probe
             runCatching { input?.keyEvent(display.id, KeyEvent.KEYCODE_BACK) }
-            scheduleBackProbe()
+                .onFailure { log("DASHBOARD: 地图返回注入失败 error=${it.javaClass.simpleName}") }
+            scheduleBackProbe(probe)
         }
     }
 
-    /** 安排下一次返回观察，无入参、无返回值。 */
-    private fun scheduleBackProbe() {
+    /**
+     * 安排指定返回观察，旧定时任务不能消费新操作。
+     * @param probe 该定时器拥有的返回观察身份。
+     * @return 无返回值。
+     */
+    private fun scheduleBackProbe(probe: DashboardBackProbe) {
         try {
-            worker.schedule(::checkAfterAppBack, BACK_CHECK_DELAY_MS, TimeUnit.MILLISECONDS)
+            worker.schedule({ checkAfterAppBack(probe) }, BACK_CHECK_DELAY_MS, TimeUnit.MILLISECONDS)
         } catch (_: RejectedExecutionException) {
-            backProbe = null
+            if (backProbe === probe) backProbe = null
         }
     }
 
-    /** 处理一次返回后的可见性观察，无入参、无返回值。 */
-    private fun checkAfterAppBack() {
-        val probe = backProbe ?: return
+    /**
+     * 处理一次仍属于当前操作的返回观察。
+     * @param probe 本定时器拥有的观察身份。
+     * @return 无返回值。
+     */
+    private fun checkAfterAppBack(probe: DashboardBackProbe) {
+        if (backProbe !== probe) return
         backProbe = null
-        if (closed.get() || appDisplay?.id != probe.display.id) return
-        if (hasVisibleApp(probe.display) == false) {
+        if (closed.get() || !probe.canAct() || appDisplay?.id != probe.display.id) return
+        if (hasVisibleApp(probe.display, reason = DashboardTaskProbeReason.BACK_CHECK) == false) {
+            appReuse.forget(probe.display.id)
             returnToDashboardHome(probe.onEmpty)
         } else if (probe.remaining > 1) {
-            backProbe = probe.copy(remaining = probe.remaining - 1)
-            scheduleBackProbe()
+            val next = probe.copy(remaining = probe.remaining - 1)
+            backProbe = next
+            scheduleBackProbe(next)
         }
     }
 
@@ -439,14 +534,51 @@ internal class DashboardProjection(
      * 查询目标应用屏的可见任务，不输出完整 Shell 快照。
      * @param display 应用屏快照。
      * @param packageName 需要核对的包名；为空表示任意可见任务。
+     * @param reason 本次查询的固定触发原因。
      * @return 是否可见；系统输出不可解析时为 null。
      */
     private fun hasVisibleApp(
         display: DashboardDisplayState,
         packageName: String? = null,
+        reason: String = DashboardTaskProbeReason.MAP_CHECK,
     ): Boolean? {
-        val snapshot = Shell.exec("cmd activity stack list", timeoutMs = TASK_SNAPSHOT_TIMEOUT_MS)
-        return if (snapshot.ok) hasVisibleDashboardTask(snapshot.output, display.id, packageName) else null
+        val snapshot = readTaskSnapshot(display, reason, packageName ?: expectedAppPackage)
+        return snapshot?.let { hasVisibleDashboardTask(it, display.id, packageName) }
+    }
+
+    /**
+     * 从页面生命周期提交归属观察，UI 线程不执行 Shell 或等待显示锁。
+     * @param reason 已声明的固定触发原因。
+     * @return 无返回值。
+     */
+    fun inspectTasks(reason: String) {
+        if (closed.get() || !taskProbeGate.request(reason)) return
+        if (!enqueue {
+                try {
+                    if (!closed.get()) readTaskSnapshot(appDisplay, reason, expectedAppPackage)
+                } finally {
+                    taskProbeGate.complete(reason)
+                }
+            }
+        ) taskProbeGate.complete(reason)
+    }
+
+    /**
+     * 在后台读取任务并只记录归属布尔值，不保存或输出原文。
+     * @param display 当前应用屏快照，没有创建时为空。
+     * @param reason 固定触发原因。
+     * @param packageName 当前预期应用包名，仅用于匹配。
+     * @return Shell 成功时的局部快照文本，失败为 null。
+     */
+    private fun readTaskSnapshot(display: DashboardDisplayState?, reason: String, packageName: String?): String? {
+        val dashboardId = carDisplay
+        if (closed.get() || dashboardId <= 0) return null
+        val result = Shell.exec("cmd activity stack list", timeoutMs = TASK_SNAPSHOT_TIMEOUT_MS)
+        val snapshot = result.takeIf { it.ok }?.output
+        if (!closed.get()) {
+            taskReporter.report(DashboardTaskSample(reason, dashboardId, display?.id, snapshot, context.packageName, packageName))
+        }
+        return snapshot
     }
 
     /**
@@ -487,9 +619,7 @@ internal class DashboardProjection(
         component: ComponentName,
         displayId: Int,
     ): Boolean {
-        val name = component.flattenToString()
-        require(name.matches(Regex("[a-zA-Z0-9_.$/]+"))) { "Invalid Android component" }
-        return startActivity("am start --display $displayId -n '$name'")
+        return startActivity(dashboardActivityCommand(component.flattenToString(), displayId))
     }
 
     /**
@@ -534,7 +664,9 @@ internal class DashboardProjection(
     private fun startActivity(command: String): Boolean {
         if (closed.get()) return false
         val result = Shell.exec("$command 2>&1")
-        return result.ok && result.output.lineSequence().none { it.trimStart().startsWith("Error", ignoreCase = true) }
+        val accepted = result.ok && result.output.lineSequence().none { it.trimStart().startsWith("Error", ignoreCase = true) }
+        if (!accepted) log("DASHBOARD: Activity 启动被拒 exit=${result.exitCode}")
+        return accepted
     }
 
     /**
@@ -553,17 +685,32 @@ internal class DashboardProjection(
     /** 最终释放本会话的显示屏与工作队列，无入参、无返回值。 */
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        themeRefreshListener.close()
         synchronized(displayLock) {
-            appInputBounds = null
+            inputOwnership.clear()
             runCatching { appDisplayLease.close() }.onFailure {
                 log("DASHBOARD: 应用屏释放失败 error=${it.javaClass.simpleName}")
             }
-            if (carDisplay > 0) runCatching { input?.releaseDisplay(carDisplay) }
+            if (carDisplay > 0) {
+                runCatching { input?.releaseDisplay(carDisplay) }
+                    .onFailure { reportInputFailure(DISPLAY_RELEASE, it) }
+            }
             carDisplay = -1
             input = null
             pointerTarget = null
         }
         worker.shutdown()
+    }
+
+    /**
+     * 每轮仅记录一次同类输入或显示异常，不输出异常消息中的任意设备内容。
+     * @param operation 固定操作名。
+     * @param error 底层失败，仅记录异常类名。
+     * @return 无返回值。
+     */
+    private fun reportInputFailure(operation: String, error: Throwable) {
+        val failure = "$operation:${error.javaClass.simpleName}"
+        if (reportedInputFailures.add(failure)) log("DASHBOARD: 操作失败 operation=$operation error=${error.javaClass.simpleName}")
     }
 
     /**
@@ -592,6 +739,21 @@ internal class DashboardProjection(
         }
 
     private companion object {
+        /** 让屏时结束按下手势的固定诊断操作。 */
+        const val INPUT_RELEASE = "pointer_release"
+
+        /** 让屏时解绑编码输出的固定诊断操作。 */
+        const val ENCODER_DETACH = "encoder_detach"
+
+        /** 车机触摸注入的固定诊断操作。 */
+        const val INPUT_TOUCH = "touch"
+
+        /** 车机按键注入的固定诊断操作。 */
+        const val INPUT_KEY = "key"
+
+        /** 最终释放编码显示屏的固定诊断操作。 */
+        const val DISPLAY_RELEASE = "display_release"
+
         /** 等待 Shizuku 输入服务的最长时长，单位毫秒。 */
         const val INPUT_READY_TIMEOUT_MS = 2_500L
 
@@ -607,7 +769,7 @@ internal class DashboardProjection(
         /** 地图返回后的观察间隔，单位毫秒。 */
         const val BACK_CHECK_DELAY_MS = 300L
 
-        /** 后台任务快照读取的最长时长，单位毫秒。 */
+        /** 传给 Shell 的任务等待参数，单位毫秒；共用 Shell 的 stdout 读取不受此总时限保证。 */
         const val TASK_SNAPSHOT_TIMEOUT_MS = 800L
 
         /** 沿用既有地图车载入口的 screenMode 参数值，不推断其私有语义。 */

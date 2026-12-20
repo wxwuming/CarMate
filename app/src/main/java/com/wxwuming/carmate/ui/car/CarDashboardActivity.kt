@@ -38,6 +38,7 @@ import com.wxwuming.carmate.settings.DashboardMaps
 import com.wxwuming.carmate.settings.DashboardPrefs
 import com.wxwuming.carmate.settings.DisplayPrefs
 import com.wxwuming.carmate.ui.car.layout.DashboardLayoutPolicy
+import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTaskProbeReason
 import com.wxwuming.carmate.ui.car.status.DashboardSimSignal
 import com.wxwuming.carmate.ui.car.status.DashboardSimSignals
 import com.wxwuming.carmate.ui.car.status.DashboardStatus
@@ -47,6 +48,7 @@ import com.wxwuming.carmate.ui.car.view.DashboardStatusPanel
 import com.wxwuming.carmate.ui.car.view.DashboardWidgets
 import com.wxwuming.carmate.ui.car.view.themed
 import com.wxwuming.carmate.util.Bg
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 编码显示屏上的常驻车机页面，应用投影只占内容区域。
@@ -57,6 +59,9 @@ class CarDashboardActivity :
     TextureView.SurfaceTextureListener {
     /** 当前会话持有的车机投影。 */
     private lateinit var projection: DashboardProjection
+
+    /** 当前 Activity 实例的输入所有者，旧实例不能修改替换页面的边界。 */
+    private val inputOwner = Any()
 
     /** 应用区域的纹理显示视图。 */
     private lateinit var appView: TextureView
@@ -107,8 +112,18 @@ class CarDashboardActivity :
     /** 最近装配的显示配置，用于运行中重新选择宽屏或紧凑布局。 */
     private var layoutConfiguration: Configuration? = null
 
-    /** 应用启动请求的递增代次。 */
-    private var launchGeneration = 0
+    /** 页面操作的线程安全代次，旧后台启动和返回不得改变新页面。 */
+    private val launchGeneration = AtomicInteger()
+
+    /** 页面是否处于已开始生命周期；停止后不提交新应用启动。 */
+    private var pageStarted = false
+
+    /** 以固定回调身份注册主题，旧页面仅清理自己的监听。 */
+    private val themeRefreshListener: () -> Unit = {
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed && !finishIfStale()) applyResolvedTheme(resources.configuration)
+        }
+    }
 
     /** 等待纹理就绪后启动的应用。 */
     private var pendingApp: ComponentName? = null
@@ -218,16 +233,11 @@ class CarDashboardActivity :
             return
         }
         projection = source
+        projection.claimInputOwner(inputOwner)
         SessionController.appendLog("DASHBOARD: 仪表盘绑定当前会话 display=${display?.displayId ?: -1}")
         palette = paletteFor(resources.configuration)
         widgets = DashboardWidgets(this) { palette }
-        projection.setThemeRefreshListener {
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed && !finishIfStale()) {
-                    applyResolvedTheme(resources.configuration)
-                }
-            }
-        }
+        projection.setThemeRefreshListener(themeRefreshListener)
         installedMaps =
             DashboardMaps.apps.mapNotNull { (name, packages) ->
                 packages.firstNotNullOfOrNull(::launcher)?.let { name to it }
@@ -349,12 +359,24 @@ class CarDashboardActivity :
     }
 
     /**
+     * 观察自绘窗口失焦后的应用归属，不主动抢回焦点或迁移导航。
+     * @param hasFocus 当前窗口是否拥有焦点。
+     * @return 无返回值。
+     */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus && ::projection.isInitialized && !isFinishing) projection.inspectTasks(DashboardTaskProbeReason.FOCUS_LOST)
+    }
+
+    /**
      * 退出已失去当前投影归属的页面。
      * 无入参。
      * @return 页面已经过期时为 true，否则为 false。
      */
     private fun finishIfStale(): Boolean {
-        if (::projection.isInitialized && SessionController.dashboardFor(display?.displayId ?: -1) === projection) return false
+        if (::projection.isInitialized && SessionController.dashboardFor(display?.displayId ?: -1) === projection &&
+            projection.ownsInputOwner(inputOwner)
+        ) return false
         if (!isFinishing) finish()
         return true
     }
@@ -382,7 +404,7 @@ class CarDashboardActivity :
      * @return 无返回值。
      */
     override fun onSaveInstanceState(outState: Bundle) {
-        (foregroundApp ?: pendingApp)?.let { outState.putString(STATE_APP_COMPONENT, it.flattenToString()) }
+        (pendingApp ?: foregroundApp)?.let { outState.putString(STATE_APP_COMPONENT, it.flattenToString()) }
         super.onSaveInstanceState(outState)
     }
 
@@ -646,7 +668,10 @@ class CarDashboardActivity :
      */
     private fun showAppDrawer() {
         playerResume.cancel()
-        projection.setAppInputBounds(null)
+        launchGeneration.incrementAndGet()
+        pendingApp = null
+        pendingStopPackages = emptyList()
+        projection.setAppInputBounds(inputOwner, null)
         appDrawer.visibility = View.VISIBLE
     }
 
@@ -677,10 +702,13 @@ class CarDashboardActivity :
      */
     override fun onStart() {
         super.onStart()
+        pageStarted = true
         if (::statusPanel.isInitialized) {
             simSignals.start()
             statusHandler.post(refreshStatus)
             statusHandler.post(refreshProgress)
+            launchPendingApp(reuseVisibleApp = true)
+            projection.inspectTasks(DashboardTaskProbeReason.PAGE_STARTED)
         }
     }
 
@@ -690,6 +718,9 @@ class CarDashboardActivity :
      * @return 无返回值。
      */
     override fun onStop() {
+        pageStarted = false
+        launchGeneration.incrementAndGet()
+        if (::projection.isInitialized) projection.inspectTasks(DashboardTaskProbeReason.PAGE_STOPPED)
         playerResume.cancel()
         statusHandler.removeCallbacks(refreshStatus)
         statusHandler.removeCallbacks(refreshProgress)
@@ -779,7 +810,7 @@ class CarDashboardActivity :
                 .setNegativeButton(R.string.action_close, null)
                 .create()
         panelDialog = dialog
-        projection.setAppInputBounds(null)
+        projection.setAppInputBounds(inputOwner, null)
         dialog.setOnDismissListener {
             if (panelDialog === dialog) {
                 panelDialog = null
@@ -795,11 +826,12 @@ class CarDashboardActivity :
      * @return 无返回值。
      */
     private fun showHome() {
-        ++launchGeneration
+        launchGeneration.incrementAndGet()
         pendingApp = null
         pendingStopPackages = emptyList()
         foregroundApp = null
-        projection.setAppInputBounds(null)
+        appDrawer.visibility = View.GONE
+        projection.setAppInputBounds(inputOwner, null)
         homeView.visibility = View.VISIBLE
         backButton.isEnabled = false
     }
@@ -811,14 +843,21 @@ class CarDashboardActivity :
      */
     private fun returnFromApp() {
         playerResume.cancel()
+        if (appDrawer.visibility == View.VISIBLE) {
+            appDrawer.visibility = View.GONE
+            if (foregroundApp == null) showHome() else updateAppInputBounds()
+            return
+        }
         if (foregroundApp == null) {
             showHome()
             return
         }
-        val generation = launchGeneration
-        projection.appBack {
+        pendingApp = null
+        pendingStopPackages = emptyList()
+        val generation = launchGeneration.incrementAndGet()
+        projection.appBack(canAct = { generation == launchGeneration.get() && projection.ownsInputOwner(inputOwner) }) {
             runOnUiThread {
-                if (!isDestroyed && !isFinishing && generation == launchGeneration) showHome()
+                if (!isDestroyed && !isFinishing && generation == launchGeneration.get()) showHome()
             }
         }
     }
@@ -845,7 +884,7 @@ class CarDashboardActivity :
      * @return 无返回值。
      */
     private fun launchPendingApp(reuseVisibleApp: Boolean = false) {
-        if (finishIfStale()) return
+        if (!pageStarted || finishIfStale()) return
         val component = pendingApp ?: return
         val stopPackages = pendingStopPackages
         launchInAppArea(
@@ -875,11 +914,12 @@ class CarDashboardActivity :
         onLaunched: ((Boolean) -> Unit)? = null,
     ): Boolean {
         val texture = appView.surfaceTexture ?: return false
-        if (appView.width <= 0 || appView.height <= 0) return false
-        val generation = ++launchGeneration
-        projection.openApp(component, texture, appView.width, appView.height, reuseVisibleApp, isMap, stopPackages, canLaunch) { ok ->
+        if (!pageStarted || appView.width <= 0 || appView.height <= 0) return false
+        val generation = launchGeneration.incrementAndGet()
+        val requestActive = { generation == launchGeneration.get() && projection.ownsInputOwner(inputOwner) && canLaunch() }
+        projection.openApp(component, texture, appView.width, appView.height, reuseVisibleApp, isMap, stopPackages, requestActive) { ok ->
             runOnUiThread {
-                if (isDestroyed || isFinishing || generation != launchGeneration || !canLaunch() || finishIfStale()) {
+                if (isDestroyed || isFinishing || !requestActive() || finishIfStale()) {
                     onLaunched?.invoke(false)
                     return@runOnUiThread
                 }
@@ -927,11 +967,15 @@ class CarDashboardActivity :
      * @return 无返回值。
      */
     private fun updateAppInputBounds() {
-        if (foregroundApp == null || appView.width == 0 || appView.height == 0) return
-        if (panelDialog != null || appDrawer.visibility == View.VISIBLE) return
+        if (foregroundApp == null || appView.width <= 0 || appView.height <= 0 ||
+            panelDialog != null || appDrawer.visibility == View.VISIBLE
+        ) {
+            projection.setAppInputBounds(inputOwner, null)
+            return
+        }
         val origin = IntArray(2)
         appView.getLocationOnScreen(origin)
-        projection.setAppInputBounds(Rect(origin[0], origin[1], origin[0] + appView.width, origin[1] + appView.height))
+        projection.setAppInputBounds(inputOwner, Rect(origin[0], origin[1], origin[0] + appView.width, origin[1] + appView.height))
     }
 
     /**
@@ -946,7 +990,7 @@ class CarDashboardActivity :
         width: Int,
         height: Int,
     ) {
-        launchPendingApp()
+        launchPendingApp(reuseVisibleApp = true)
     }
 
     /**
@@ -1128,7 +1172,12 @@ class CarDashboardActivity :
      * @return 无返回值。
      */
     override fun onDestroy() {
-        if (::projection.isInitialized) projection.setThemeRefreshListener(null)
+        pageStarted = false
+        launchGeneration.incrementAndGet()
+        if (::projection.isInitialized) {
+            projection.clearThemeRefreshListener(themeRefreshListener)
+            projection.releaseInputOwner(inputOwner)
+        }
         playerResume.cancel()
         MediaSessionsState.removeListener(refreshMedia)
         panelDialog?.dismiss()
@@ -1151,6 +1200,7 @@ class CarDashboardActivity :
         /** 播放进度刷新周期，单位毫秒。 */
         const val PROGRESS_REFRESH_MILLIS = 1_000L
 
+        /** 音乐选择器优先查询的常见播放器，仍以实际安装与可启动入口为准。 */
         val MEDIA_PACKAGES =
             listOf(
                 "com.spotify.music",

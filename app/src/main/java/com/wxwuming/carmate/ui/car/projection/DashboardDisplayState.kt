@@ -23,6 +23,4 @@ internal class DashboardDisplayState(
     /** 当前屏幕高度，单位像素。 */
     val height: Int get() = size.height
 
-    /** 当前逻辑密度，单位 dpi。 */
-    val dpi: Int get() = size.dpi
 }

@@ -116,7 +116,13 @@ internal class DashboardAppDisplayPort(
      * @param target 可以释放的纹理。
      * @return 无返回值。
      */
-    override fun disposeTarget(target: SurfaceTexture) = target.release()
+    override fun disposeTarget(target: SurfaceTexture) {
+        try {
+            target.setOnFrameAvailableListener(null)
+        } finally {
+            target.release()
+        }
+    }
 
     private companion object {
         /** 显示服务中的会话应用屏名称，不包含用户设备或地图信息。 */

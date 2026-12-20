@@ -3,6 +3,7 @@ package com.wxwuming.carmate.ui.car.projection
 
 import java.util.Collections
 import java.util.IdentityHashMap
+import com.wxwuming.carmate.util.WeakIdentitySet
 
 /**
  * 一个 CarPlay 会话只创建一个应用显示屏，纹理变化不迁移导航任务。
@@ -29,8 +30,8 @@ internal class DashboardDisplayLease<T : Any>(
     /** 已收到销毁通知但尚未成功解绑的目标，延后到替换或最终关闭时释放。 */
     private val pendingRetirements = Collections.newSetFromMap(IdentityHashMap<T, Boolean>())
 
-    /** 防止重复或迟到回调再次释放同一个目标。 */
-    private val disposedTargets = Collections.newSetFromMap(IdentityHashMap<T, Boolean>())
+    /** 弱身份去重不会将已释放纹理及其旧页面保留到整轮连接结束。 */
+    private val disposedTargets = WeakIdentitySet<T>()
 
     /**
      * 绑定初始或替换目标，保留已有显示屏身份与导航任务。

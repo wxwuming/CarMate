@@ -49,6 +49,14 @@ Do not drive or repeatedly select reverse to obtain logs.
   are numbered from one. No subscription IDs, phone numbers, operator names,
   cell identifiers or raw `SignalStrength.toString()` are collected. These are
   runtime observations, not proof that the head unit rendered the same bars.
+- Dashboard task observations use `DASHBOARD: TASK` at map/back checks and natural
+  page start, stop or focus loss. They contain fixed reasons, session display IDs
+  and visibility booleans or `unknown` for the dashboard, embedded target and phone
+  display. They never include the raw task list, application package names or
+  window text. Lifecycle probes coalesce pending work and rate-limit each reason
+  to once per second; observations do not move, stop or reclaim application tasks.
+  Read failure remains unknown. A target visible on the dashboard is evidence for
+  placement, not proof of full-screen coverage or the cause of a UI failure.
 - `bluetooth.identitySource` records where the phone's Bluetooth address came from
   (`SHIZUKU`, `SETTINGS`, `MANUAL`, `REMEMBERED` or `NONE`). Redacted reports exclude
   the address; remote/debug also includes the stored identity in its raw snapshot.

@@ -22,7 +22,10 @@ CarDashboardActivity
 │   ├── DashboardDisplayLease                      临时解绑、重绑、原地调整与最终销毁
 │   ├── DashboardAppDisplayPort                    Shizuku 与 Surface 资源适配
 │   ├── DashboardDisplayPort                       可测试的资源操作端口
-│   └── DashboardDisplaySize/State/TouchTarget/BackProbe  显示与输入快照
+│   ├── DashboardAppOperation / DashboardAppReuse   过期启动、一次完成和同屏复用
+│   ├── DashboardPageOwnership / DashboardThemeListener  页面共享状态归属
+│   ├── DashboardDisplaySize/State/TouchTarget/BackProbe  显示与输入快照
+│   └── diagnostics/                               自然页面事件采样、提交限频和脱敏归属日志
 ├── DashboardPlayerResume                          有界音乐恢复
 ├── DashboardPalette                               日夜语义色
 ├── layout/
@@ -56,6 +59,15 @@ CarDashboardActivity
 `projection/` 的资源状态机由投影显示锁串行调用；Activity 的归属检查与输入边界发布保持无锁，
 避免同步 Binder 输入期间 UI 回调等待同一把锁。资源失败及导航状态仍需在实车验证。
 
+每个 Activity 用独立 owner 接管输入区域，旧页面的纹理销毁、回主页或退出只清理自己的值。
+线程安全代次与 owner 共同限制后台应用启动及返回，抽屉、主页、停止和销毁使旧请求失效。
+返回优先关闭抽屉。未知可见性只允许保守复用本会话已经提交启动的同屏应用；空显示屏未知不能假报启动成功，
+明确返回退出或最终启动失败会撤回复用记忆。临时重建不因未知查询反复重启正在导航的地图。
+
+地图检查、返回、页面开始/停止和失焦可记录 `DASHBOARD: TASK`；只输出显示屏 ID、固定原因和布尔/unknown，
+不输出原任务列表、应用包名或窗口文本。生命周期触发点在提交端合并同类在途任务，并按原因限制一秒一次；
+普通地图启动/返回核对不受此观察门控影响。共用 `Shell.exec` 的 stdout 读取仍没有严格总耗时保证。
+
 ## 共享逻辑查询
 
 新增控件前复用 `DashboardWidgets.button/iconButton/label/column/rounded/dp`；新增间距先检查
@@ -63,6 +75,8 @@ CarDashboardActivity
 `networkGeneration`；信号测量对照日志使用 `DashboardSignalSample` 和 `DashboardSignalReporter`。
 显示密度使用 `DashboardDisplayMetrics`；任务可见性使用 `hasVisibleDashboardTask`；
 停止地图命令使用 `dashboardForceStopCommand`，显示资源生命周期使用 `DashboardDisplayLease`。
+组件命令使用 `dashboardActivityCommand`；页面共享值使用 `DashboardPageOwnership`；
+资源弱身份去重使用 `util/WeakIdentitySet`，不得用强引用集合永久记录已释放纹理。
 不要在 Activity 或面板中重复读取电话服务、复制主题绑定或计算布局阈值。
 
 ## 验证边界
