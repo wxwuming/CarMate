@@ -8,8 +8,8 @@
 - 导航占主要内容区域。默认地图可直接打开，切换地图和音乐应用由已有选择器处理。
 - 宽高足够时保留音乐侧栏；窄屏、矮屏或大字号采用可滚动的紧凑主页。
 - 侧栏宽度随字号预留空间，高度不足时纵向滚动。交互控件至少 48dp，抽屉按钮由内容决定高度。
-- 网络/电池采集、状态图标、音乐展示和页面协调分别负责自己的生命周期。
-- 信号未知时显示未知，不用装饰性格数代替真实测量。
+- 左上角只显示系统时间；不读取或展示电话信号、网络制式和电池状态。
+- 音乐展示与页面协调分别负责自己的生命周期。
 
 ## 模块架构与依赖
 
@@ -31,23 +31,14 @@ CarDashboardActivity
 ├── layout/
 │   ├── DashboardLayoutPolicy                      宽高、字号布局计算
 │   └── DashboardLayoutSpec                        控制栏与音乐侧栏尺寸
-├── status/
-│   ├── DashboardStatus                            默认互联网与电池快照
-│   ├── DashboardSimSignals                        SIM 监听、补偿读取与失败诊断
-│   ├── DashboardSignalReading                     测量时间仲裁
-│   ├── DashboardSimSignal                         不含身份信息的显示快照
-│   ├── DashboardNetworkGeneration                 系统网络类型映射
-│   ├── DashboardStatusIcons                       状态矢量绘制
-│   └── diagnostics/                               测量与展示对照、限频日志
 └── view/
     ├── DashboardWidgets / DashboardMetrics         共用控件、主题绑定和 dp 尺寸
-    ├── DashboardStatusPanel                       SIM、网络与电池显示
     └── DashboardMusicPanel                        曲目信息、进度与媒体操作
 ```
 
-`layout/` 不访问 Android 服务。`status/` 不依赖 Activity、SessionController 或媒体组件，
-采集失败通过调用方提供的日志回调报告。`view/` 只使用系统状态快照、媒体状态和外部操作回调，
-不拥有蓝牙、Wi-Fi 或投影会话。Activity 连接各组件，并在停止时释放监听、取消定时任务。
+`layout/` 不访问 Android 服务。`view/` 只使用媒体状态和外部操作回调，
+不拥有蓝牙、Wi-Fi 或投影会话。Activity 连接各组件，并在停止时取消媒体定时任务。
+时钟使用 Android `TextClock` 自动更新，不为时间显示开启电话权限、SIM监听或信号轮询。
 
 `DashboardWidgets` 的主题绑定只用于页面生命周期内常驻控件；反复重建的临时状态节点直接按
 当前调色板着色，避免主题回调表保留已移除 View。尺寸/密度/字号变化重建页面并恢复当前应用，
@@ -71,8 +62,7 @@ CarDashboardActivity
 ## 共享逻辑查询
 
 新增控件前复用 `DashboardWidgets.button/iconButton/label/column/rounded/dp`；新增间距先检查
-`DashboardMetrics`；信号范围和未知规则使用 `DashboardSignalReading`；网络代际使用
-`networkGeneration`；信号测量对照日志使用 `DashboardSignalSample` 和 `DashboardSignalReporter`。
+`DashboardMetrics`。
 显示密度使用 `DashboardDisplayMetrics`；任务可见性使用 `hasVisibleDashboardTask`；
 停止地图命令使用 `dashboardForceStopCommand`，显示资源生命周期使用 `DashboardDisplayLease`。
 组件命令使用 `dashboardActivityCommand`；页面共享值使用 `DashboardPageOwnership`；
@@ -81,12 +71,12 @@ CarDashboardActivity
 
 ## 验证边界
 
-JVM 回归位于 `ui/car/layout/` 和 `ui/car/status/`，覆盖布局边界、字号、信号测量新旧竞争和网络代际。
-Android 15 Robolectric 回归额外测量状态栏与音乐 View、检查 48dp 媒体按钮和点击分派，
-并以原生图形执行实际 22×15 像素信号 Drawable 的 0–4 格绘图。测试使用合并后的真实资源，
+JVM 回归位于 `ui/car/layout/` 和 `ui/car/projection/`，覆盖布局边界、字号及显示归属。
+Android 15 Robolectric 回归额外测量音乐 View、检查 48dp 媒体按钮和点击分派。
+测试使用合并后的真实资源，
 `robolectric.properties` 将默认 SDK 固定为 Gradle 已准备的 35，并隔离产品 Application 启动。
-编译与 JVM 回归不能证明车机真实渲染、触控、音频、信号与系统状态栏一致或首次回连成功。
-真实界面验收需在设备上检查日夜主题、1.3/1.5 字号、双 SIM/未知信号、矮屏滚动、应用恢复及长曲名。
+编译与 JVM 回归不能证明车机真实渲染、触控、音频或首次回连成功。
+真实界面验收需在设备上检查时间显示、日夜主题、1.3/1.5 字号、矮屏滚动、应用恢复及长曲名。
 
 2026-12-20 生命周期审查新增 37 项确定性回归，覆盖临时重绑、旧目标迟到销毁、失败延后释放、
 原地尺寸调整、页面 owner 隔离、过期启动、一次完成、同屏复用、采样隐私/限频和弱身份回收。

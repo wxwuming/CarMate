@@ -41,14 +41,9 @@ Do not drive or repeatedly select reverse to obtain logs.
 - Phone/Android/ROM and CarWith/CarLife versions, entry availability, permissions,
   Bluetooth/WLAN and active/bound network transports. Environment fields describe
   export time, not necessarily the state when the problem occurred.
-- While the built-in dashboard is visible, `DASHBOARD: SIM sample` records the
-  system's aggregate signal level, the level actually displayed after freshness
-  arbitration, LTE/NR component levels, sample age and listener registration
-  results. It reports initial and changed state plus a 60-second heartbeat; stable
-  polling and callback delivery do not create a log line on every update. Slots
-  are numbered from one. No subscription IDs, phone numbers, operator names,
-  cell identifiers or raw `SignalStrength.toString()` are collected. These are
-  runtime observations, not proof that the head unit rendered the same bars.
+- The built-in dashboard shows only the clock in its status area. It no longer
+  subscribes to SIM signal updates, polls phone status or emits `DASHBOARD: SIM
+  sample`. Older retained logs can still contain these historical numeric samples.
 - Dashboard task observations use `DASHBOARD: TASK` at map/back checks and natural
   page start, stop or focus loss. They contain fixed reasons, session display IDs
   and visibility booleans or `unknown` for the dashboard, embedded target and phone

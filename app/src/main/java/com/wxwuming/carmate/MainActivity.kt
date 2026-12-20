@@ -196,11 +196,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-    private val dashboardSignalPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-            proceedWithAudioChoice()
-        }
-
     private val projectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val data = result.data
@@ -968,7 +963,7 @@ class MainActivity : AppCompatActivity() {
         ensureBluetoothReady {
             if (pendingDetectionTarget != null) {
                 beginWithAudio(enabled = true)
-            } else if (!requestDashboardSignalPermission()) {
+            } else {
                 proceedWithAudioChoice()
             }
         }
@@ -1276,21 +1271,6 @@ class MainActivity : AppCompatActivity() {
             SessionController.startConnection(this)
             if (detectionTarget != null) showReceiverDetection()
         }
-    }
-
-    private fun requestDashboardSignalPermission(): Boolean {
-        if (usesCarWith() ||
-            !packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) ||
-            checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
-        ) {
-            return false
-        }
-        val prefs = getSharedPreferences("settings", Context.MODE_PRIVATE)
-        val key = "dashboard_signal_permission_requested"
-        if (prefs.getBoolean(key, false)) return false
-        prefs.edit().putBoolean(key, true).apply()
-        dashboardSignalPermissionLauncher.launch(Manifest.permission.READ_PHONE_STATE)
-        return true
     }
 
     private fun promptCancelConnecting() {

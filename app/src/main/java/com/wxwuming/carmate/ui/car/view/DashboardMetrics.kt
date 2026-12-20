@@ -36,9 +36,6 @@ internal object DashboardMetrics {
     /** GapMedium 对应的布局尺寸，单位 dp。 */
     const val GAP_MEDIUM = 12
 
-    /** SignalHeight 对应的布局尺寸，单位 dp。 */
-    const val SIGNAL_HEIGHT = 15
-
     /** GapLarge 对应的布局尺寸，单位 dp。 */
     const val GAP_LARGE = 16
 
@@ -47,18 +44,6 @@ internal object DashboardMetrics {
 
     /** HomeInset 对应的布局尺寸，单位 dp。 */
     const val HOME_INSET = 20
-
-    /** SignalWidth 对应的布局尺寸，单位 dp。 */
-    const val SIGNAL_WIDTH = 22
-
-    /** StatusIconHeight 对应的布局尺寸，单位 dp。 */
-    const val STATUS_ICON_HEIGHT = 24
-
-    /** StatusIconWidth 对应的布局尺寸，单位 dp。 */
-    const val STATUS_ICON_WIDTH = 26
-
-    /** NetworkRowHeight 对应的布局尺寸，单位 dp。 */
-    const val NETWORK_ROW_HEIGHT = 32
 
     /** BrandIconSize 对应的布局尺寸，单位 dp。 */
     const val BRAND_ICON_SIZE = 34
