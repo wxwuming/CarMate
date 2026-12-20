@@ -16,5 +16,9 @@
 记录并报告异常类型。普通MediaProjection路径随进程一起结束时，补偿在下次进程启动执行；
 不能声称Android会在强行停止后继续执行应用回调。独立shell是否存活仍受系统进程管理影响。
 
+`shizuku/diagnostics/MainAudioDiagnostics`只保留当前shell进程最近八条生命周期事实，记录收尾原因、
+恢复结果及音量读数；报告导出通过只读AIDL取得，不会启动采集或改变音量。旧进程消失时历史也消失，
+空快照不能作为已经恢复声音的结论。实车分组步骤见根目录`docs/VEHICLE-TEST-PROCEDURE-20261220.md`。
+
 纯JVM回归见`MediaVolumeLeaseTest`，覆盖日志中的82→0→82、异常退出补偿、失败保留和用户改音量。
 这些测试不替代手机上的划卡清理、声音输出与车机听感验证。

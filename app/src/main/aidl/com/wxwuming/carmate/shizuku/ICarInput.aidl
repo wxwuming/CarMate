@@ -71,4 +71,6 @@ interface ICarInput {
     boolean touchFrame(int displayId, in int[] ids, in int[] xs, in int[] ys);
     // 取消指定投影屏的全部触点。displayId为要取消的屏；返回是否成功，无手势时也为true。
     boolean cancelTouchFrame(int displayId);
+    // 只读取得当前独立进程的主媒体恢复诊断，无入参；返回有界固定字段，不触发采集或恢复。
+    String mainAudioDiagnostics();
 }

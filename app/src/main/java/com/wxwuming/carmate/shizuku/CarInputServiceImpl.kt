@@ -88,6 +88,10 @@ class CarInputServiceImpl(
         }
     }
 
+    /** 只读取得主媒体恢复事实，无入参；@return 当前独立进程的有界快照，非应用调用者返回unavailable。 */
+    override fun mainAudioDiagnostics(): String =
+        if (Binder.getCallingUid() == context.applicationInfo.uid) mainAudio.diagnosticSummary() else "unavailable"
+
     override fun navigationPlaybackState(owner: IBinder): Int {
         if (Binder.getCallingUid() != context.applicationInfo.uid) return NavigationPlaybackState.UNKNOWN.wireValue
         val identity = Binder.clearCallingIdentity()

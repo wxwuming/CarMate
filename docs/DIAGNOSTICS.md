@@ -44,6 +44,18 @@ Do not drive or repeatedly select reverse to obtain logs.
 - The built-in dashboard shows only the clock in its status area. It no longer
   subscribes to SIM signal updates, polls phone status or emits `DASHBOARD: SIM
   sample`. Older retained logs can still contain these historical numeric samples.
+- Vehicle retests add `BT-C: OPTIONS` for the selected Bluetooth experiments and
+  `DASHBOARD: TOUCH` for parsed contact peaks, routed contact counts, input-call
+  acceptance and cancellation reasons. Stable moves do not emit a line per frame.
+  These fields contain counts and local display IDs, without coordinates or app names.
+- `shizuku.mainAudio` is read only when exporting a report, from the already-bound
+  independent audio service. It keeps at most eight fixed lifecycle events with
+  volume indices and restore outcomes, so a surviving shell process can describe
+  cleanup after the application was killed. It neither starts capture nor restores
+  volume. A new shell process has no previous in-memory history; `unavailable` or
+  an empty history does not prove that recovery succeeded. Reasons use a validated
+  constant set, and the new redactor regressions preserve numeric evidence while
+  continuing to remove peer names and addresses.
 - Dashboard task observations use `DASHBOARD: TASK` at map/back checks and natural
   page start, stop or focus loss. They contain fixed reasons, session display IDs
   and visibility booleans or `unknown` for the dashboard, embedded target and phone

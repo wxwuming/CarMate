@@ -1,3 +1,4 @@
+/** 验证支持报告与固定诊断字段的脱敏边界，不放行设备身份或凭据。 */
 package com.wxwuming.carmate.diagnostics
 
 import org.junit.Assert.assertEquals
@@ -6,6 +7,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DiagnosticRedactorTest {
+    /** 新增音量和双指字段仅包含固定值，附带设备身份仍脱敏；无入参、无返回值。 */
+    @Test
+    fun vehicleRetestFactsRemainReadableWhilePeerIdentityIsRemoved() {
+        val facts = "shizuku.mainAudio=schema=1 scope=current_shell_process active=false " +
+            "attempts=1 starts=1 ends=1 reason=owner_died restoreOk=true volumeAfter=82\n" +
+            "DASHBOARD: TOUCH display=7 active=2 routed=2 accepted=true observedPeak=2 frames=15\n" +
+            "BT-C: OPTIONS schema=1 manualRefresh=true targetSelected=true profileDetach=false silentProbe=false"
+        val redactor = DiagnosticRedactor(listOf("Family Car"))
+        val safe = redactor.redact("$facts\n目标「Family Car」 address=AA:BB:CC:DD:EE:FF")
+        assertTrue(safe.contains(facts))
+        assertFalse(safe.contains("Family Car"))
+        assertFalse(safe.contains("AA:BB:CC:DD:EE:FF"))
+    }
     @Test
     fun sourceStartupDiagnosticsRetainFixedPortAndPermissionEvidence() {
         val text =

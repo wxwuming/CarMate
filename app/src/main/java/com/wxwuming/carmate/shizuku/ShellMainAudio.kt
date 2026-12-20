@@ -12,9 +12,12 @@ import android.media.AudioRecord
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import com.wxwuming.carmate.audio.MediaVolumeLease
 import com.wxwuming.carmate.audio.MediaVolumePort
+import com.wxwuming.carmate.shizuku.diagnostics.MainAudioCloseReason
+import com.wxwuming.carmate.shizuku.diagnostics.MainAudioDiagnostics
 
 /**
  * 实验：在 Shizuku shell 进程内通过 AudioPolicy + ROUTE_FLAG_LOOP_BACK 捕获系统主媒体音频，
@@ -37,6 +40,7 @@ internal class ShellMainAudio(
      * @param writer PCM管道写端。
      * @param unregister 撤销本次系统音频策略。
      * @param volume 本次独立静音租约。
+     * @param manager 仅用于收尾后只读核对音量的系统服务。
      */
     private class Stream(
         /** 调用者存活令牌。 */
@@ -51,10 +55,15 @@ internal class ShellMainAudio(
         val unregister: () -> Unit,
         /** 独立进程中的静音租约，调用者退出后也能恢复原音量。 */
         val volume: MediaVolumeLease,
+        /** 收尾后核对实际音量，不参与恢复目标选择。 */
+        val manager: AudioManager,
     )
 
     /** 当前唯一主媒体流，旧owner和旧读取线程不能释放其后继。 */
     private var stream: Stream? = null
+
+    /** 独立进程内的有界音量事实，应用被清理后仍可在重绑时读取。 */
+    private val diagnostics = MainAudioDiagnostics(SystemClock::uptimeMillis)
 
     /**
      * 创建本次采集并把静音附着到调用者存活期。
@@ -70,15 +79,18 @@ internal class ShellMainAudio(
         excludeUids: IntArray,
     ): ParcelFileDescriptor? {
         require(sampleRate in SUPPORTED_SAMPLE_RATES) { "Unsupported main audio sample rate" }
-        stream?.let(::retire)
+        stream?.let { retire(it, MainAudioCloseReason.REPLACED) }
+        diagnostics.opening()
         var unregister: (() -> Unit)? = null
         var volume: MediaVolumeLease? = null
         var recorder: AudioRecord? = null
+        var audioManager: AudioManager? = null
         var pipe: Array<ParcelFileDescriptor>? = null
-        val death = IBinder.DeathRecipient { close(owner) }
+        val death = IBinder.DeathRecipient { closeStream(owner, MainAudioCloseReason.OWNER_DIED) }
         return try {
             val shell = CaptureContext(context.createPackageContext("com.android.shell", 0))
             val manager = AudioManager::class.java.getDeclaredConstructor(Context::class.java).newInstance(shell)
+            audioManager = manager
             val (policy, mix) = createPolicy(shell, sampleRate, excludeUids)
             val policyType = policy.javaClass
             val managerType = AudioManager::class.java
@@ -98,9 +110,11 @@ internal class ShellMainAudio(
             owner.linkToDeath(death, 0)
             val volumeLease = createVolumeLease(manager)
             volume = volumeLease
-            val active = Stream(owner, death, record, descriptors[1], releasePolicy, volumeLease)
+            val active = Stream(owner, death, record, descriptors[1], releasePolicy, volumeLease, manager)
             stream = active
+            val volumeBeforeMute = readMediaVolume(manager)
             check(volumeLease.mute()) { "Main audio mute failed" }
+            diagnostics.started(volumeBeforeMute, readMediaVolume(manager))
             Thread({ copyPcm(active) }, "car-main-audio").apply {
                 isDaemon = true
                 start()
@@ -112,7 +126,8 @@ internal class ShellMainAudio(
             pipe?.forEach { runCatching { it.close() } }
             runCatching { recorder?.release() }
             runCatching { unregister?.invoke() }
-            volume?.restore()
+            val restored = volume?.restore()
+            diagnostics.ended(MainAudioCloseReason.OPEN_FAILED, restored, audioManager?.let(::readMediaVolume))
             Log.w(TAG, "Cannot open shell main audio", error)
             null
         }
@@ -121,11 +136,22 @@ internal class ShellMainAudio(
     /** 释放匹配owner的当前流；@param owner 本次调用者令牌；@return 无返回值。 */
     @Synchronized
     fun close(owner: IBinder) {
-        stream?.takeIf { it.owner == owner }?.let(::retire)
+        closeStream(owner, MainAudioCloseReason.EXPLICIT)
     }
 
-    /** 释放仍为当前实例的采集；@param active 需要退役的流；@return 无返回值。 */
-    private fun retire(active: Stream) {
+    /**
+     * 按调用者归属释放，并保留首先被观察到的收尾原因。
+     * @param owner 本次调用者令牌。
+     * @param reason 固定收尾原因。
+     * @return 无返回值。
+     */
+    @Synchronized
+    private fun closeStream(owner: IBinder, reason: String) {
+        stream?.takeIf { it.owner == owner }?.let { retire(it, reason) }
+    }
+
+    /** 释放当前采集；@param active 需要退役的流；@param reason 固定收尾原因；@return 无返回值。 */
+    private fun retire(active: Stream, reason: String) {
         if (stream !== active) return
         stream = null
         runCatching { active.owner.unlinkToDeath(active.death, 0) }
@@ -133,14 +159,22 @@ internal class ShellMainAudio(
         runCatching { active.writer.close() }
         runCatching { active.record.release() }
         runCatching { active.unregister() }
-        active.volume.restore()
+        val restored = active.volume.restore()
+        diagnostics.ended(reason, restored, readMediaVolume(active.manager))
     }
 
     /** 释放本服务全部主媒体资源，供升级自清调用；无入参、无返回值。 */
     @Synchronized
     fun closeAll() {
-        stream?.let(::retire)
+        stream?.let { retire(it, MainAudioCloseReason.SERVICE_CLOSED) }
     }
+
+    /** 返回本独立进程的只读诊断，无入参；新进程不保留先前进程的内存历史。 */
+    fun diagnosticSummary(): String = diagnostics.snapshot()
+
+    /** 读取诊断音量；@param manager 当前音频服务；@return 音量索引，系统不能读取时为null。 */
+    private fun readMediaVolume(manager: AudioManager): Int? =
+        runCatching { manager.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrNull()
 
     /**
      * 创建独立进程的音量租约，应用已在静音前同步保存恢复目标。
@@ -251,7 +285,7 @@ internal class ShellMainAudio(
             // Caller closed descriptor or recorder stopped.
         } finally {
             synchronized(this) {
-                if (stream === active) retire(active)
+                if (stream === active) retire(active, MainAudioCloseReason.PIPE_ENDED)
             }
         }
     }

@@ -509,6 +509,13 @@ class Iap2BluetoothClient(
      * @return 解析或检查的结果。
      */
     fun start(refreshAttempt: Boolean = false): Boolean {
+        if (!running || refreshAttempt) {
+            log(
+                "BT-C: OPTIONS schema=1 manualRefresh=$refreshAttempt targetSelected=${targetProvider() != null} " +
+                    "profileDetach=${AutoConnectPrefs.disconnectProfilesBeforeConnect(context)} " +
+                    "silentProbe=${BluetoothRecoveryPrefs.enabled(context)}",
+            )
+        }
         if (refreshAttempt) refreshRequested.set(true)
         // 用户点连接 / ACL 自动拉起：都打开一次探测窗口（客户端可能正处于暂停探测状态）
         probePolicy.arm(SystemClock.elapsedRealtime(), OutboundProbePolicy.USER_WINDOW_MILLIS)
