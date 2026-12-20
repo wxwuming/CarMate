@@ -43,9 +43,19 @@ class Iap2ServiceCacheTest {
         var probes = 0
         assertFalse(cache.resolve("aa", false, 0L) { true to false })
         assertFalse(cache.resolve("AA", false, 1L) { error("Same device should reuse its entry") })
-        assertTrue(cache.resolve("bb", false, 1L) { probes++; true to true })
+        assertTrue(
+            cache.resolve("bb", false, 1L) {
+                probes++
+                true to true
+            },
+        )
         cache.clear()
-        assertTrue(cache.resolve("aa", false, 2L) { probes++; true to true })
+        assertTrue(
+            cache.resolve("aa", false, 2L) {
+                probes++
+                true to true
+            },
+        )
         assertEquals(2, probes)
     }
 }

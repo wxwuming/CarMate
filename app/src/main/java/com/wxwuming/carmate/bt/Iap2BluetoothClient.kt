@@ -69,7 +69,7 @@ class Iap2BluetoothClient(
     private val onAwaitingReceiverTap: (String) -> Unit = {},
     private val wifiHandoffDetached: () -> Boolean = { false },
 ) {
-    /** 自动模式 SDP 闸门结论。 */
+    /** 自动模式 SDP 闸门结论；私有无参构造只允许创建下列固定实例。 */
     class SdpGate private constructor() {
         companion object {
             /** SDP 已声明 …caff。 */
@@ -147,6 +147,11 @@ class Iap2BluetoothClient(
          *  - 设备类别为车载音频；
          *  - 服务组合像车机：HFP 免提 + A2DP 接收 + MAP 通知（帕萨特 SDP 实测即此组合；
          *    耳机没有 MAP，手表通常没有 A2DP 接收）。误判的代价只是一次失败的 RFCOMM 尝试。
+         * @param hasIap2Service 是否发现明确的 iAP2 服务公告。
+         * @param deviceClass 系统蓝牙设备类别，未知时为空。
+         * @param rememberedReceiver 此前是否确实建立过 iAP2 链路。
+         * @param services 系统已缓存的远端服务 UUID 列表。
+         * @return 解析或检查的结果。
          */
         fun sdpGateDecision(
             hasIap2Service: Boolean,
@@ -165,6 +170,10 @@ class Iap2BluetoothClient(
          * 自动模式候选：SDP 缓存带 …caff 的排前，再接 [sdpGateDecision] 放行的例外（帕萨特这类不声明
          * …caff 的车机）；两者都没有时退化为全部已配对设备，由连接循环里的 SDP 闸门逐台判断。
          * 筛选后优先尝试 ACL 在线设备；同组保持原顺序。
+         * @param bonded 系统已配对设备集合。
+         * @param online 当前操作的 online 参数。
+         * @param gate 根据设备事实解析闸门的函数。
+         * @return 解析或检查的结果。
          */
         fun <T> autoCandidates(
             bonded: List<T>,
@@ -183,9 +192,19 @@ class Iap2BluetoothClient(
             return candidates.sortedByDescending(online)
         }
 
+        /**
+         * 判断标准蓝牙服务组合是否具备车机能力。
+         * @param services 系统已缓存的远端服务 UUID 列表。
+         * @return 解析或检查的结果。
+         */
         private fun looksLikeHeadUnit(services: List<UUID>): Boolean =
             HFP_HANDS_FREE_UUID in services && A2DP_SINK_UUID in services && MAP_NOTIFICATION_UUID in services
 
+        /**
+         * 格式化蓝牙设备类别用于诊断。
+         * @param deviceClass 系统蓝牙设备类别，未知时为空。
+         * @return 解析或检查的结果。
+         */
         fun describeDeviceClass(deviceClass: Int?): String =
             when (deviceClass) {
                 null -> "未知"
@@ -196,6 +215,8 @@ class Iap2BluetoothClient(
         /**
          * 目标设备 SDP 缓存摘要：已知蓝牙标准服务写简称，其余（含厂商私有 UUID）写全称。
          * 缓存未发现 …caff 不能证明服务不存在，车机也可能主动连接手机的 …cafe 服务。
+         * @param uuids 当前操作的 uuids 参数。
+         * @return 解析或检查的结果。
          */
         fun describeServices(uuids: List<UUID>): String {
             val names =
@@ -255,16 +276,19 @@ class Iap2BluetoothClient(
     /**
      * 设备是否提供配件端 iAP2 服务（…caff）：先读系统 uuids 缓存，缺失再
      * `fetchUuidsWithSdp` 触发一次 SDP 查询并等 `ACTION_UUID` 广播（超时按无服务）。
-     * 结论缓存到客户端停止——车机固件升级换 UUID 的场景由重启 App 覆盖。
+     * 最新公告优先于旧查询；未完成查询短暂退避，完成查询限时缓存，避免整轮固定旧结论。
      * 权限：start() 已校验 BLUETOOTH_CONNECT；uuids/fetchUuidsWithSdp 的
      * SecurityException 由 runCatching 吸收（探测失败按无服务处理，不断音频）。
+     * @param device 已经配对的目标蓝牙设备。
+     * @param diagnosticEpoch 本轮蓝牙诊断代次。
+     * @return 解析或检查的结果。
      */
     @SuppressLint("MissingPermission")
     private fun awaitIap2Service(
         device: BluetoothDevice,
         diagnosticEpoch: Long,
-    ): Boolean {
-        return iap2ServiceCache.resolve(
+    ): Boolean =
+        iap2ServiceCache.resolve(
             device.address,
             cachedUuids(device).contains(ACCESSORY_IAP2_UUID),
             SystemClock.elapsedRealtime(),
@@ -272,13 +296,20 @@ class Iap2BluetoothClient(
             val (completed, services) = probeServices(device, diagnosticEpoch)
             completed to services.contains(ACCESSORY_IAP2_UUID)
         }
-    }
 
+    /**
+     * 读取系统已经缓存的远端服务 UUID。
+     * @param device 已经配对的目标蓝牙设备。
+     * @return 解析或检查的结果。
+     */
     @SuppressLint("MissingPermission")
     private fun cachedUuids(device: BluetoothDevice): List<UUID> =
         runCatching { device.uuids?.map { it.uuid }.orEmpty() }.getOrDefault(emptyList())
 
-    /** 触发一次 SDP 并等结果；返回（是否在等待窗内返回，服务 UUID 列表）。 */
+    /** 触发一次 SDP 并等结果；返回（是否在等待窗内返回，服务 UUID 列表）。      * @param device 已经配对的目标蓝牙设备。
+     * @param diagnosticEpoch 本轮蓝牙诊断代次。
+     * @return 解析或检查的结果。
+     */
     @SuppressLint("MissingPermission")
     private fun probeServices(
         device: BluetoothDevice,
@@ -288,6 +319,12 @@ class Iap2BluetoothClient(
         val latch = java.util.concurrent.CountDownLatch(1)
         val receiver =
             object : android.content.BroadcastReceiver() {
+                /**
+                 * 处理当前查询目标的蓝牙服务广播。
+                 * @param receiverContext 系统广播回调提供的上下文。
+                 * @param intent 系统蓝牙广播。
+                 * @return 无返回值。
+                 */
                 override fun onReceive(
                     receiverContext: Context,
                     intent: android.content.Intent,
@@ -343,7 +380,10 @@ class Iap2BluetoothClient(
         return completed to uuids
     }
 
-    /** 指定目标的服务摘要只读缓存，实际的 SDP 查询由 RFCOMM 拨号发起。 */
+    /** 指定目标的服务摘要只读缓存，实际的 SDP 查询由 RFCOMM 拨号发起。      * @param device 已经配对的目标蓝牙设备。
+     * @param name 用于当前界面或日志的设备名称。
+     * @return 无返回值。
+     */
     private fun reportTargetServices(
         device: BluetoothDevice,
         name: String,
@@ -367,22 +407,44 @@ class Iap2BluetoothClient(
     /**
      * CarPlay 会话结束（推流终止）后调用：给一个短暂的探测宽限窗口——车上掉线时还能自动重连，
      * 车机已熄火（ACL 已断）时到点即停，不再整夜探测（2026-11-03/04 奇瑞日志）。
+     * @return 无返回值。
      */
     fun armAfterSessionEnd() {
         probePolicy.arm(SystemClock.elapsedRealtime(), OutboundProbePolicy.SESSION_END_GRACE_MILLIS)
     }
 
+    /**
+     * 为 Wi-Fi 交接失败的同一目标重新打开有界探测。
+     * @param address 本次设备的蓝牙地址。
+     * @return 无返回值。
+     */
     internal fun retryAfterWifiHandoff(address: String) {
         probePolicy.arm(SystemClock.elapsedRealtime(), OutboundProbePolicy.SESSION_END_GRACE_MILLIS, peer = address)
     }
 
+    /**
+     * 检查客户端是否还有有效探测窗口。
+     * 无入参。
+     * @return 解析或检查的结果。
+     */
     fun hasProbeWindow(): Boolean = running && probePolicy.hasOpenWindow(SystemClock.elapsedRealtime())
 
+    /**
+     * 按本轮 ACL 观察和探测窗口决定是否继续尝试。
+     * @param address 本次设备的蓝牙地址。
+     * @return 解析或检查的结果。
+     */
     fun canRetryAfterAclLoss(address: String?): Boolean {
         val acl = address?.let(BtAclTracker::observe) ?: return false
         return running && probePolicy.shouldProbe(acl, SystemClock.elapsedRealtime(), peer = address)
     }
 
+    /**
+     * 按地址限频查询蓝牙音频配置文件在线状态。
+     * @param address 本次设备的蓝牙地址。
+     * @param nowMillis 当前操作的 nowMillis 参数。
+     * @return 解析或检查的结果。
+     */
     private fun profileOnlineCached(
         address: String,
         nowMillis: Long,
@@ -397,6 +459,9 @@ class Iap2BluetoothClient(
     /**
      * 该设备此刻是否值得主动连：ACL 在线、或处于探测窗口内；ACL 状态未知（进程启动晚于
      * 车机连上）且窗口已过时，以 HFP/A2DP 是否在线兜底（节流，避免每轮都查）。
+     * @param device 已经配对的目标蓝牙设备。
+     * @param nowMillis 当前操作的 nowMillis 参数。
+     * @return 解析或检查的结果。
      */
     private fun probeAllowed(
         device: BluetoothDevice,
@@ -408,7 +473,9 @@ class Iap2BluetoothClient(
         return profileOnlineCached(device.address, nowMillis)
     }
 
-    /** 包住一次本应用发起的蓝牙链路操作（见 [OutboundProbePolicy.beginSelfLinkChange]）。 */
+    /** 包住一次本应用发起的蓝牙链路操作（见 [OutboundProbePolicy.beginSelfLinkChange]）。      * @param block 需要标记为本应用链路变更的操作。
+     * @return 解析或检查的结果。
+     */
     private inline fun <T> selfLinkChange(block: () -> T): T {
         probePolicy.beginSelfLinkChange(SystemClock.elapsedRealtime())
         try {
@@ -423,10 +490,20 @@ class Iap2BluetoothClient(
 
     val isRunning: Boolean get() = running
 
+    /**
+     * 检查蓝牙连接权限是否已授予。
+     * 无入参。
+     * @return 解析或检查的结果。
+     */
     fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) ==
             PackageManager.PERMISSION_GRANTED
 
+    /**
+     * 启动或唤醒本轮蓝牙客户端。
+     * 无入参。
+     * @return 解析或检查的结果。
+     */
     fun start(): Boolean {
         // 用户点连接 / ACL 自动拉起：都打开一次探测窗口（客户端可能正处于暂停探测状态）
         probePolicy.arm(SystemClock.elapsedRealtime(), OutboundProbePolicy.USER_WINDOW_MILLIS)
@@ -487,6 +564,12 @@ class Iap2BluetoothClient(
         return true
     }
 
+    /**
+     * 在当前客户端代次内依次尝试允许探测的设备。
+     * @param myGeneration 启动此任务的客户端代次。
+     * @param diagnosticEpoch 本轮蓝牙诊断代次。
+     * @return 无返回值。
+     */
     @SuppressLint("MissingPermission")
     private fun connectLoop(
         myGeneration: Long,
@@ -672,6 +755,8 @@ class Iap2BluetoothClient(
      * 候选设备：优先 SDP 缓存里带配件端 UUID 的已配对设备，加上 SDP 闸门放行的例外（见 [autoCandidates]）；
      * 缓存缺失时退化为全部已配对设备（connect 时的 SDP 查询会自行过滤）。
      * 指定了目标车机时**只返回该设备**（用户配对了多台车机时避免误连）。
+     * @param adapter 当前操作的 adapter 参数。
+     * @return 解析或检查的结果。
      */
     @SuppressLint("MissingPermission")
     private fun candidateDevices(adapter: android.bluetooth.BluetoothAdapter): List<BluetoothDevice> {
@@ -717,6 +802,16 @@ class Iap2BluetoothClient(
         }
     }
 
+    /**
+     * 仲裁并执行单次 RFCOMM 出站拨号。
+     * @param device 已经配对的目标蓝牙设备。
+     * @param name 用于当前界面或日志的设备名称。
+     * @param myGeneration 启动此任务的客户端代次。
+     * @param diagnosticEpoch 本轮蓝牙诊断代次。
+     * @param boundedDial 是否对本次拨号使用现有超时边界。
+     * @param targetServicesReported 本轮已经输出服务摘要的设备集合。
+     * @return 解析或检查的结果。
+     */
     @SuppressLint("MissingPermission")
     private fun tryConnect(
         device: BluetoothDevice,
@@ -827,6 +922,12 @@ class Iap2BluetoothClient(
         return null
     }
 
+    /**
+     * 使超时拨号失效并释放其通道。
+     * @param socket 本次操作所属的出站 socket。
+     * @param pending 本次拨号仍然有效的原子状态。
+     * @return 无返回值。
+     */
     private fun expireDial(
         socket: BluetoothSocket,
         pending: AtomicBoolean,
@@ -842,12 +943,25 @@ class Iap2BluetoothClient(
             }
     }
 
+    /**
+     * 关闭当前出站通道并释放仲裁占用。
+     * @param socket 本次操作所属的出站 socket。
+     * @return 无返回值。
+     */
     private fun closeOutbound(socket: BluetoothSocket) {
         currentSocket.compareAndSet(socket, null)
         runCatching { socket.close() }
         BtSessionGate.outboundFinished(socket)
     }
 
+    /**
+     * 记录单次失败并更新该设备的回连等待策略。
+     * @param device 已经配对的目标蓝牙设备。
+     * @param name 用于当前界面或日志的设备名称。
+     * @param error 当前操作的 error 参数。
+     * @param elapsedMs 本次操作耗时，单位毫秒。
+     * @return 无返回值。
+     */
     private fun noteConnectFailure(
         device: BluetoothDevice,
         name: String,
@@ -873,6 +987,11 @@ class Iap2BluetoothClient(
         onAwaitingReceiverTap(name)
     }
 
+    /**
+     * 在已连接的 RFCOMM 上运行发送端会话。
+     * @param socket 本次操作所属的出站 socket。
+     * @return 无返回值。
+     */
     @SuppressLint("MissingPermission")
     private fun runSession(socket: BluetoothSocket) {
         val myGeneration = generation.get()
@@ -947,6 +1066,8 @@ class Iap2BluetoothClient(
      *
      * [eaStopReason] 非空时先结束本轮 EA 会话（0xEA01，见 [retireControlLink]）；
      * 为 null 时立即关闭，供 AirPlay 配对前复现控制通道退役状态。
+     * @param eaStopReason 可为空的会话退役原因。
+     * @return 无返回值。
      */
     fun detachCurrentSession(eaStopReason: String? = null) {
         val channel = activeChannel.getAndSet(null)
@@ -963,6 +1084,11 @@ class Iap2BluetoothClient(
         log("BT-C: 已主动断开当前控制会话")
     }
 
+    /**
+     * 停止客户端并作废旧代次的任务。
+     * 无入参。
+     * @return 无返回值。
+     */
     fun stop() {
         running = false
         // 递增世代：即便有线程卡在 connect()，事后也会因世代不符自杀，不会在下次启动时复活
@@ -977,6 +1103,12 @@ class Iap2BluetoothClient(
         log("BT-C: 已停止")
     }
 
+    /**
+     * 等待本轮唤醒信号或有界轮询时限。
+     * @param wake 当前轮次的唤醒信号。
+     * @param millis 当前操作的 millis 参数。
+     * @return 无返回值。
+     */
     private fun awaitProbe(
         wake: CountDownLatch,
         millis: Long,
@@ -992,6 +1124,10 @@ class Iap2BluetoothClient(
  * 只有本代 [Iap2BluetoothClient] 仍拥有当前通道、仍在运行、且未被新的 start/stop
  * 换代时，端点前断开才计入「对端秒断」退避。主动 [Iap2BluetoothClient.detachCurrentSession]
  * 会把 activeChannel 取空，旧代 stop() 也会先取空再递增 generation，因此都不会误触发 30 秒暂停。
+ * @param ownedChannel 当前操作的 ownedChannel 参数。
+ * @param running 当前操作的 running 参数。
+ * @param sameGeneration 当前操作的 sameGeneration 参数。
+ * @return 解析或检查的结果。
  */
 internal fun countsAsPostConnectDrop(
     ownedChannel: Boolean,
@@ -1002,6 +1138,10 @@ internal fun countsAsPostConnectDrop(
 /**
  * 是否在握手/等回连前断开车机的经典蓝牙通话/媒体配置文件（HFP/A2DP）。
  * 每轮连接对同一车机最多执行一次，避免反复断开造成 ACL 震荡；默认两者均为 false，保留原连接。
+ * @param detectionDisconnect 能力探测策略是否要求断开配置文件。
+ * @param userSettingDisconnect 用户是否显式要求断开配置文件。
+ * @param alreadyTried 本轮是否已经执行过断开。
+ * @return 解析或检查的结果。
  */
 internal fun shouldDisconnectBluetoothProfiles(
     detectionDisconnect: Boolean,
@@ -1012,6 +1152,9 @@ internal fun shouldDisconnectBluetoothProfiles(
 /**
  * 候选设备在线判定：ACL 状态已知时直接采用；进程晚于车机连接启动（ACL 未知）时，
  * 回退到配置文件（HFP/A2DP）在线状态，避免先在离线手表/耳机上耗掉数秒 SDP 超时。
+ * @param aclConnected 当前操作的 aclConnected 参数。
+ * @param profileOnline 音频配置文件是否在线。
+ * @return 解析或检查的结果。
  */
 internal fun isCandidateOnline(
     aclConnected: Boolean?,
@@ -1034,6 +1177,11 @@ object BtSessionGate {
     internal val outboundPaused: Boolean
         get() = synchronized(lock) { inbound || preemptingInbound || outbound != null || sessionActive }
 
+    /**
+     * 在没有有效会话占用时仲裁入站连接。
+     * 无入参。
+     * @return 解析或检查的结果。
+     */
     internal fun admitInbound(): Boolean {
         val preemptTarget: Closeable
         synchronized(lock) {
@@ -1067,10 +1215,23 @@ object BtSessionGate {
         }
     }
 
+    /**
+     * 释放入站仲裁占用。
+     * 无入参。
+     * @return 无返回值。
+     */
     internal fun inboundFinished() {
         synchronized(lock) { inbound = false }
     }
 
+    /**
+     * 为当前出站拨号登记唯一仲裁占用。
+     * @param socket 本次操作所属的出站 socket。
+     * @param pending 本次拨号仍然有效的原子状态。
+     * @param preempted 拨号已经被入站连接抢占的原子状态。
+     * @param wifiHandoffDetached Wi-Fi 交接是否已持有当前会话。
+     * @return 解析或检查的结果。
+     */
     internal fun beginOutbound(
         socket: Closeable,
         pending: AtomicBoolean? = null,
@@ -1085,6 +1246,11 @@ object BtSessionGate {
             true
         }
 
+    /**
+     * 只释放属于指定 socket 的出站占用。
+     * @param socket 本次操作所属的出站 socket。
+     * @return 无返回值。
+     */
     internal fun outboundFinished(socket: Closeable) {
         synchronized(lock) {
             if (outbound === socket) {
@@ -1095,6 +1261,13 @@ object BtSessionGate {
         }
     }
 
+    /**
+     * 执行已登记的拨号并在完成后检查是否被抢占或超时。
+     * @param pending 本次拨号仍然有效的原子状态。
+     * @param preempted 拨号已经被入站连接抢占的原子状态。
+     * @param connect 执行系统连接的操作。
+     * @return 无返回值。
+     */
     internal fun connectOutbound(
         pending: AtomicBoolean,
         preempted: AtomicBoolean? = null,
@@ -1119,7 +1292,10 @@ object BtSessionGate {
         if (!pending.getAndSet(false)) throw SocketTimeoutException("RFCOMM dial timeout")
     }
 
-    /** 超时先让迟到的 connect() 结果失效，确认 socket 关闭后才允许下一条通道。 */
+    /** 超时先让迟到的 connect() 结果失效，确认 socket 关闭后才允许下一条通道。      * @param socket 本次操作所属的出站 socket。
+     * @param pending 本次拨号仍然有效的原子状态。
+     * @return 解析或检查的结果。
+     */
     internal fun expireOutbound(
         socket: Closeable,
         pending: AtomicBoolean,
