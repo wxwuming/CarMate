@@ -328,6 +328,89 @@ class ScreenOwnershipIntegrationTest {
         assertTrue(harness.releasePayloads.isEmpty())
     }
 
+    /** 回放500临时借屏在未知、MBUX和VW上的释放、去重及明确归还；无入参、无返回值。 */
+    @Test
+    fun userInitiatedBorrowReleasesAcrossIdentitiesAndRestoresOnExplicitReturn() {
+        val receivers =
+            listOf(
+                ReceiverProfile.Signals(),
+                ReceiverProfile.Signals(manufacturer = "Mercedes-Benz", model = "MB_D-M2-6"),
+                ReceiverProfile.Signals(manufacturer = "Volkswagen", model = "VW4131"),
+            )
+        for (signals in receivers) {
+            for (returnWithUi in listOf(false, true)) {
+                val harness = Harness(ReceiverCompatibility.resolve(signals, preset = VehiclePreset.AUTO))
+                var releases = 0
+                val handoff =
+                    harness.installHandoff { _, _ ->
+                        releases++
+                        harness.videoRunning = false
+                        ScreenHandoffRelease.Outcome.Released
+                    }
+                harness.recovery = {
+                    harness.videoRunning = true
+                    harness.modes.onScreenStreamRestored()
+                    RecoveryOutcome.RESTORED
+                }
+                val borrow = ScreenBorrowReplay.request(constraint = ModeArbiter.CONSTRAINT_USER_INITIATED)
+
+                harness.change(borrow)
+                harness.change(borrow)
+
+                assertEquals(1, releases)
+                assertTrue(handoff.awaitingRebuild)
+                assertFalse(harness.modes.phoneOwnsScreen)
+                assertTrue(harness.modes.phoneOwnsAudio)
+                assertNull("500借屏不能启用CONTINUE高约束实验", harness.modes.screenBorrowTicket)
+                assertEquals(0, harness.recoveryCalls)
+                if (returnWithUi) {
+                    harness.queueUiRequest()
+                    harness.runNextControl()
+                } else {
+                    harness.change(ScreenBorrowReplay.request(ModeArbiter.TRANSFER_UNBORROW))
+                }
+
+                assertEquals(1, harness.recoveryCalls)
+                assertFalse(handoff.awaitingRebuild)
+                assertTrue(harness.modes.phoneOwnsScreen)
+                assertTrue(harness.modes.phoneOwnsAudio)
+                assertTrue(harness.videoRunning)
+            }
+        }
+    }
+
+    /** 500借屏不改变默认暂停、启动状态或应答代次守卫；无入参、无返回值。 */
+    @Test
+    fun userInitiatedBorrowPreservesPauseAndRejectsLateAcknowledgement() {
+        val params = ScreenBorrowReplay.request(constraint = ModeArbiter.CONSTRAINT_USER_INITIATED)
+        val paused = Harness()
+        paused.change(params)
+        assertNull(paused.handoff)
+        assertTrue(paused.videoRunning)
+        assertFalse(paused.modes.phoneOwnsScreen)
+
+        val initial = Harness()
+        initial.modes.applyInitial(params)
+        assertNull(initial.modes.screenHandoffTicket)
+        initial.installHandoff { _, _ -> error("初始归属不能拆流") }
+        initial.change(params)
+
+        for (returnBeforeAck in listOf(false, true)) {
+            val harness = Harness()
+            harness.installHandoff { _, _ -> error("迟到应答不能拆流") }
+            harness.acknowledge = {
+                if (returnBeforeAck) {
+                    harness.modes.onChangeModes(ScreenBorrowReplay.request(ModeArbiter.TRANSFER_UNBORROW))
+                } else {
+                    harness.generation++
+                }
+                true
+            }
+            harness.change(params)
+            assertFalse(harness.handoff!!.awaitingRebuild)
+        }
+    }
+
     /** 归还声明应答前再次独占主屏时保持等待，只在下一次明确归还后恢复，无返回值。 */
     @Test
     fun renewedBorrowBeforeReturnAckKeepsVideoStopped() {
