@@ -4777,25 +4777,38 @@ object SessionController {
                                     attempt.input.claimLease,
                                 )
 
+                        /** 收尾并保留具体原因。@param attempt 本轮。@param client 本轮客户端。@return 无返回值。 */
                         override fun setupRejected(
                             attempt: Attempt,
                             client: AirPlayClient,
                         ) {
-                            ui.phase(t(R.string.sc_setup_rejected))
-                            ConnectionDiagnostics.timeline.finish(attempt.diagnosticAttempt, DiagnosticCode.SETUP_FAILED, true)
+                            if (!attempt.scope.isCurrent || currentClient !== client) {
+                                client.close()
+                                return
+                            }
+                            ConnectionDiagnostics.timeline.abandon(
+                                attempt.diagnosticAttempt,
+                                cancelled = !attempt.scope.isActive,
+                                fallback = DiagnosticCode.SETUP_FAILED,
+                            )
+                            val cause = ConnectionDiagnostics.timeline.snapshot()
+                                ?.takeIf { it.id == attempt.diagnosticAttempt }?.code ?: DiagnosticCode.SETUP_FAILED
+                            if (cause == DiagnosticCode.SETUP_FAILED) {
+                                ui.phase(t(R.string.sc_setup_rejected))
+                                ui.hint { t(R.string.sc_setup_rejected_hint) }
+                            }
                             val tripped =
                                 usb == null &&
                                     recordAutoReconnectOutcome(
                                         attempt.diagnosticAttempt,
-                                        DiagnosticCode.SETUP_FAILED,
+                                        cause,
                                         attempt.input.peerAddress,
                                     )
                             appendLog("AIRPLAY: 会话建立失败——主动关闭控制通道，本轮结束")
-                            ui.hint { t(R.string.sc_setup_rejected_hint) }
                             runCatching { client.close() }
                             if (tripped) {
                                 appContext?.let { app ->
-                                    Bg.run("auto-reconnect-trip") { disconnect(app, DiagnosticCode.SETUP_FAILED) }
+                                    Bg.run("auto-reconnect-trip") { disconnect(app, cause) }
                                 }
                             }
                         }

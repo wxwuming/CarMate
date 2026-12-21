@@ -1418,8 +1418,11 @@ class AirPlayClient(
      * 2026-10-11 奥迪实测教训：只提议 ["videoPlayback"] 时车机返回
      * enabledFeatures=[]（视频管线未启用），随后的屏幕流 SETUP 被 400。
      * 清单对照 catplay（真车验证的发送端，含 viewAreas/uiContext 等视频必需项）。
+     * 无入参；返回本轮有效会话配置，取消、连接更替或建立失败时返回null。
      */
     fun runSetup(): SetupInfo? {
+        val setupEpoch = connectionEpoch
+        if (cancelled || controlChannelClosed || !isConnectionCurrent(setupEpoch)) return null
         // 同一 client 实例会被重试路径复用：计数按「本轮会话」重置，放在会话起点而不是 close()
         // （close() 与事件读取线程的汇总日志并发，先清会把刚结束那轮的统计抹掉）。
         modesAckCounts.clear()
@@ -1451,6 +1454,10 @@ class AirPlayClient(
             log("AIRPLAY: 计时服务未启动（继续，但媒体时钟无法同步）")
         }
         if (policy.authSetupBeforeSession) runAuthSetup()
+        if (cancelled || controlChannelClosed || !isConnectionCurrent(setupEpoch)) {
+            log("AIRPLAY: 初始 SETUP 已取消——准备期间控制连接已失效")
+            return null
+        }
         val wifiMac =
             if (policy.reportWifiMacInSetup) {
                 WifiMacResolver.resolve(socket?.localAddress).also { resolved ->
@@ -1496,6 +1503,7 @@ class AirPlayClient(
                             log("GS3: AirPlay SETUP 已发出，进入网络交接窗口——继续等待 RECORD")
                         }
                     },
+                    expectedEpoch = setupEpoch,
                 )
             } catch (error: IOException) {
                 initialSetupWritten.set(false)

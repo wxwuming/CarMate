@@ -1,3 +1,4 @@
+/** 验证连接时间线的轮次隔离、失败归因、媒体里程碑及并发投递顺序。 */
 package com.wxwuming.carmate.diagnostics
 
 import com.wxwuming.carmate.bt.ReconnectCircuitBreaker
@@ -16,6 +17,28 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 class ConnectionTimelineTest {
+    /** SETUP因丢网结束时保留具体原因，正常拒绝及用户停止仍各自归因；无入参、无返回值。 */
+    @Test
+    fun setupFailureFallbackKeepsNetworkLossAndSeparatesUserStop() {
+        val lost = timeline.begin("network_loss")
+        timeline.stage(lost, ConnectionStage.SETUP)
+        timeline.issue(lost, DiagnosticCode.WIFI_LOST)
+        timeline.abandon(lost, cancelled = false, fallback = DiagnosticCode.SETUP_FAILED)
+        assertEquals(DiagnosticCode.WIFI_LOST, timeline.snapshot()!!.code)
+
+        val rejected = timeline.begin("receiver_rejected")
+        timeline.stage(rejected, ConnectionStage.SETUP)
+        timeline.abandon(lost, cancelled = false, fallback = DiagnosticCode.SETUP_FAILED)
+        assertEquals(rejected, timeline.snapshot()!!.id)
+        assertNull(timeline.snapshot()!!.code)
+        timeline.abandon(rejected, cancelled = false, fallback = DiagnosticCode.SETUP_FAILED)
+        assertEquals(DiagnosticCode.SETUP_FAILED, timeline.snapshot()!!.code)
+
+        val stopped = timeline.begin("user_stop")
+        timeline.stage(stopped, ConnectionStage.SETUP)
+        timeline.abandon(stopped, cancelled = true, fallback = DiagnosticCode.SETUP_FAILED)
+        assertEquals(DiagnosticCode.USER_STOP, timeline.snapshot()!!.code)
+    }
     private var now = 0L
     private var ids = 0
     private val records = mutableListOf<String>()
