@@ -53,14 +53,15 @@ internal fun wifiRequestDiagnostic(
 ): String {
     require(event in setOf(WifiRequestEvent.REQUEST, WifiRequestEvent.BOUND, WifiRequestEvent.LOST, WifiRequestEvent.RELEASE))
     require(
-        source in setOf(
-            WifiRequestSource.PRIVATE,
-            WifiRequestSource.EXISTING,
-            WifiRequestSource.VERIFIED,
-            WifiRequestSource.RELEASE,
-            WifiRequestSource.REPLACED,
-            WifiRequestSource.DISCOVERY,
-        ),
+        source in
+            setOf(
+                WifiRequestSource.PRIVATE,
+                WifiRequestSource.EXISTING,
+                WifiRequestSource.VERIFIED,
+                WifiRequestSource.RELEASE,
+                WifiRequestSource.REPLACED,
+                WifiRequestSource.DISCOVERY,
+            ),
     )
     return "WiFi: REQUEST schema=1 event=$event source=$source request=${stamp.requestId} " +
         "linkGeneration=${stamp.bindingId} bound=${stamp.bound} networkHandle=${networkHandle ?: "none"}"

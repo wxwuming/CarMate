@@ -11,9 +11,10 @@ class DiagnosticRedactorTest {
     @Test
     fun networkRequestGenerationsRemainReadableWithoutWeakeningPrivateBindingRedaction() {
         val facts = "WiFi: REQUEST schema=1 event=lost source=private request=7 linkGeneration=3 bound=false networkHandle=1778116460544"
-        val safe = DiagnosticRedactor(listOf("Family Car")).redact(
-            "$facts\nSSID=Family Car address=AA:BB:CC:DD:EE:FF binding=private-index bindingId=private-id",
-        )
+        val safe =
+            DiagnosticRedactor(listOf("Family Car")).redact(
+                "$facts\nSSID=Family Car address=AA:BB:CC:DD:EE:FF binding=private-index bindingId=private-id",
+            )
         assertTrue(safe.contains(facts))
         for (identity in listOf("Family Car", "AA:BB:CC:DD:EE:FF", "private-index", "private-id")) {
             assertFalse(safe.contains(identity))

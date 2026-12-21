@@ -1,9 +1,6 @@
 /** 确定性回放网络失效提交与后继绑定交错，验证锁外旧资源收尾不会误伤恢复或新请求。 */
 package com.wxwuming.carmate.net
 
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -11,6 +8,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** 网络回调归属与两阶段处理的并发回归；无构造入参，不依赖Android网络服务或接收端身份。 */
 class NetworkLossDeliveryTest {
@@ -35,31 +35,33 @@ class NetworkLossDeliveryTest {
             val executor = Executors.newFixedThreadPool(WORKERS)
             binding.replaceRequest(owner)
             assertTrue(binding.bind(owner, oldNetwork))
-            val effects = NetworkLossEffects(
-                commit = {
-                    assertTrue(Thread.holdsLock(binding))
-                    capturedClient = currentClient.also { it.cancelled = true }
-                    enteredCommit.countDown()
-                    assertTrue(finishCommit.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
-                    phase = "lost-a"
-                },
-                afterCommit = { stillLost ->
-                    assertFalse(Thread.holdsLock(binding))
-                    requireNotNull(capturedClient).closed = true
-                    if (stillLost()) phase = "lost-a-hint"
-                },
-            )
+            val effects =
+                NetworkLossEffects(
+                    commit = {
+                        assertTrue(Thread.holdsLock(binding))
+                        capturedClient = currentClient.also { it.cancelled = true }
+                        enteredCommit.countDown()
+                        assertTrue(finishCommit.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                        phase = "lost-a"
+                    },
+                    afterCommit = { stillLost ->
+                        assertFalse(Thread.holdsLock(binding))
+                        requireNotNull(capturedClient).closed = true
+                        if (stillLost()) phase = "lost-a-hint"
+                    },
+                )
             try {
                 val loss = executor.submit<NetworkBindingStamp?> { binding.dispatchLost(owner, oldNetwork, effects.commit) }
                 assertTrue(enteredCommit.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
-                val replacement = executor.submit {
-                    successorStarted.countDown()
-                    binding.replaceRequest(successor)
-                    assertTrue(binding.bind(successor, newNetwork))
-                    currentClient = newClient
-                    phase = "connected-b"
-                    successorBound.countDown()
-                }
+                val replacement =
+                    executor.submit {
+                        successorStarted.countDown()
+                        binding.replaceRequest(successor)
+                        assertTrue(binding.bind(successor, newNetwork))
+                        currentClient = newClient
+                        phase = "connected-b"
+                        successorBound.countDown()
+                    }
                 assertTrue(successorStarted.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
                 assertFalse("${owner.receiver}: 后继不能越过A的状态提交", successorBound.await(BLOCK_CHECK_MS, TimeUnit.MILLISECONDS))
                 finishCommit.countDown()
@@ -167,17 +169,19 @@ class NetworkLossDeliveryTest {
         binding.replaceRequest(owner)
         binding.bind(owner, network)
         val executor = Executors.newSingleThreadExecutor()
-        val effects = NetworkLossEffects(
-            commit = { assertTrue(Thread.holdsLock(binding)) },
-            afterCommit = { stillLost ->
-                assertTrue(stillLost())
-                executor.submit {
-                    binding.replaceRequest(next)
-                    assertTrue(binding.bind(next, network))
-                }.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                assertFalse(stillLost())
-            },
-        )
+        val effects =
+            NetworkLossEffects(
+                commit = { assertTrue(Thread.holdsLock(binding)) },
+                afterCommit = { stillLost ->
+                    assertTrue(stillLost())
+                    executor
+                        .submit {
+                            binding.replaceRequest(next)
+                            assertTrue(binding.bind(next, network))
+                        }.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    assertFalse(stillLost())
+                },
+            )
         try {
             val stamp = requireNotNull(binding.dispatchLost(owner, network, effects.commit))
             effects.afterCommit { binding.stillLost(stamp) }
@@ -196,13 +200,14 @@ class NetworkLossDeliveryTest {
         var releasedOwner: Request? = null
         var releasedStamp: NetworkBindingStamp? = null
         lateinit var binding: NetworkBinding<Any, Request>
-        binding = NetworkBinding({ true }, { true }, { retired, stamp ->
-            assertFalse(Thread.holdsLock(binding))
-            releasedOwner = retired
-            binding.replaceRequest(successor)
-            assertTrue(binding.bind(successor, network))
-            releasedStamp = stamp
-        })
+        binding =
+            NetworkBinding({ true }, { true }, { retired, stamp ->
+                assertFalse(Thread.holdsLock(binding))
+                releasedOwner = retired
+                binding.replaceRequest(successor)
+                assertTrue(binding.bind(successor, network))
+                releasedStamp = stamp
+            })
         binding.replaceRequest(owner, "projection")
         binding.bind(owner, network)
         val lease = binding.discoveryLease()

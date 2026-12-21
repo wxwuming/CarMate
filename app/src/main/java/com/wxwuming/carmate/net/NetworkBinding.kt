@@ -51,7 +51,10 @@ internal class NetworkBinding<N : Any, R : Any>(
      * @return 包含确切退役回调和新旧代次的替换结果。
      */
     @Synchronized
-    fun replaceAndSnapshot(next: R?, localSsid: String? = null): NetworkRequestChange<R> {
+    fun replaceAndSnapshot(
+        next: R?,
+        localSsid: String? = null,
+    ): NetworkRequestChange<R> {
         val before = snapshot()
         val previous = request
         requestId = Math.incrementExact(requestId)
@@ -86,10 +89,11 @@ internal class NetworkBinding<N : Any, R : Any>(
 
     /** 先作废失效请求再注销，防止旧回调重新绑定。@param owner 发现所属请求。@return 是否已撤回。 */
     private fun retireLostRequest(owner: R): Boolean {
-        val change = synchronized(this) {
-            if (request !== owner || privateSsid == null || network != null) return false
-            replaceAndSnapshot(null)
-        }
+        val change =
+            synchronized(this) {
+                if (request !== owner || privateSsid == null || network != null) return false
+                replaceAndSnapshot(null)
+            }
         unregister(owner, change.previousStamp)
         return true
     }
@@ -107,7 +111,10 @@ internal class NetworkBinding<N : Any, R : Any>(
      * @return 成功绑定时的快照；请求过期或系统拒绝绑定时返回null。
      */
     @Synchronized
-    fun bindAndSnapshot(owner: R, candidate: N): NetworkBindingStamp? {
+    fun bindAndSnapshot(
+        owner: R,
+        candidate: N,
+    ): NetworkBindingStamp? {
         if (request !== owner || !bindProcess(candidate)) return null
         if (network != candidate) {
             link = Any()
@@ -149,7 +156,11 @@ internal class NetworkBinding<N : Any, R : Any>(
      * @return 实际接收失效时的代次；过期/重复/其他网络事件返回null。
      */
     @Synchronized
-    fun dispatchLost(owner: R, lost: N, commit: () -> Unit): NetworkBindingStamp? {
+    fun dispatchLost(
+        owner: R,
+        lost: N,
+        commit: () -> Unit,
+    ): NetworkBindingStamp? {
         if (!this.lost(owner, lost)) return null
         val stamp = snapshot()
         commit()

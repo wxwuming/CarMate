@@ -71,7 +71,10 @@ Android的onLost含“断开或不再满足请求”，因此提示改为“投�
 独立Reviewer审查实际diff，认可原子提交、锁外精确资源关闭及现有锁序，发现内部discovery退役漏记日志后已修正。
 跨身份回放包含未知、Mercedes-Benz及Volkswagen；正常重复可用、无关网络、退役回调、用户取消、
 同句柄恢复、重复失效和主动无效检查均有边界。没有把单端失败泛化为默认强制恢复策略。
-测试和构建结果在完成统一验证后补记；不把本地回归通过表述为实车已连接。
+单次统一Gradle验证通过：669项定向回归0失败/错误/跳过，standard debug/release编译、Spotless Apply、
+release lint及正式签名1223构建成功；lint为0 Error/Fatal、267 Warning、2 Information。
+APK版本、散列、签名及检查范围见[1223构建记录](VEHICLE-TEST-BUILD-20261221-1223.md)。
+没有将本地回归通过表述为实车已连接。
 
 ## 下次先验连接
 
