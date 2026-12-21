@@ -414,7 +414,12 @@ class ScreenOwnershipIntegrationTest {
     fun everyLegalBorrowReleasesAndRecoverySkipsLegacyReturnExperiments() {
         for (strategy in ScreenReturnStrategy.entries) {
             for (priority in listOf(ModeArbiter.PRIORITY_NICE_TO_HAVE, ModeArbiter.PRIORITY_USER_INITIATED)) {
-                for (constraint in listOf(null, ModeArbiter.CONSTRAINT_ANYTIME, ModeArbiter.CONSTRAINT_USER_INITIATED, ModeArbiter.CONSTRAINT_NEVER)) {
+                for (constraint in listOf(
+                    null,
+                    ModeArbiter.CONSTRAINT_ANYTIME,
+                    ModeArbiter.CONSTRAINT_USER_INITIATED,
+                    ModeArbiter.CONSTRAINT_NEVER,
+                )) {
                     val harness = Harness()
                     harness.screenReturn = strategy
                     var released = 0

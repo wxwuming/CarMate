@@ -381,11 +381,12 @@ fun CarDisplaySettingsScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     AirySegmentedControl(
-                        options = listOf(
-                            ScreenBorrowMode.PAUSE to stringResource(R.string.cds_borrow_pause),
-                            ScreenBorrowMode.CONTINUE to stringResource(R.string.cds_borrow_continue),
-                            ScreenBorrowMode.RELEASE to stringResource(R.string.cds_borrow_release),
-                        ),
+                        options =
+                            listOf(
+                                ScreenBorrowMode.PAUSE to stringResource(R.string.cds_borrow_pause),
+                                ScreenBorrowMode.CONTINUE to stringResource(R.string.cds_borrow_continue),
+                                ScreenBorrowMode.RELEASE to stringResource(R.string.cds_borrow_release),
+                            ),
                         selected = borrowMode,
                         onSelect = { selected ->
                             borrowMode = selected

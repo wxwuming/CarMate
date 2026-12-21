@@ -14,8 +14,9 @@ class TouchReportDiagnosticsTest {
     @Test
     fun everyDeclaredInputIdIsVisibleEvenWhenLengthAndPeakStayTheSame() {
         val logs = mutableListOf<String>()
-        val descriptor = byteArrayOf(REPORT_ID_ITEM.toByte(), DECLARED_REPORT_ID.toByte(), REPORT_ID_ITEM.toByte(), SECOND_REPORT_ID.toByte()) +
-            TouchDescriptorFixtures.audiTouchDescriptor
+        val descriptor =
+            byteArrayOf(REPORT_ID_ITEM.toByte(), DECLARED_REPORT_ID.toByte(), REPORT_ID_ITEM.toByte(), SECOND_REPORT_ID.toByte()) +
+                TouchDescriptorFixtures.audiTouchDescriptor
         val diagnostics = TouchReportDiagnostics(mapOf(DEVICE_KEY to descriptor), logs::add)
         val contacts = listOf(TouchReports.Contact(0, 1, 1, true))
         diagnostics.observe(DEVICE_KEY, byteArrayOf(DECLARED_REPORT_ID.toByte()), contacts)
@@ -23,6 +24,7 @@ class TouchReportDiagnosticsTest {
         assertEquals(2, logs.size)
         assertTrue(logs.last().contains("idCounts=7:1,8:1"))
     }
+
     /** 无ID的单指首字节不能作为Report ID，坐标和UUID不输出；无入参、无返回值。 */
     @Test
     fun singleTouchKeepsTipByteSeparateFromReportIdAndRedactsIdentity() {
@@ -103,20 +105,28 @@ class TouchReportDiagnosticsTest {
     companion object {
         /** 任意设备索引，专用于断言原值不进入日志。 */
         private const val DEVICE_KEY = "private-touch-device"
+
         /** 固定单指报告长度，单位字节。 */
         private const val SINGLE_REPORT_BYTES = 5
+
         /** 固定双槽报告长度，单位字节。 */
         private const val MULTI_REPORT_BYTES = 12
+
         /** 稳定输入总条数，无单位，覆盖四次周期。 */
         private const val STEADY_REPORT_COUNT = 1000
+
         /** 诊断汇总间隔，单位报告数，与公开输出频率约定一致。 */
         private const val SUMMARY_INTERVAL = 250
+
         /** HID全局Report ID短项编码，无单位。 */
         private const val REPORT_ID_ITEM = 0x85
+
         /** 合成描述符显式声明的报告编号，无单位。 */
         private const val DECLARED_REPORT_ID = 7
+
         /** 同长度续包用的第二个合法声明编号，无单位。 */
         private const val SECOND_REPORT_ID = 8
+
         /** 非声明首字节，不应作为编号或原始载荷输出。 */
         private const val UNKNOWN_FIRST_BYTE = 93
     }

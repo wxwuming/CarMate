@@ -125,18 +125,23 @@ internal class TouchReportDiagnostics(
         val descriptor = state.descriptor
         val fixedFormat =
             when (descriptor?.format) {
-                TouchReports.Format.SINGLE_ABSOLUTE -> "single_absolute"
-                TouchReports.Format.MULTI_SLOT -> "multi_slot"
+                TouchReports.Format.SingleAbsolute -> "single_absolute"
+                TouchReports.Format.MultiSlot -> "multi_slot"
                 null -> "unknown"
             }
         val declaredIds =
-            descriptor?.reportIds?.filter { it in VALID_REPORT_IDS }?.joinToString(",")?.ifEmpty { "none" } ?: "unknown"
+            descriptor
+                ?.reportIds
+                ?.filter { it in VALID_REPORT_IDS }
+                ?.joinToString(",")
+                ?.ifEmpty { "none" } ?: "unknown"
         val lengths = state.lengths.entries.joinToString(",") { "${it.key}:${it.value}" }
         val idCounts = state.ids.entries.joinToString(",") { "${it.key}:${it.value}" }
         log(
             "HID-TOUCH schema=1 device=${state.index} descriptorBytes=${descriptor?.descriptorBytes ?: 0} " +
                 "fixedFormat=$fixedFormat fingerCollections=${descriptor?.fingerCollections ?: 0} declaredReportIds=$declaredIds " +
-                "inputReportId=$reportId reportBytes=${report.size} lengths=$lengths otherLengths=${state.otherLengths} idCounts=$idCounts " +
+                "inputReportId=$reportId reportBytes=${report.size} lengths=$lengths " +
+                "otherLengths=${state.otherLengths} idCounts=$idCounts " +
                 "decodedSlots=$slots active=$active slotPeak=${state.slotPeak} activePeak=${state.activePeak} reports=${state.reports}",
         )
     }

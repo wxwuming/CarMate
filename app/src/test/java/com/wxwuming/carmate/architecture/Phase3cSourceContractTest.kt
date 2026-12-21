@@ -202,7 +202,7 @@ class Phase3cSourceContractTest {
         val identityChecks = identityPattern.findAll(code.replace(dashboardGuard, "")).count()
         val planFactoryIdentityChecks = Regex("""port\.isCurrentClient\(\)""").findAll(planFactoryCode).count()
         val mediaStartupIdentityChecks = Regex("""port\.isCurrentClient\(client\)""").findAll(mediaStartupCode).count()
-        assertEquals("SessionController 保留 9 处既有 client 身份检查 + 语音上行 2 处", 11, identityChecks)
+        assertEquals("SessionController 既有11处与SETUP收尾新增1处client身份检查", 12, identityChecks)
         assertEquals("AttemptScreenPlanFactory 原有 2 处加借屏持续送帧 1 处 client 身份检查", 3, planFactoryIdentityChecks)
         assertEquals("AttemptMediaStartup 承接 1 处 client 身份检查（含 port.isCurrentClient(client) 委托）", 1, mediaStartupIdentityChecks)
         assertEquals("仪表盘在发布前和编码器启动后都必须检查会话归属", 2, Regex(Regex.escape(dashboardGuard)).findAll(code).count())

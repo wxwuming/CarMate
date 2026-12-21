@@ -7,68 +7,100 @@ import com.wxwuming.carmate.input.types.TouchDescriptorSummary
 
 /** HID长项前缀，无单位，用于跳过厂商扩展。 */
 private const val LONG_ITEM_PREFIX = 0xFE
+
 /** 长项前缀、长度和标签头总长度，单位字节。 */
 private const val LONG_HEADER_BYTES = 3
+
 /** HID短项长度/类型域掩码，无单位。 */
 private const val SHORT_FIELD_MASK = 0x03
+
 /** 短项类型域相对前缀的偏移，单位bit。 */
 private const val TYPE_SHIFT = 2
+
 /** 短项标签域相对前缀的偏移，单位bit。 */
 private const val TAG_SHIFT = 4
+
 /** 短项标签域掩码，无单位。 */
 private const val TAG_MASK = 0x0F
+
 /** 字节的无符号掩码，无单位。 */
 private const val BYTE_MASK = 0xFF
+
 /** 字节位宽，单位bit，用于小端读取。 */
 private const val BYTE_BITS = 8
+
 /** Usage页/编号的低字掩码，无单位。 */
 private const val WORD_MASK = 0xFFFF
+
 /** 扩展Usage页的偏移和绝对坐标报告宽度，单位bit。 */
 private const val WORD_BITS = 16
+
 /** 主项类型编码，无单位。 */
 private const val MAIN_ITEM = 0
+
 /** 全局项类型编码，无单位。 */
 private const val GLOBAL_ITEM = 1
+
 /** 局部项类型编码，无单位。 */
 private const val LOCAL_ITEM = 2
+
 /** Input主项标签，无单位。 */
 private const val INPUT_TAG = 0x8
+
 /** Output主项标签，无单位。 */
 private const val OUTPUT_TAG = 0x9
+
 /** Feature主项标签，无单位。 */
 private const val FEATURE_TAG = 0xB
+
 /** Collection主项标签，无单位。 */
 private const val COLLECTION_TAG = 0xA
+
 /** End Collection主项标签，无单位。 */
 private const val END_COLLECTION_TAG = 0xC
+
 /** Push全局项标签，无单位。 */
 private const val PUSH_TAG = 0xA
+
 /** Pop全局项标签，无单位。 */
 private const val POP_TAG = 0xB
+
 /** Usage Page全局项及Usage局部项标签，无单位，按项类型分别解释。 */
 private const val USAGE_TAG = 0x0
+
 /** Logical/Usage Minimum标签，无单位，按项类型分别解释。 */
 private const val MINIMUM_TAG = 0x1
+
 /** Logical/Usage Maximum标签，无单位，按项类型分别解释。 */
 private const val MAXIMUM_TAG = 0x2
+
 /** Report Size全局项标签，无单位。 */
 private const val REPORT_SIZE_TAG = 0x7
+
 /** Report ID全局项标签，无单位。 */
 private const val REPORT_ID_TAG = 0x8
+
 /** Digitizer用法页，无单位。 */
 private const val DIGITIZER_PAGE = 0x0D
+
 /** Finger集合的Usage编号，无单位。 */
 private const val FINGER_USAGE = 0x22
+
 /** Generic Desktop用法页，无单位。 */
 private const val DESKTOP_PAGE = 0x01
+
 /** 横向坐标的Usage编号，无单位。 */
 private const val X_USAGE = 0x30
+
 /** 纵向坐标的Usage编号，无单位。 */
 private const val Y_USAGE = 0x31
+
 /** Input的Constant属性位，无单位。 */
 private const val CONSTANT_FLAG = 0x01
+
 /** Input的Variable属性位，无单位。 */
 private const val VARIABLE_FLAG = 0x02
+
 /** Input的Relative属性位，无单位。 */
 private const val RELATIVE_FLAG = 0x04
 
@@ -122,36 +154,52 @@ internal class FixedTouchDescriptorScanner(
 
     /** 当前全局用法页。 */
     private var usagePage = 0
+
     /** 当前Report Size，单位bit。 */
     private var reportSize = 0
+
     /** 当前逻辑最小值的原始整数。 */
     private var logicalMinRaw = 0
+
     /** 最小值原始宽度，单位字节。 */
     private var logicalMinBytes = 0
+
     /** 当前逻辑最大值的原始整数。 */
     private var logicalMaxRaw = 0
+
     /** 最大值原始宽度，单位字节。 */
     private var logicalMaxBytes = 0
+
     /** 下一主项的局部用法。 */
     private val usages = ArrayList<Usage>()
+
     /** 下一主项的局部用法范围。 */
     private val usageRanges = ArrayList<UsageRange>()
+
     /** 当前局部Usage Minimum。 */
     private var usageMinimum: Usage? = null
+
     /** 当前局部Usage Maximum。 */
     private var usageMaximum: Usage? = null
+
     /** 当前集合是否位于Digitizer内的栈。 */
     private val collections = java.util.ArrayDeque<Boolean>()
+
     /** Push保存的全局状态栈。 */
     private val globalStack = java.util.ArrayDeque<GlobalState>()
+
     /** 已扫描的Finger集合数量，无单位。 */
     private var fingerCollections = 0
+
     /** 是否存在16位绝对坐标输入。 */
     private var has16BitAbsoluteXy = false
+
     /** 首个横向坐标闭区间。 */
     private var xRange: Pair<Int, Int>? = null
+
     /** 首个纵向坐标闭区间。 */
     private var yRange: Pair<Int, Int>? = null
+
     /** 描述符显式声明的Report ID；无编号时保持空集合。 */
     private val reportIds = linkedSetOf<Int>()
 
@@ -228,7 +276,7 @@ internal class FixedTouchDescriptorScanner(
         }
         val format =
             if (has16BitAbsoluteXy) {
-                if (fingerCollections <= 1) Format.SINGLE_ABSOLUTE else Format.MULTI_SLOT
+                if (fingerCollections <= 1) Format.SingleAbsolute else Format.MultiSlot
             } else {
                 null
             }
@@ -352,6 +400,7 @@ internal class FixedTouchDescriptorScanner(
         }
         return value
     }
+
     /** 扩展有符号值。@param value 原始整数。@param dataBytes 宽度，单位字节。@return 符号扩展值。 */
     private fun signedValue(
         value: Int,
@@ -374,5 +423,4 @@ internal class FixedTouchDescriptorScanner(
             Short.SIZE_BYTES -> value and WORD_MASK
             else -> value
         }
-
 }

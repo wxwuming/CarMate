@@ -16,7 +16,12 @@ class ModeArbiterTest {
     @Test
     fun malformedConstraintsCannotCreateHandoffOrRelaxOwnership() {
         for (field in listOf("transferPriority", "takeConstraint", "borrowConstraint", "unborrowConstraint")) {
-            for (invalid in listOf(Double.NaN, Double.POSITIVE_INFINITY, ModeArbiter.CONSTRAINT_USER_INITIATED + FRACTIONAL_PROTOCOL_OFFSET, "500")) {
+            for (invalid in listOf(
+                Double.NaN,
+                Double.POSITIVE_INFINITY,
+                ModeArbiter.CONSTRAINT_USER_INITIATED + FRACTIONAL_PROTOCOL_OFFSET,
+                "500",
+            )) {
                 val arbiter = ModeArbiter()
                 val params = ScreenBorrowReplay.request()["resources"]!!.single() + (field to invalid)
                 val note = arbiter.onChangeModes(mapOf("resources" to listOf(params)))
@@ -26,6 +31,7 @@ class ModeArbiterTest {
             }
         }
     }
+
     private fun resource(
         id: Long,
         type: Long,

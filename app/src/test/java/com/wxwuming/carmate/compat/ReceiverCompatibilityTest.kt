@@ -672,7 +672,6 @@ class ReceiverCompatibilityTest {
         assertEquals(ScreenReturnStrategy.OFF, generic.screenReturn)
     }
 
-
     @Test
     fun transcodeOnGeometryMismatchIsOptInAndClearedByGenericPreset() {
         val defaultPolicy = ReceiverCompatibility.resolve(ReceiverProfile.Signals())

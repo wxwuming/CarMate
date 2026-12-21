@@ -4791,8 +4791,11 @@ object SessionController {
                                 cancelled = !attempt.scope.isActive,
                                 fallback = DiagnosticCode.SETUP_FAILED,
                             )
-                            val cause = ConnectionDiagnostics.timeline.snapshot()
-                                ?.takeIf { it.id == attempt.diagnosticAttempt }?.code ?: DiagnosticCode.SETUP_FAILED
+                            val cause =
+                                ConnectionDiagnostics.timeline
+                                    .snapshot()
+                                    ?.takeIf { it.id == attempt.diagnosticAttempt }
+                                    ?.code ?: DiagnosticCode.SETUP_FAILED
                             if (cause == DiagnosticCode.SETUP_FAILED) {
                                 ui.phase(t(R.string.sc_setup_rejected))
                                 ui.hint { t(R.string.sc_setup_rejected_hint) }

@@ -42,7 +42,11 @@ class CompatibilityPrefsScreenReturnTest {
             assertEquals(mode == ScreenBorrowMode.RELEASE, settings().getBoolean(BORROW_LEGACY_KEY, false))
             assertEquals(ScreenReturnStrategy.OFF, CompatibilityPrefs.screenReturnStrategy(context))
         }
-        settings().edit().remove(BORROW_KEY).putBoolean(BORROW_LEGACY_KEY, true).commit()
+        settings()
+            .edit()
+            .remove(BORROW_KEY)
+            .putBoolean(BORROW_LEGACY_KEY, true)
+            .commit()
         assertEquals(ScreenBorrowMode.RELEASE, CompatibilityPrefs.screenBorrowMode(context))
         settings().edit().putString(BORROW_KEY, ScreenBorrowMode.CONTINUE.key).commit()
         assertEquals(ScreenBorrowMode.CONTINUE, CompatibilityPrefs.screenBorrowMode(context))

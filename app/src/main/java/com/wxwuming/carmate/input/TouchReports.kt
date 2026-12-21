@@ -20,32 +20,46 @@ import com.wxwuming.carmate.input.types.TouchDescriptorSummary
 object TouchReports {
     /** 旧测试台触控设备编号，仅供无描述符的兼容入口识别。 */
     const val TOUCH_UUID_HEX = "2a2a2a2a"
+
     /** 旧测试台旋钮设备编号，供导航输入选择。 */
     const val KNOB_UUID_HEX = "2a2a2a2b"
+
     /** 固定多槽格式的触点槽数量，无单位。 */
     private const val SLOTS = 2
+
     /** 多槽格式每个触点记录的长度，单位字节。 */
     private const val BYTES_PER_FINGER = 6
+
     /** 固定单指报告长度，单位字节。 */
     private const val SINGLE_REPORT_BYTES = 5
+
     /** 多槽记录中按下状态的偏移，单位字节。 */
     private const val MULTI_DOWN_OFFSET = 1
+
     /** 多槽记录中X坐标的偏移，单位字节。 */
     private const val MULTI_X_OFFSET = 2
+
     /** 多槽记录中Y坐标的偏移，单位字节。 */
     private const val MULTI_Y_OFFSET = 4
+
     /** 单指记录中X坐标的偏移，单位字节。 */
     private const val SINGLE_X_OFFSET = 1
+
     /** 单指记录中Y坐标的偏移，单位字节。 */
     private const val SINGLE_Y_OFFSET = 3
+
     /** 固定报告中表示按下的值或Tip Switch位，无单位。 */
     private const val TOUCH_DOWN = 1
+
     /** 读取无符号字节的掩码，无单位。 */
     private const val BYTE_MASK = 0xFF
+
     /** 小端坐标高字节的移位位数，单位bit。 */
     private const val BYTE_BITS = 8
+
     /** 有符号16位坐标的最大正数，无单位。 */
     private const val SIGNED_WORD_MAX = 0x7FFF
+
     /** 16位坐标补码的模数，无单位。 */
     private const val WORD_MODULUS = 0x10000
 
@@ -71,10 +85,10 @@ object TouchReports {
     /** 触摸报文的固定格式，无完整位布局语义。@constructor 定义互斥固定值，无入参。 */
     sealed class Format private constructor() {
         /** 两条六字节记录组成的固定双槽格式。 */
-        data object MULTI_SLOT : Format()
+        data object MultiSlot : Format()
 
         /** 无Report ID的五字节固定单指格式。 */
-        data object SINGLE_ABSOLUTE : Format()
+        data object SingleAbsolute : Format()
     }
 
     /**
@@ -170,13 +184,13 @@ object TouchReports {
     ): List<Contact>? {
         val resolved =
             format ?: when {
-                report.size == SINGLE_REPORT_BYTES -> Format.SINGLE_ABSOLUTE
-                report.size >= SLOTS * BYTES_PER_FINGER -> Format.MULTI_SLOT
+                report.size == SINGLE_REPORT_BYTES -> Format.SingleAbsolute
+                report.size >= SLOTS * BYTES_PER_FINGER -> Format.MultiSlot
                 else -> return null
             }
         return when (resolved) {
-            Format.SINGLE_ABSOLUTE -> parseSingleTouch(report)
-            Format.MULTI_SLOT -> parseMultiSlot(report)
+            Format.SingleAbsolute -> parseSingleTouch(report)
+            Format.MultiSlot -> parseMultiSlot(report)
         }
     }
 

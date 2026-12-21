@@ -20,6 +20,7 @@ class HeadUnitAuthSetupTest {
         val features = AirPlayFeatures.HK_PAIRING_AND_ENCRYPT or AirPlayFeatures.MFI_SAP
         verifySetup("320.17.8", expectAuthSetup = true, features = features, closeDuringAuth = true)
     }
+
     @Test
     fun observedHeadUnitFeaturesEnableAuthSetupRegardlessOfStackVersion() {
         val features = requireNotNull(AirPlayFeatures.parse("0x4040280,0x61"))

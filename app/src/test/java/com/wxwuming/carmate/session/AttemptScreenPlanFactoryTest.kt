@@ -12,9 +12,9 @@ import com.wxwuming.carmate.airplay.ModeArbiter
 import com.wxwuming.carmate.airplay.ScreenBorrowReplay
 import com.wxwuming.carmate.airplay.ScreenHandoffRelease
 import com.wxwuming.carmate.carlife.CarLifeSession
+import com.wxwuming.carmate.compat.CompatibilityPrefs
 import com.wxwuming.carmate.compat.ReceiverCompatibility
 import com.wxwuming.carmate.compat.ReceiverObservation
-import com.wxwuming.carmate.compat.CompatibilityPrefs
 import com.wxwuming.carmate.compat.ScreenBorrowMode
 import com.wxwuming.carmate.compat.ScreenReturnStrategy
 import com.wxwuming.carmate.compat.VehiclePreset
@@ -49,37 +49,45 @@ class AttemptScreenPlanFactoryTest {
         val peer = AirPlayRecordLifecycleTest.Peer()
         val client = connectedClient(peer.port)
         val factory = AttemptScreenPlanFactory(environmentSampleMs = 5_000L)
-        val profiles = listOf(
-            ReceiverProfile.Signals(),
-            ReceiverProfile.Signals(manufacturer = "Mercedes-Benz", model = "MB_D-M2-6"),
-            ReceiverProfile.Signals(manufacturer = "Volkswagen", model = "VW4131"),
-            ReceiverProfile.Signals(manufacturer = "SAIC", model = "ROEWE", srcvers = "490.0"),
-        )
+        val profiles =
+            listOf(
+                ReceiverProfile.Signals(),
+                ReceiverProfile.Signals(manufacturer = "Mercedes-Benz", model = "MB_D-M2-6"),
+                ReceiverProfile.Signals(manufacturer = "Volkswagen", model = "VW4131"),
+                ReceiverProfile.Signals(manufacturer = "SAIC", model = "ROEWE", srcvers = "490.0"),
+            )
         val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
         try {
             assertTrue(client.reconnect())
             for (legacy in ScreenBorrowMode.entries) {
-                preferences.edit().putString("compat_screen_borrow_mode", legacy.key)
+                preferences
+                    .edit()
+                    .putString("compat_screen_borrow_mode", legacy.key)
                     .putBoolean("compat_screen_borrow_release", false)
-                    .putBoolean("compat_screen_borrow_release_carwith", false).commit()
+                    .putBoolean("compat_screen_borrow_release_carwith", false)
+                    .commit()
                 for (signals in profiles) {
                     for (preset in VehiclePreset.entries) {
                         for (strategy in ScreenReturnStrategy.entries) {
+                            val policy = ReceiverCompatibility.resolve(signals, preset = preset).copy(screenReturn = strategy)
                             for (dashboard in listOf(false, true)) {
-                                val built = factory.build(
-                                    attempt = Attempt(input("127.0.0.1"), RealAttemptScope("unified-release", observation)),
-                                    client = client,
-                                    setup = setup(1280, 720),
-                                    host = "127.0.0.1",
-                                    screenPolicy = ReceiverCompatibility.resolve(signals, preset = preset).copy(screenReturn = strategy),
-                                    useDashboard = dashboard,
-                                    scalePercent = 100,
-                                    targetFps = 30,
-                                    port = FakePort(currentClient = true),
-                                    borrowMode = CompatibilityPrefs.screenBorrowMode(context),
-                                )
+                                val built =
+                                    factory.build(
+                                        attempt = Attempt(input("127.0.0.1"), RealAttemptScope("unified-release", observation)),
+                                        client = client,
+                                        setup = setup(1280, 720),
+                                        host = "127.0.0.1",
+                                        screenPolicy = policy,
+                                        useDashboard = dashboard,
+                                        scalePercent = 100,
+                                        targetFps = 30,
+                                        port = FakePort(currentClient = true),
+                                        borrowMode = CompatibilityPrefs.screenBorrowMode(context),
+                                    )
                                 assertEquals(legacy == ScreenBorrowMode.RELEASE, built.plan.releaseOnHandoff)
-                                client.modes.onChangeModes(ScreenBorrowReplay.request(constraint = ModeArbiter.CONSTRAINT_USER_INITIATED))
+                                client.modes.onChangeModes(
+                                    ScreenBorrowReplay.request(constraint = ModeArbiter.CONSTRAINT_USER_INITIATED),
+                                )
                                 assertEquals(legacy == ScreenBorrowMode.CONTINUE, built.plan.continueScreenBorrow())
                                 client.modes.onChangeModes(ScreenBorrowReplay.request(ModeArbiter.TRANSFER_UNBORROW))
                                 assertFalse(built.plan.continueScreenBorrow())
@@ -89,8 +97,12 @@ class AttemptScreenPlanFactoryTest {
                 }
             }
         } finally {
-            preferences.edit().remove("compat_screen_borrow_mode").remove("compat_screen_borrow_release")
-                .remove("compat_screen_borrow_release_carwith").commit()
+            preferences
+                .edit()
+                .remove("compat_screen_borrow_mode")
+                .remove("compat_screen_borrow_release")
+                .remove("compat_screen_borrow_release_carwith")
+                .commit()
             client.close()
             peer.close()
         }
@@ -106,18 +118,20 @@ class AttemptScreenPlanFactoryTest {
                 val port = FakePort(currentClient = true)
                 try {
                     assertTrue(client.reconnect())
-                    val plan = AttemptScreenPlanFactory(environmentSampleMs = 5_000L).build(
-                        attempt = Attempt(input("127.0.0.1"), scope),
-                        client = client,
-                        setup = setup(1280, 720),
-                        host = "127.0.0.1",
-                        screenPolicy = ReceiverCompatibility.resolve(ReceiverProfile.Signals()),
-                        useDashboard = false,
-                        scalePercent = 100,
-                        targetFps = 30,
-                        port = port,
-                        borrowMode = ScreenBorrowMode.CONTINUE,
-                    ).plan
+                    val plan =
+                        AttemptScreenPlanFactory(environmentSampleMs = 5_000L)
+                            .build(
+                                attempt = Attempt(input("127.0.0.1"), scope),
+                                client = client,
+                                setup = setup(1280, 720),
+                                host = "127.0.0.1",
+                                screenPolicy = ReceiverCompatibility.resolve(ReceiverProfile.Signals()),
+                                useDashboard = false,
+                                scalePercent = 100,
+                                targetFps = 30,
+                                port = port,
+                                borrowMode = ScreenBorrowMode.CONTINUE,
+                            ).plan
                     client.modes.onChangeModes(ScreenBorrowReplay.request(priority = ModeArbiter.PRIORITY_NICE_TO_HAVE, constraint = null))
                     assertTrue(plan.continueScreenBorrow())
                     when (boundary) {
@@ -355,22 +369,24 @@ class AttemptScreenPlanFactoryTest {
             assertTrue(rebuildPort.endedCaptures.isEmpty())
             assertTrue(rebuildPort.sameNetworkInvites.isEmpty())
 
-            val handoff = ScreenHandoffRelease(liveClient.modes, liveClient.connectionGeneration) { _, _ ->
-                ScreenHandoffRelease.Outcome.Released
-            }
+            val handoff =
+                ScreenHandoffRelease(liveClient.modes, liveClient.connectionGeneration) { _, _ ->
+                    ScreenHandoffRelease.Outcome.Released
+                }
             val selectedRelease = FakePort(currentClient = true, currentSender = { it === sender }).apply { this.handoff = handoff }
-            val releasedPlan = factory.build(
-                attempt = Attempt(input("127.0.0.1"), RealAttemptScope("return-before-eof", observation)),
-                client = liveClient,
-                setup = setup(1280, 720),
-                host = "127.0.0.1",
-                screenPolicy = ReceiverCompatibility.resolve(ReceiverProfile.Signals()),
-                useDashboard = true,
-                scalePercent = 100,
-                targetFps = 30,
-                port = selectedRelease,
-                borrowMode = ScreenBorrowMode.RELEASE,
-            )
+            val releasedPlan =
+                factory.build(
+                    attempt = Attempt(input("127.0.0.1"), RealAttemptScope("return-before-eof", observation)),
+                    client = liveClient,
+                    setup = setup(1280, 720),
+                    host = "127.0.0.1",
+                    screenPolicy = ReceiverCompatibility.resolve(ReceiverProfile.Signals()),
+                    useDashboard = true,
+                    scalePercent = 100,
+                    targetFps = 30,
+                    port = selectedRelease,
+                    borrowMode = ScreenBorrowMode.RELEASE,
+                )
             liveClient.modes.onChangeModes(ScreenBorrowReplay.request(ModeArbiter.TRANSFER_UNBORROW))
             releasedPlan.plan.hooks.onEnded(sender)
             assertTrue("归还先于EOF仍需保留同轮恢复", handoff.awaitingRebuild)

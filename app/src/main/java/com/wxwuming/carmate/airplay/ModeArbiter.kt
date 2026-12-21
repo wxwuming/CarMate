@@ -60,8 +60,10 @@ internal class ModeArbiter {
 
     /** 本连接主屏和主音频的独立状态。 */
     private val resources = linkedMapOf(SCREEN to Resource(), MAIN_AUDIO to Resource())
+
     /** 主屏曾让出，等待恢复流后清除。 */
     private var screenRelinquished = false
+
     /** 音频接管受约束阻止，等待重试。 */
     private var audioClaimPending = false
 
@@ -361,28 +363,40 @@ internal class ModeArbiter {
     companion object {
         /** 手机实体编码，无单位，用于modesChanged。 */
         private const val CONTROLLER_ENTITY_CODE = 1L
+
         /** 车机实体编码，无单位，用于modesChanged。 */
         private const val ACCESSORY_ENTITY_CODE = 2L
+
         /** 主屏资源编号，无单位。 */
         const val SCREEN = 1L
+
         /** 主音频资源编号，无单位。 */
         const val MAIN_AUDIO = 2L
+
         /** 永久接管资源的操作编码，无单位。 */
         const val TRANSFER_TAKE = 1
+
         /** 解除永久接管的操作编码，无单位。 */
         const val TRANSFER_UNTAKE = 2
+
         /** 临时借用资源的操作编码，无单位。 */
         const val TRANSFER_BORROW = 3
+
         /** 归还临时借用的操作编码，无单位。 */
         const val TRANSFER_UNBORROW = 4
+
         /** 低优先级资源请求值，无单位。 */
         const val PRIORITY_NICE_TO_HAVE = 100
+
         /** 用户发起请求的优先级值，无单位。 */
         const val PRIORITY_USER_INITIATED = 500
+
         /** 允许任意时刻接管资源的约束值，无单位。 */
         const val CONSTRAINT_ANYTIME = 100
+
         /** 允许用户发起请求收回借用的约束值，无单位，与对应优先级一致。 */
         const val CONSTRAINT_USER_INITIATED = PRIORITY_USER_INITIATED
+
         /** 禁止主动收回资源的约束值，无单位，须等待明确归还。 */
         const val CONSTRAINT_NEVER = 1000
     }

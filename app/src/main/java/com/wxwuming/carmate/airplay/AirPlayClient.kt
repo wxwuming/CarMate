@@ -1411,6 +1411,14 @@ class AirPlayClient(
     }
 
     /**
+     * 判断SETUP能否继续使用本轮控制连接，旧读线程的关闭标记不阻止新socket首次请求。
+     * @param epoch SETUP开始时捕获的控制连接代次。
+     * @return 未取消、本轮socket有效且其自身读线程未结束时为true。
+     */
+    private fun canSetupOnConnection(epoch: Long): Boolean =
+        !cancelled && isConnectionCurrent(epoch) && !(readerSocket === socket && controlChannelClosed)
+
+    /**
      * SETUP #1：发送会话信息，接收 eventPort/timingPort/enabledFeatures。
      *
      * features 必须发「完整 iPhone 能力清单」：接收端计算
@@ -1422,7 +1430,6 @@ class AirPlayClient(
      */
     fun runSetup(): SetupInfo? {
         val setupEpoch = connectionEpoch
-        if (cancelled || controlChannelClosed || !isConnectionCurrent(setupEpoch)) return null
         // 同一 client 实例会被重试路径复用：计数按「本轮会话」重置，放在会话起点而不是 close()
         // （close() 与事件读取线程的汇总日志并发，先清会把刚结束那轮的统计抹掉）。
         modesAckCounts.clear()
@@ -1448,13 +1455,14 @@ class AirPlayClient(
             log("AIRPLAY: 当前接收端要求真实蓝牙身份；请启动 Shizuku，或在「本机蓝牙地址」中手动填写后重连（未发送占位 deviceID）")
             return null
         }
+        if (!canSetupOnConnection(setupEpoch)) return null
         // 计时端口：catplay 真车实现始终绑定真实 UDP timing server 通告给车机
         // （媒体时钟同步源）；timingPort=0 曾是我们的屏幕流 400 头号嫌疑。
         if (!timingServer.start()) {
             log("AIRPLAY: 计时服务未启动（继续，但媒体时钟无法同步）")
         }
         if (policy.authSetupBeforeSession) runAuthSetup()
-        if (cancelled || controlChannelClosed || !isConnectionCurrent(setupEpoch)) {
+        if (!canSetupOnConnection(setupEpoch)) {
             log("AIRPLAY: 初始 SETUP 已取消——准备期间控制连接已失效")
             return null
         }

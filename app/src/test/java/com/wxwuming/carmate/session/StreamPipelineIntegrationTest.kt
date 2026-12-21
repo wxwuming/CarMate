@@ -283,9 +283,9 @@ class StreamPipelineIntegrationTest {
             assertEquals(ScreenHandoffRelease.Outcome.Skipped, result)
             assertFalse(handoff.awaitingRebuild)
             assertFalse(original.isRunning)
-            assertSame(original, pipeline.currentOutput()?.sender)
-            assertTrue(pipeline.currentOutput()?.sourceEnded == true)
-            assertTrue(ports.suspendedCarLifeEnds.isEmpty())
+            assertNull(pipeline.currentOutput())
+            assertNull(pipeline.currentFormalSession())
+            assertEquals(listOf("a"), ports.suspendedCarLifeEnds)
         } finally {
             ports.onControllerLockRequest = null
             original.stop()

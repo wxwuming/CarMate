@@ -20,7 +20,7 @@ class TouchReportsTest {
     @Test
     fun audiSingleTouchDescriptorDetected() {
         assertEquals(
-            TouchReports.Format.SINGLE_ABSOLUTE,
+            TouchReports.Format.SingleAbsolute,
             TouchReports.formatFromDescriptor(audiTouchDescriptor),
         )
     }
@@ -28,7 +28,7 @@ class TouchReportsTest {
     @Test
     fun diplayMultitouchDescriptorDetected() {
         assertEquals(
-            TouchReports.Format.MULTI_SLOT,
+            TouchReports.Format.MultiSlot,
             TouchReports.formatFromDescriptor(diplayTouchDescriptor),
         )
     }
@@ -257,7 +257,7 @@ class TouchReportsTest {
         assertEquals(1919, range.maxX)
         assertEquals(0, range.minY)
         assertEquals(719, range.maxY)
-        assertEquals(TouchReports.Format.SINGLE_ABSOLUTE, TouchReports.formatFromDescriptor(descriptor))
+        assertEquals(TouchReports.Format.SingleAbsolute, TouchReports.formatFromDescriptor(descriptor))
     }
 
     @Test
@@ -311,7 +311,7 @@ class TouchReportsTest {
         assertEquals(1919, range.maxX)
         assertEquals(0, range.minY)
         assertEquals(1919, range.maxY)
-        assertEquals(TouchReports.Format.SINGLE_ABSOLUTE, TouchReports.formatFromDescriptor(descriptor))
+        assertEquals(TouchReports.Format.SingleAbsolute, TouchReports.formatFromDescriptor(descriptor))
     }
 
     @Test
@@ -509,7 +509,7 @@ class TouchReportsTest {
         assertEquals(1919, range.maxX)
         assertEquals(0, range.minY)
         assertEquals(719, range.maxY)
-        assertEquals(TouchReports.Format.SINGLE_ABSOLUTE, TouchReports.formatFromDescriptor(descriptor))
+        assertEquals(TouchReports.Format.SingleAbsolute, TouchReports.formatFromDescriptor(descriptor))
     }
 
     @Test

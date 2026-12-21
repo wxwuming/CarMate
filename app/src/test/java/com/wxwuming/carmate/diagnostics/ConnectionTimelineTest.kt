@@ -39,6 +39,7 @@ class ConnectionTimelineTest {
         timeline.abandon(stopped, cancelled = true, fallback = DiagnosticCode.SETUP_FAILED)
         assertEquals(DiagnosticCode.USER_STOP, timeline.snapshot()!!.code)
     }
+
     private var now = 0L
     private var ids = 0
     private val records = mutableListOf<String>()

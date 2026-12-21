@@ -39,6 +39,7 @@ internal class EventCommandRouter(
     private val mediaKeyEdges = HashMap<String, MediaKeyEdge>()
     private val loggedTouchRangeUuids = HashSet<String>()
     private val touchDescriptorCache = HashMap<String, TouchDescriptorInfo>()
+
     /** 观察区域过滤前的报告结构，不输出UUID、载荷或触点坐标。 */
     private val touchDiagnostics = TouchReportDiagnostics(setup.hidDescriptors, output::appendLog)
     private val voiceButton = SiriButtonEdge()
