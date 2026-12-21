@@ -196,7 +196,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-    /** 按需申请状态区信号与电话交接共用的电话状态权限，拒绝后仍可继续连接。 */
+    /** 按需申请状态区信号所需的电话状态权限，拒绝后仍可继续连接。 */
     private val dashboardSignalPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             proceedWithAudioChoice()

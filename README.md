@@ -38,9 +38,8 @@
 | **CarWith** | 小米车联原生导航、媒体与应用界面 | 先断开其它 CarLife 接收端；原生音频无需额外录屏授权。 |
 | **自绘座舱 UI**（实验） | HyperOS 风格智能座舱（地图、音乐卡片、侧边 Dock 与应用抽屉） | 需启动并授权 [Shizuku](https://shizuku.rikka.app/)；传声需录音与投屏权限。 |
 
-自绘侧栏显示时间、实际信号与电量，信号未知时显示“—”；电话状态权限用于实际SIM状态与有界电话蓝牙交接。
-地图输入按HID描述符解析并聚合同扫描多指帧；实车双指与电话占用复测范围见
-[16:37跟进记录](docs/VEHICLE-FOLLOWUP-20261220-1637.md)。
+自绘侧栏左上角显示时间、实际信号和电量。允许读取手机状态后可显示各SIM网络；数据不可读时显示“—”。
+当前复测代码恢复到1220基线，只保留现有图标与状态区功能，范围见[回退记录](docs/RESTORE-1220-20261221.md)。
 
 ### 已记录实车组合
 
@@ -70,7 +69,7 @@
 | --- | --- |
 | 画面来源 | `carlife/` 读取 CarWith 的 H.264/PCM 并通过 JmDNS 发布 EasyConn；`ui/car/` 基于 Shizuku 提供 HyperOS 风格自绘座舱桌面。 |
 | 连接编排与适配 | `SessionController.kt`、`session/` 管理连接生命周期；`compat/` 基于能力与实测行为驱动适配策略。 |
-| 无线传输 | `bt/`、`iap2/` 处理蓝牙控制链路；`net/` 处理热点与发现（[请求生命周期](app/src/main/java/com/wxwuming/carmate/net/README.md)）；`airplay/` 基于 Bouncy Castle 实现配对与加密。 |
+| 无线传输 | `bt/`、`iap2/` 处理蓝牙控制链路；`net/` 处理热点与发现；`airplay/` 基于 Bouncy Castle 实现配对与加密。 |
 | 媒体与输入 | `video/`、`audio/` 负责音视频封装与重采样；`input/` 映射触控、旋钮与方向盘按键。 |
 | 诊断与更新 | `diagnostics/` 记录连接阶段并生成脱敏报告；`update/` 校验并安装本仓库 Releases 更新。 |
 

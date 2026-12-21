@@ -41,31 +41,12 @@ Do not drive or repeatedly select reverse to obtain logs.
 - Phone/Android/ROM and CarWith/CarLife versions, entry availability, permissions,
   Bluetooth/WLAN and active/bound network transports. Environment fields describe
   export time, not necessarily the state when the problem occurred.
-- `WiFi: REQUEST schema=1` records sparse request lifecycle events (`request`, `bound`,
-  `lost`, `release`), fixed source, process-local `request` / `linkGeneration`, `bound`
-  and an optional numeric Android `networkHandle` (`none` means not sampled for that event).
-  `request` means local ownership was installed, not that Android already accepted it.
-  Release records use the actual retired owner's snapshot: `source=release` is explicit,
-  `replace` is replacement by another request, and `discovery` is abandonment of a lost
-  private request. Empty slots emit no release. Captured generations remain valid facts
-  even if deferred logging runs after a successor; they cannot be compared across processes.
-  `release.bound` describes the retired request before teardown and can be `true`;
-  it does not mean that the process remains bound after release completes.
-  These fields add no SSID, BSSID, address or credentials. Existing private `binding`
-  fields remain redacted. `lost` is disconnection or failure to satisfy the request,
-  not proof that the physical hotspot shut down; see the
-  [December 21 evidence and limits](CONNECTION-REGRESSION-20261221.md).
-- The dashboard status area again shows time, actual SIM/network signal and battery, following the latest
-  user requirement on December 20. `DASHBOARD: SIM sample` compares numeric source/display levels and freshness;
-  fixed capability results contain no subscriber identity, phone number or raw SystemUI dump. Permission denial,
-  stale measurements and unrecognized system snapshots remain explicitly unknown.
-- `HID-SHAPE` records descriptor-derived report lengths, field offsets/widths and parallel capacity;
-  `HID-INPUT` records the first occurrence of each fixed decode state and new contact peaks. Hybrid packet
-  alternation does not log every move. These diagnostics survive existing wire-payload redaction without
-  exporting descriptors, contact IDs, scan-time values or coordinates. Unsupported layouts are explicit.
-- Export-time `autoConnect.enabled`, `autoConnect.targetSelected` and `autoConnect.profileDetach` describe
-  app settings only; they do not establish system auto-start authorization. Profile handoff rejection uses a
-  fixed `reason`, with missing phone permission and unknown state kept distinct from an active call.
+- The restored dashboard status area shows time, actual signal and battery.
+  `DASHBOARD: SIM sample` compares numeric system/display levels and freshness;
+  fixed capability results omit subscriber identity, numbers and raw SystemUI output.
+  Permission denial, stale measurements and unrecognized snapshots remain unknown.
+  This status-only restoration does not retain the later Bluetooth, HID or Wi-Fi
+  changes; scope is recorded in the [1220 restore record](RESTORE-1220-20261221.md).
 - Vehicle retests add `BT-C: OPTIONS` for the selected Bluetooth experiments and
   `DASHBOARD: TOUCH` for parsed contact peaks, routed contact counts, input-call
   acceptance and cancellation reasons. Stable moves do not emit a line per frame.
