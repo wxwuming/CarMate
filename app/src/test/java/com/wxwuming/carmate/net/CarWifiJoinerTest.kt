@@ -1030,7 +1030,7 @@ class CarWifiJoinerTest {
             harness.link.activeWifiNetwork = WifiId("unrelated-system-network")
             harness.link.systemStateBySsid[wifi.ssid] = CarWifiLink.SystemWifiState.TARGET
             val projection = WifiId("projection")
-            val binding = NetworkBinding<WifiId, Any>({ true }, { true }, {})
+            val binding = NetworkBinding<WifiId, Any>({ true }, { true }, { _, _ -> })
             val owner = Any()
             binding.replaceRequest(owner, wifi.ssid)
             binding.bind(owner, projection)
@@ -1070,7 +1070,7 @@ class CarWifiJoinerTest {
         val harness = Harness()
         val wifi = wifiConfig()
         val network = WifiId("projection")
-        val binding = NetworkBinding<WifiId, Any>({ true }, { true }, {})
+        val binding = NetworkBinding<WifiId, Any>({ true }, { true }, { _, _ -> })
         val owner = Any()
         val replacement = Any()
         binding.replaceRequest(owner, wifi.ssid)

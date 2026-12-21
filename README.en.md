@@ -38,6 +38,9 @@ see the [December 20 follow-up](docs/VEHICLE-FOLLOWUP-20261220-1637.md).
 
 ## Local Build
 
+Network request ownership, loss delivery, discovery recovery and lock boundaries are documented in the
+[network module README](app/src/main/java/com/wxwuming/carmate/net/README.md).
+
 Requires JDK 21, Android SDK Platform 35, and Build Tools 35.0.0 (`ANDROID_HOME` or `sdk.dir` in ignored `local.properties`):
 
 ```bash

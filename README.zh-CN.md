@@ -70,7 +70,7 @@
 | --- | --- |
 | 画面来源 | `carlife/` 读取 CarWith 的 H.264/PCM 并通过 JmDNS 发布 EasyConn；`ui/car/` 基于 Shizuku 提供 HyperOS 风格自绘座舱桌面。 |
 | 连接编排与适配 | `SessionController.kt`、`session/` 管理连接生命周期；`compat/` 基于能力与实测行为驱动适配策略。 |
-| 无线传输 | `bt/`、`iap2/` 处理蓝牙控制链路；`net/` 处理热点与发现；`airplay/` 基于 Bouncy Castle 实现配对与加密。 |
+| 无线传输 | `bt/`、`iap2/` 处理蓝牙控制链路；`net/` 处理热点与发现（[请求生命周期](app/src/main/java/com/wxwuming/carmate/net/README.md)）；`airplay/` 基于 Bouncy Castle 实现配对与加密。 |
 | 媒体与输入 | `video/`、`audio/` 负责音视频封装与重采样；`input/` 映射触控、旋钮与方向盘按键。 |
 | 诊断与更新 | `diagnostics/` 记录连接阶段并生成脱敏报告；`update/` 校验并安装本仓库 Releases 更新。 |
 
