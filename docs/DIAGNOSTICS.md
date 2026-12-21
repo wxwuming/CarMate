@@ -41,6 +41,20 @@ Do not drive or repeatedly select reverse to obtain logs.
 - Phone/Android/ROM and CarWith/CarLife versions, entry availability, permissions,
   Bluetooth/WLAN and active/bound network transports. Environment fields describe
   export time, not necessarily the state when the problem occurred.
+- `WiFi: REQUEST schema=1` records sparse request lifecycle events (`request`, `bound`,
+  `lost`, `release`), fixed source, process-local `request` / `linkGeneration`, `bound`
+  and an optional numeric Android `networkHandle` (`none` means not sampled for that event).
+  `request` means local ownership was installed, not that Android already accepted it.
+  Release records use the actual retired owner's snapshot: `source=release` is explicit,
+  `replace` is replacement by another request, and `discovery` is abandonment of a lost
+  private request. Empty slots emit no release. Captured generations remain valid facts
+  even if deferred logging runs after a successor; they cannot be compared across processes.
+  `release.bound` describes the retired request before teardown and can be `true`;
+  it does not mean that the process remains bound after release completes.
+  These fields add no SSID, BSSID, address or credentials. Existing private `binding`
+  fields remain redacted. `lost` is disconnection or failure to satisfy the request,
+  not proof that the physical hotspot shut down; see the
+  [December 21 evidence and limits](CONNECTION-REGRESSION-20261221.md).
 - The dashboard status area again shows time, actual SIM/network signal and battery, following the latest
   user requirement on December 20. `DASHBOARD: SIM sample` compares numeric source/display levels and freshness;
   fixed capability results contain no subscriber identity, phone number or raw SystemUI dump. Permission denial,
