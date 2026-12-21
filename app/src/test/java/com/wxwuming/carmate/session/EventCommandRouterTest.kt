@@ -1,3 +1,4 @@
+/** 回放事件命令守卫、HID输入及屏幕/音频资源路由，独立于Android设备执行。 */
 package com.wxwuming.carmate.session
 
 import android.view.KeyEvent
@@ -414,7 +415,7 @@ class EventCommandRouterTest {
         assertEquals(1, inputs.touchRangeCalls)
         assertEquals(
             "EVENT: 触摸坐标范围 0..999 × 0..999（HID 描述符；显示 100x100）",
-            harness.output.logs.first(),
+            harness.output.logs.first { it.startsWith("EVENT: 触摸坐标范围") },
         )
     }
 

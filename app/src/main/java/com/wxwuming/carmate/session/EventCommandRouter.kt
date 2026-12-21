@@ -11,6 +11,7 @@ import com.wxwuming.carmate.input.HidNavigation
 import com.wxwuming.carmate.input.MediaKeyEdge
 import com.wxwuming.carmate.input.SiriButtonEdge
 import com.wxwuming.carmate.input.TouchReports
+import com.wxwuming.carmate.input.diagnostics.TouchReportDiagnostics
 import com.wxwuming.carmate.requestUiAudioDecision
 
 /**
@@ -38,6 +39,8 @@ internal class EventCommandRouter(
     private val mediaKeyEdges = HashMap<String, MediaKeyEdge>()
     private val loggedTouchRangeUuids = HashSet<String>()
     private val touchDescriptorCache = HashMap<String, TouchDescriptorInfo>()
+    /** 观察区域过滤前的报告结构，不输出UUID、载荷或触点坐标。 */
+    private val touchDiagnostics = TouchReportDiagnostics(setup.hidDescriptors, output::appendLog)
     private val voiceButton = SiriButtonEdge()
     private val consoleBackMasks = setup.hidDescriptors.mapValues { (_, descriptor) -> HidNavigation.consoleBackMask(descriptor) }
     private val pressedBackDevices = HashSet<String>()
@@ -120,7 +123,7 @@ internal class EventCommandRouter(
                         // 触摸格式按设备描述符判定（Digitizer 页 + 单指/多槽），
                         // 描述符不可用时按报文长度回退——不依赖车机型号或 uuid
                         val touchFormat = descriptor?.let { touchDescriptor(uuid, it).format }
-                        inputs.parseTouch(report, touchFormat)
+                        inputs.parseTouch(report, touchFormat).also { decoded -> touchDiagnostics.observe(uuid, report, decoded) }
                     } else {
                         null
                     }

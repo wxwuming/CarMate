@@ -1,5 +1,10 @@
 # Connection Diagnostics
 
+1224反馈后的触控结构诊断增加`HID-TOUCH schema=1`：连接内设备序号、固定格式、描述符长度、Finger集合数、
+显式声明的Report ID、报告长度分布、解码槽数及活动峰值。无ID描述符不读取Tip字节作为ID，未知布局不猜测。
+新增字段不包含UUID、坐标或报告载荷；变化时限频输出，稳定输入每250条汇总。详见
+[输入模块](../app/src/main/java/com/wxwuming/carmate/input/README.md)与[本次证据](VEHICLE-FEEDBACK-20261221-1224.md)。
+
 [English README](../README.en.md) | [中文说明](../README.md)
 
 Standard builds and all release builds export redacted reports. The explicitly
