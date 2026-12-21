@@ -2,8 +2,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="zh-rCN">
     <string name="sc_cancelled">已取消连接</string>
     <string name="sc_disconnecting">正在断开（通知车机结束会话）…</string>
-    <string name="sc_hotspot_lost">投屏 Wi-Fi 连接或请求已失效（%1$s）</string>
-    <string name="sc_hotspot_lost_hint">投屏 Wi-Fi “%1$s” 的连接或请求已失效。若未恢复，请停车后重试。</string>
+    <string name="sc_hotspot_lost">车机热点已断开（%1$s）</string>
+    <string name="sc_hotspot_lost_hint">投屏 Wi-Fi “%1$s” 已断开。若未恢复，请停车后重试。</string>
     <string name="sc_bt_ready">蓝牙就绪，等待车机回连…</string>
     <string name="sc_bt_listener_conflict">检测到另一个 CarMate 正在使用蓝牙，当前连接已停止</string>
     <string name="sc_bt_listener_conflict_hint">只保留一个 CarMate 版本运行；正式版启动时会自动接管调试版的蓝牙监听</string>

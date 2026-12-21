@@ -86,7 +86,7 @@
 
     <!-- 日常项简化直白文案 -->
     <string name="cds_auto_connect_title">上车自动连接</string>
-    <string name="cds_auto_connect_sub">车机蓝牙连上时自动准备 CarPlay；需允许系统自启动与后台运行，Shizuku 提供辅助能力</string>
+    <string name="cds_auto_connect_sub">车机蓝牙连上时自动发起 CarPlay 投屏（需 Shizuku 运行中）</string>
     <string name="cds_scale_title">画面清晰度缩放</string>
     <string name="cds_scale_preset_compact">省流 75%</string>
     <string name="cds_scale_preset_standard">推荐 100%</string>
@@ -118,8 +118,8 @@
     <string name="cds_adv_banner">提示：以下开关仅用于排查少数车机的黑屏、无声或断连兼容问题，正常使用请保持关闭或默认。</string>
     <string name="cds_reconnect_drop_title">行驶中断连后自动重连</string>
     <string name="cds_reconnect_drop_sub">仅当蓝牙仍连着车机、但画面偶发断开时开启；手动断开后不会触发</string>
-    <string name="cds_bt_detach_title">连接前断开车机电话/媒体蓝牙</string>
-    <string name="cds_bt_detach_sub">仅在电话蓝牙阻挡 CarPlay 时开启。先选择目标车机并允许电话状态权限；每轮仅交接一次，来电、通话或状态未知时保留连接</string>
+    <string name="cds_bt_detach_title">连接前先断开冲突蓝牙通道</string>
+    <string name="cds_bt_detach_sub">部分车机占着音乐/通话蓝牙导致无法启动 CarPlay 时开启</string>
     <string name="cds_plain_title">配对一直卡住时尝试明文会话</string>
     <string name="cds_plain_sub">问题：总卡在配对且车机仅支持不加密会话。下次连接生效</string>
     <string name="cds_audio_base_title">车机不报音频格式时强制尝试出声</string>
@@ -153,6 +153,4 @@
     <string name="update_channel_title">包含预发布测试版</string>
     <string name="update_channel_sub">关闭后仅检查正式稳定版发布</string>
     <string name="update_notes_title">版本更新说明</string>
-    <string name="cds_bt_detach_target_required">请先返回主页，在“目标车机”中选择本次车辆</string>
-    <string name="cds_bt_detach_phone_required">需要电话状态权限，才能避开来电和通话执行蓝牙交接</string>
 </resources>

@@ -138,7 +138,6 @@ fun CarDisplaySettingsScreen(
     var advancedExpanded by remember { mutableStateOf(false) }
     var reconnectOnDrop by remember { mutableStateOf(AutoConnectPrefs.reconnectOnDropEnabled(context)) }
     var disconnectBtProfiles by remember { mutableStateOf(AutoConnectPrefs.disconnectProfilesBeforeConnect(context)) }
-    val changeProfileHandoff = rememberProfileHandoffChange({ disconnectBtProfiles = it }, ::notifyUser)
     var silentBtProbe by remember { mutableStateOf(BluetoothRecoveryPrefs.enabled(context)) }
     var transcodeMismatch by remember { mutableStateOf(CompatibilityPrefs.transcodeOnGeometryMismatch(context)) }
     var plainFallback by remember { mutableStateOf(CompatibilityPrefs.plainFallback(context)) }
@@ -655,7 +654,15 @@ fun CarDisplaySettingsScreen(
                             title = stringResource(R.string.cds_bt_detach_title),
                             subtitle = stringResource(R.string.cds_bt_detach_sub),
                             checked = disconnectBtProfiles,
-                            onCheckedChange = changeProfileHandoff,
+                            onCheckedChange = { enabled ->
+                                disconnectBtProfiles = enabled
+                                AutoConnectPrefs.setDisconnectProfilesBeforeConnect(context, enabled)
+                                notifyUser(
+                                    context.getString(
+                                        if (enabled) R.string.sf_disconnect_bt_profiles_on else R.string.sf_disconnect_bt_profiles_off,
+                                    ),
+                                )
+                            },
                         )
                         AiryDivider()
                         AirySwitchRow(

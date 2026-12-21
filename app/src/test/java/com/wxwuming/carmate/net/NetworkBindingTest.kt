@@ -240,7 +240,7 @@ class NetworkBindingTest {
                     }
                 },
                 isUsable = { it.id in liveIds },
-                unregister = { request, _ -> unregistered += request },
+                unregister = { unregistered += it },
             )
 
         fun liveNetwork(id: Int): TestNetwork = TestNetwork(id).also { liveIds += id }

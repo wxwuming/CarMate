@@ -54,10 +54,7 @@ internal class WifiCarPlayConnector(
                 if (!live) log("WiFi: 已丢弃失效的网络绑定（$network），下次连接将重新入网")
                 live
             },
-            unregister = { owner, stamp ->
-                unregister(owner)
-                log(wifiRequestDiagnostic(WifiRequestEvent.RELEASE, WifiRequestSource.DISCOVERY, stamp))
-            },
+            unregister = ::unregister,
         )
 
     override val currentNetwork: Network? get() = binding.current()
@@ -179,12 +176,11 @@ internal class WifiCarPlayConnector(
     }
 
     /**
-     * 在绑定锁外准备一次网络失效的处理；只有当前请求的真实失效才会提交返回的操作。
-     * Android onLost也可能表示网络不再满足请求，不能据此判断车机热点物理关闭。
-     * 参数为原请求的目标SSID；null处理器表示只清绑定、不通知会话层。
+     * 应用专属网络被系统断开（热点关闭/离开范围）时回调。会话层据此提示用户；
+     * 空实现 = 不关心（例如手动绑定路径）。
      */
     @Volatile
-    var onNetworkLost: ((ssid: String) -> NetworkLossEffects)? = null
+    var onNetworkLost: ((ssid: String) -> Unit)? = null
 
     /**
      * 当前绑定网络的默认路由网关（车机热点场景 = 车机 IP），按 IPv4 → 全局 IPv6 →
@@ -448,8 +444,7 @@ internal class WifiCarPlayConnector(
         val newCallback =
             object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
-                    val stamp = binding.bindAndSnapshot(this, network)
-                    if (stamp == null) {
+                    if (!binding.bind(this, network)) {
                         if (binding.isCurrent(this)) {
                             log("WiFi: 应用专属网络绑定失败（$network），网络可能已失效")
                             unavailable.set(true)
@@ -458,7 +453,6 @@ internal class WifiCarPlayConnector(
                         return
                     }
                     result.set(network)
-                    log(wifiRequestDiagnostic(WifiRequestEvent.BOUND, WifiRequestSource.PRIVATE, stamp, network.networkHandle))
                     log("WiFi: 已加入应用专属网络 \"$ssid\"（$network bindProcessToNetwork=true）——不影响其它应用联网")
                     latch.countDown()
                 }
@@ -471,12 +465,15 @@ internal class WifiCarPlayConnector(
                 }
 
                 override fun onLost(network: Network) {
-                    dispatchNetworkLost(this, network, ssid, WifiRequestSource.PRIVATE)
+                    if (binding.lost(this, network)) {
+                        log("WiFi: 应用专属网络 \"$ssid\" 已断开（$network）")
+                        onNetworkLost?.invoke(ssid)
+                    }
                 }
             }
         // 先撤上一任回调：快速兜底的 bindCurrentWifi 与本请求共用 callback 槽位，
         // 直接覆盖会让旧 callback 滞留在 ConnectivityManager 里直到 disconnect。
-        replaceRequest(newCallback, WifiRequestSource.PRIVATE, localSsid = ssid)
+        binding.replaceRequest(newCallback, localSsid = ssid)?.let(::unregister)
         val requestedAt = SystemClock.uptimeMillis()
         val accepted =
             try {
@@ -600,8 +597,15 @@ internal class WifiCarPlayConnector(
                 }
 
                 override fun onLost(network: Network) {
-                    // 系统Wi-Fi绑定与专属请求共用归属守卫，失效后立即撤回旧网络状态。
-                    dispatchNetworkLost(this, network, ssidHint, WifiRequestSource.EXISTING)
+                    if (binding.lost(this, network)) {
+                        // 熄火/离开范围：解绑进程网络，否则所有 socket 继续指向死网络；
+                        // 并通知会话层（英雄卡不能停在「已连接」）。
+                        // 与 specifier 路径同语义：兜底入网（bindCurrentWifi）是奥迪 3315
+                        // 的主路径，不转发 onLost 会停在假「已连接」拖到心跳超时才死
+                        // （2026-10-23 审阅定谳）。
+                        log("WiFi: 绑定的 WiFi 网络已断开（$network）")
+                        ssidHint?.let { onNetworkLost?.invoke(it) }
+                    }
                 }
 
                 private fun tryBind(
@@ -617,11 +621,7 @@ internal class WifiCarPlayConnector(
                             )
                         if (!WifiIdentity.matches(expectedSsid, actual)) return
                     }
-                    val stamp = binding.bindAndSnapshot(this, network)
-                    val bound = stamp != null
-                    if (stamp != null) {
-                        log(wifiRequestDiagnostic(WifiRequestEvent.BOUND, WifiRequestSource.EXISTING, stamp, network.networkHandle))
-                    }
+                    val bound = binding.bind(this, network)
                     log(
                         "WiFi: 已绑定现有WiFi网络 $network " +
                             "ssid=${expectedSsid ?: "unknown"} bindProcessToNetwork=$bound",
@@ -629,7 +629,9 @@ internal class WifiCarPlayConnector(
                     if (bound && reported.compareAndSet(false, true)) onResult(true)
                 }
             }
-        replaceRequest(newCallback, WifiRequestSource.EXISTING)
+        binding.replaceRequest(newCallback)?.let {
+            runCatching { connectivityManager.unregisterNetworkCallback(it) }
+        }
         connectivityManager.requestNetwork(request, newCallback)
         if (!binding.isCurrent(newCallback)) {
             runCatching { connectivityManager.unregisterNetworkCallback(newCallback) }
@@ -670,16 +672,19 @@ internal class WifiCarPlayConnector(
         val callback =
             object : ConnectivityManager.NetworkCallback(ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO) {
                 override fun onLost(lost: Network) {
-                    dispatchNetworkLost(this, lost, ssidHint, WifiRequestSource.VERIFIED)
+                    if (binding.lost(this, lost)) {
+                        log("WiFi: 已绑定的网络已断开（$lost）")
+                        ssidHint?.let { onNetworkLost?.invoke(it) }
+                    }
                 }
             }
-        replaceRequest(callback, WifiRequestSource.VERIFIED)
-        val stamp = binding.bindAndSnapshot(callback, network)
-        if (stamp == null) {
+        binding.replaceRequest(callback)?.let {
+            runCatching { connectivityManager.unregisterNetworkCallback(it) }
+        }
+        if (!binding.bind(callback, network)) {
             log("WiFi: 绑定已核验网络 $network 失败")
             return false
         }
-        log(wifiRequestDiagnostic(WifiRequestEvent.BOUND, WifiRequestSource.VERIFIED, stamp, network.networkHandle))
         if (!binding.isCurrent(callback)) {
             return false
         }
@@ -705,51 +710,6 @@ internal class WifiCarPlayConnector(
         return true
     }
 
-    /**
-     * 先在绑定锁内换代，再在锁外注销和记录；日志持有本次快照，不读取后继请求的代次。
-     * @param next 新请求；null表示本地主动释放。
-     * @param source 新请求来源；释放时使用WifiRequestSource.RELEASE。
-     * @param localSsid 仅专属网络请求记录的原目标热点。
-     * @return 无返回值。
-     */
-    private fun replaceRequest(
-        next: ConnectivityManager.NetworkCallback?,
-        source: String,
-        localSsid: String? = null,
-    ) {
-        val change = binding.replaceAndSnapshot(next, localSsid)
-        change.previousRequest?.let { previous ->
-            unregister(previous)
-            val reason = if (next == null) WifiRequestSource.RELEASE else WifiRequestSource.REPLACED
-            log(wifiRequestDiagnostic(WifiRequestEvent.RELEASE, reason, change.previousStamp))
-        }
-        if (next != null) {
-            log(wifiRequestDiagnostic(WifiRequestEvent.REQUEST, source, change.currentStamp))
-        }
-    }
-
-    /**
-     * 三条入网路径共用的失效入口；会话快速状态提交必须和归属核验原子执行。
-     * 本方法不在Android的onLost里同步查询NetworkCapabilities或LinkProperties。
-     * @param owner 产生本次回调的原请求。
-     * @param network Android报告失效的网络。
-     * @param ssid 原请求目标；未知时只清绑定。
-     * @param source 本次请求的固定来源。
-     * @return 无返回值；过期、重复及无关网络失效不交付会话副作用。
-     */
-    private fun dispatchNetworkLost(
-        owner: ConnectivityManager.NetworkCallback,
-        network: Network,
-        ssid: String?,
-        source: String,
-    ) {
-        // 本地化和外部准备钩子必须在锁外；commit不得取会话/交接锁、写日志或关闭socket。
-        val effects = ssid?.let { onNetworkLost?.invoke(it) }
-        val stamp = binding.dispatchLost(owner, network) { effects?.commit?.invoke() } ?: return
-        log(wifiRequestDiagnostic(WifiRequestEvent.LOST, source, stamp, network.networkHandle))
-        effects?.afterCommit?.invoke { binding.stillLost(stamp) }
-    }
-
     /** 注销已退役的网络回调。@param callback 要注销的原回调。@return 无返回值。 */
     private fun unregister(callback: ConnectivityManager.NetworkCallback) {
         runCatching { connectivityManager.unregisterNetworkCallback(callback) }
@@ -758,7 +718,7 @@ internal class WifiCarPlayConnector(
 
     /** 释放当前网络及回调。无入参、无返回值。 */
     override fun release() {
-        replaceRequest(null, WifiRequestSource.RELEASE)
+        binding.replaceRequest(null)?.let(::unregister)
     }
 
     companion object {

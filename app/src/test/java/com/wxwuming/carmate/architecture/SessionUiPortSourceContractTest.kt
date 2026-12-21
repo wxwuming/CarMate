@@ -181,48 +181,17 @@ class SessionUiPortSourceContractTest {
         requireContains(code, "ui.phase(closedHint)", "拆链路径必须写预存的 phaseHint")
     }
 
-    /** 失效提示提前本地化，阶段在原子提交内写入，慢副作用只操作已捕获资源。无入参、无返回值。 */
     @Test
-    fun networkLostCommitsPreparedPhaseBeforeLockFreeHintAndCapturedClientClose() {
-        val code = KotlinSource.scan(controller.substringAfter("connector.onNetworkLost = ").substringBefore("val wifiCredentialHook")).code
-        val commit = code.substringAfter("commit = {").substringBefore("afterCommit =")
-        val afterCommit = code.substringAfter("afterCommit =")
-        requireOrder(code, "val lostPhase = t(R.string.sc_hotspot_lost, ssid)", "NetworkLossEffects(", "锁外准备阶段文字")
-        requireOrder(code, "val lostHint = t(R.string.sc_hotspot_lost_hint, ssid)", "NetworkLossEffects(", "锁外准备提示文字")
-        requireOrder(code, "val lostAttempt = ConnectionDiagnostics.timeline.snapshot()?.id", "NetworkLossEffects(", "提前捕获诊断轮次")
-        requireContains(commit, "ui.phase(lostPhase)", "失效提交必须写预存阶段")
-        requireContains(commit, "lostClient = currentClient?.also { it.cancelled = true }", "原子捕获并取消确切旧客户端")
-        for (forbidden in listOf("appendLog(", "ui.hint", " t(", "timeline.", ".close()", "synchronized(")) {
-            assertFalse("绑定锁内不得执行慢副作用或取得交接锁：$forbidden", commit.contains(forbidden))
-        }
-        requireContains(afterCommit, "if (stillLost()) ui.hint { lostHint }", "提示前复核原失效状态")
-        requireContains(afterCommit, "lostAttempt?.let { ConnectionDiagnostics.timeline.issue(it, DiagnosticCode.WIFI_LOST) }", "告警不能串新轮次")
-        requireContains(afterCommit, "lostClient?.let { client ->", "锁外只关闭捕获的旧资源")
-        assertFalse("延迟关闭不得重读全局客户端", afterCommit.contains("currentClient"))
-        assertFalse("延迟阶段文字不得覆盖恢复后的新状态", afterCommit.contains("ui.phase("))
-        requireOrder(code, "ui.phase(lostPhase)", "ui.hint { lostHint }", "失效先提交阶段再锁外提示")
-    }
-
-    /** 专属、现有及核验网络统一原子交付失效，日志和外部提示在锁外。无入参、无返回值。 */
-    @Test
-    fun allWifiLossCallbacksUseAtomicDeliveryWithoutSynchronousNetworkQueries() {
-        val connector = SourceTree.mainKotlinFiles.getValue("net/WifiCarPlayConnector.kt").readText()
-        val allCode = KotlinSource.scan(connector).code
-        val delivery = KotlinSource.scan(extractFunctionBody(connector, "dispatchNetworkLost")).code
-        val callCount = Regex("""dispatchNetworkLost\(this,""").findAll(allCode).count()
-        assertTrue("三条onLost都须经过统一入口", callCount == 3)
-        assertFalse("不得在核验归属后锁外交付全局副作用", allCode.contains("binding.lost("))
-        requireContains(delivery, "binding.dispatchLost(owner, network) { effects?.commit?.invoke() }", "在绑定临界区提交快速状态")
-        requireOrder(delivery, "onNetworkLost?.invoke(it)", "binding.dispatchLost(", "外部准备/本地化必须在绑定锁外")
-        requireOrder(delivery, "binding.dispatchLost(", "log(wifiRequestDiagnostic(", "日志不得在绑定锁内执行")
-        requireOrder(delivery, "binding.dispatchLost(", "effects?.afterCommit?.invoke", "慢收尾不得在绑定锁内执行")
-        for (forbidden in listOf("getNetworkCapabilities", "getLinkProperties", "activeNetwork")) {
-            assertFalse("onLost不得同步反查Android网络状态：$forbidden", delivery.contains(forbidden))
-        }
-        val replacement = KotlinSource.scan(extractFunctionBody(connector, "replaceRequest")).code
-        requireContains(replacement, "change.previousRequest?.let", "只有真实旧owner才能注销和记录release")
-        requireContains(replacement, "change.previousStamp", "释放必须保留旧代次")
-        requireContains(replacement, "change.currentStamp", "创建必须使用新代次")
+    fun hotspotLostWritesPhaseHintAndUiHintInOrder() {
+        val code = KotlinSource.scan(controller.substringAfter("connector.onNetworkLost = ")).code
+        requireContains(code, "ui.phase(t(R.string.sc_hotspot_lost, ssid))", "热点丢失必须写 phaseHint")
+        requireContains(code, "ui.hint { t(R.string.sc_hotspot_lost_hint, ssid) }", "热点丢失必须弹 uiHint")
+        requireOrder(
+            code,
+            "ui.phase(t(R.string.sc_hotspot_lost",
+            "ui.hint { t(R.string.sc_hotspot_lost_hint",
+            "热点丢失先 phaseHint 后弹窗",
+        )
     }
 
     @Test

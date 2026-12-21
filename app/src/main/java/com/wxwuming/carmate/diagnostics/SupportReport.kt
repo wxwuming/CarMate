@@ -191,31 +191,6 @@ object SupportReport {
             put("app.process", ConnectionDiagnostics.processId)
             put("videoSource", value { selectedVideoSource?.invoke(context) ?: "unknown" })
             put(
-                "autoConnect.enabled",
-                value {
-                    com.wxwuming.carmate.bt.AutoConnectPrefs
-                        .enabled(context)
-                        .toString()
-                },
-            )
-            put(
-                "autoConnect.targetSelected",
-                value {
-                    (
-                        com.wxwuming.carmate.bt.TargetDevicePrefs
-                            .get(context) != null
-                    ).toString()
-                },
-            )
-            put(
-                "autoConnect.profileDetach",
-                value {
-                    com.wxwuming.carmate.bt.AutoConnectPrefs
-                        .disconnectProfilesBeforeConnect(context)
-                        .toString()
-                },
-            )
-            put(
                 "permission.READ_PHONE_STATE",
                 value {
                     (

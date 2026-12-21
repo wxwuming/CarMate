@@ -277,7 +277,7 @@ class EventCommandRouterTest {
     }
 
     @Test
-    fun h5ProductionNavigationInputsKeepOrderRawLoggingAndRejectNonTouchFallback() {
+    fun h5ProductionNavigationInputsKeepOrderRawLoggingAndTouchFallback() {
         val previousRaw = com.wxwuming.carmate.input.HidNavigation.rawLogEnabled
         com.wxwuming.carmate.input.HidNavigation.rawLogEnabled = false
         try {
@@ -297,8 +297,7 @@ class EventCommandRouterTest {
             val touch = FakeTouchTarget(report = null)
             wheel.touchTarget = touch
             wheel.send(hidCommand("wheel", ByteArray(5)))
-            assertEquals("已声明旋钮不能因五字节长度被误判为触摸", 0, touch.sendCalls)
-            assertTrue(wheel.output.logs.any { it.contains("status=unsupported_report") })
+            assertEquals("nav 结果为空时可继续触摸", 1, touch.sendCalls)
 
             val hat =
                 Harness(

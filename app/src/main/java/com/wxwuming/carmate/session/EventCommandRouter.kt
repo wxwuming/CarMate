@@ -11,7 +11,6 @@ import com.wxwuming.carmate.input.HidNavigation
 import com.wxwuming.carmate.input.MediaKeyEdge
 import com.wxwuming.carmate.input.SiriButtonEdge
 import com.wxwuming.carmate.input.TouchReports
-import com.wxwuming.carmate.input.hid.HidTouchInput
 import com.wxwuming.carmate.requestUiAudioDecision
 
 /**
@@ -46,8 +45,6 @@ internal class EventCommandRouter(
     private data class TouchDescriptorInfo(
         val format: TouchReports.Format?,
         val range: TouchReports.CoordinateRange?,
-        /** 生产路径使用完整描述符，不再按 Collection 数选固定长度。 */
-        val input: HidTouchInput?,
     )
 
     private fun touchDescriptor(
@@ -55,11 +52,9 @@ internal class EventCommandRouter(
         descriptor: ByteArray,
     ): TouchDescriptorInfo =
         touchDescriptorCache.getOrPut(uuid.orEmpty()) {
-            val input = inputs.touchInput(descriptor, uuid.orEmpty(), output::appendLog)
             TouchDescriptorInfo(
-                format = if (input == null) inputs.touchFormat(descriptor) else null,
-                range = if (input == null) inputs.touchRange(descriptor) else input.layout.range,
-                input = input,
+                format = inputs.touchFormat(descriptor),
+                range = inputs.touchRange(descriptor),
             )
         }
 
@@ -124,8 +119,8 @@ internal class EventCommandRouter(
                     if (consumerUsages == null && navKeys.isEmpty() && report != null) {
                         // 触摸格式按设备描述符判定（Digitizer 页 + 单指/多槽），
                         // 描述符不可用时按报文长度回退——不依赖车机型号或 uuid
-                        val touch = descriptor?.let { touchDescriptor(uuid, it) }
-                        if (touch?.input != null) touch.input.parse(report) else inputs.parseTouch(report, touch?.format)
+                        val touchFormat = descriptor?.let { touchDescriptor(uuid, it).format }
+                        inputs.parseTouch(report, touchFormat)
                     } else {
                         null
                     }
@@ -421,19 +416,6 @@ internal class EventCommandRouter(
 
     /** 可测试输入缝；生产默认实现直接委托原 HID/触摸 helper，不复制解码算法。 */
     internal interface EventInputs {
-        /**
-         * 创建按完整描述符解码的设备状态。
-         * @param descriptor HID 描述符。
-         * @param deviceKey 通道内设备引用。
-         * @param log 本地脱敏诊断出口。
-         * @return 生产解码器；测试旧输入缝可返回空。
-         */
-        fun touchInput(
-            descriptor: ByteArray,
-            deviceKey: String,
-            log: (String) -> Unit,
-        ): HidTouchInput? = null
-
         fun rawLogEnabled(): Boolean
 
         fun handleNavigation(
@@ -455,13 +437,6 @@ internal class EventCommandRouter(
     }
 
     internal object DefaultEventInputs : EventInputs {
-        /** 创建连接内解码器；@param descriptor 描述符；@param deviceKey 设备引用；@param log 诊断；@return 设备解码器。 */
-        override fun touchInput(
-            descriptor: ByteArray,
-            deviceKey: String,
-            log: (String) -> Unit,
-        ): HidTouchInput = HidTouchInput(descriptor, deviceKey, log)
-
         override fun rawLogEnabled(): Boolean = HidNavigation.rawLogEnabled
 
         override fun handleNavigation(

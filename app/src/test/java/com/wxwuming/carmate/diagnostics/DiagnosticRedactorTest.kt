@@ -7,20 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DiagnosticRedactorTest {
-    /** 网络请求代次可以导出，旁附热点身份和已有私有索引仍须脱敏。无入参、无返回值。 */
-    @Test
-    fun networkRequestGenerationsRemainReadableWithoutWeakeningPrivateBindingRedaction() {
-        val facts = "WiFi: REQUEST schema=1 event=lost source=private request=7 linkGeneration=3 bound=false networkHandle=1778116460544"
-        val safe =
-            DiagnosticRedactor(listOf("Family Car")).redact(
-                "$facts\nSSID=Family Car address=AA:BB:CC:DD:EE:FF binding=private-index bindingId=private-id",
-            )
-        assertTrue(safe.contains(facts))
-        for (identity in listOf("Family Car", "AA:BB:CC:DD:EE:FF", "private-index", "private-id")) {
-            assertFalse(safe.contains(identity))
-        }
-    }
-
     /** 新增音量和双指字段仅包含固定值，附带设备身份仍脱敏；无入参、无返回值。 */
     @Test
     fun vehicleRetestFactsRemainReadableWhilePeerIdentityIsRemoved() {

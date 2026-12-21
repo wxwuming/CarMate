@@ -103,7 +103,6 @@ import com.wxwuming.carmate.net.DiscoveredEndpoint
 import com.wxwuming.carmate.net.EndpointHosts
 import com.wxwuming.carmate.net.EndpointResolver
 import com.wxwuming.carmate.net.InviteView
-import com.wxwuming.carmate.net.NetworkLossEffects
 import com.wxwuming.carmate.net.WifiCarPlayConnector
 import com.wxwuming.carmate.net.WifiDiscoveryLease
 import com.wxwuming.carmate.service.CarPlayService
@@ -1437,43 +1436,28 @@ object SessionController {
         java.util.concurrent.atomic
             .AtomicLong()
 
-    /** 确保进程级传输对象及归属回调只装配一次。@param context 应用或Activity上下文。@return 无返回值。 */
     private fun ensureSessionObjects(context: Context) {
         if (bluetoothServer != null) return
         synchronized(this) {
             if (bluetoothServer != null) return
             wifiConnector =
                 WifiCarPlayConnector(context) { line -> appendLog(line) }.also { connector ->
+                    // 应用专属网络被系统断开（车机熄火/离开范围）：明确告知用户，
+                    // 而不是让英雄卡在「已连接」与失败之间静默摇摆
                     connector.onNetworkLost = { ssid ->
-                        // 资源本地化和时间线取样在绑定锁外完成，锁内不经过Binder、日志或UI外部钩子。
-                        val lostPhase = t(R.string.sc_hotspot_lost, ssid)
-                        val lostHint = t(R.string.sc_hotspot_lost_hint, ssid)
-                        val lostAttempt = ConnectionDiagnostics.timeline.snapshot()?.id
-                        var lostClient: AirPlayClient? = null
-                        NetworkLossEffects(
-                            commit = {
-                                // 绑定锁→browser缓存锁；此处不得取SessionController/wifiBindLock。
-                                // browser的accept在其锁外执行；phase端口在本装配中仅写volatile标量。
-                                boundCarSsid = null
-                                ctrlAdvertiser?.resetInviteCount()
-                                ctrlInviteEvidence = null
-                                endpointBrowser?.resetCache()
-                                lostClient = currentClient?.also { it.cancelled = true }
-                                ui.phase(lostPhase)
-                            },
-                            afterCommit = { stillLost ->
-                                // 只关闭原子提交时捕获的旧client，后台不得重读全局currentClient。
-                                lostClient?.let { client ->
-                                    Bg.run("wifi-lost-close-client") {
-                                        runCatching { client.close() }
-                                            .onFailure { appendLog("WiFi: 旧控制通道关闭失败（${it.javaClass.simpleName}）") }
-                                    }
-                                }
-                                lostAttempt?.let { ConnectionDiagnostics.timeline.issue(it, DiagnosticCode.WIFI_LOST) }
-                                if (stillLost()) ui.hint { lostHint }
-                                appendLog(">>> 投屏 Wi-Fi 连接或请求已失效——已撤回原绑定、发现缓存与旧控制通道")
-                            },
-                        )
+                        ConnectionDiagnostics.issueCurrent(DiagnosticCode.WIFI_LOST)
+                        boundCarSsid = null
+                        ctrlAdvertiser?.resetInviteCount()
+                        ctrlInviteEvidence = null
+                        endpointBrowser?.resetCache()
+                        ui.phase(t(R.string.sc_hotspot_lost, ssid))
+                        ui.hint { t(R.string.sc_hotspot_lost_hint, ssid) }
+                        appendLog(">>> 车机热点已断开——网络绑定、发现缓存与旧 socket 一并失效")
+                        val client = currentClient
+                        if (client != null) {
+                            client.cancelled = true
+                            Bg.run("wifi-lost-close-client") { runCatching { client.close() } }
+                        }
                     }
                 }
             val wifiCredentialHook: (Iap2SenderSession.WifiConfiguration) -> Unit =

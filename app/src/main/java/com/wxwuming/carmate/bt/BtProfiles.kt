@@ -1,14 +1,10 @@
-/** 蓝牙配置文件查询与有界释放；检测/连接交接仅操作目标HFP/A2DP并逐次复核通话守卫。 */
 package com.wxwuming.carmate.bt
 
-import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothHeadset
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
@@ -18,11 +14,25 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * 查询与操作蓝牙音频配置文件；兼容交接默认保留连接，只有显式对照或用户选择才尝试释放。
- * HFP/A2DP隐藏释放API可能被系统拒绝，必须以状态读回为准。查询和代理等待在应用后台线程执行。
+ * 蓝牙「**只配对、不连接**」策略。
+ *
+ * 奥迪 MIB3 实测（2026-10-18，用户报告）：手机与车机处于蓝牙**已连接**状态
+ * （HFP 通话 / A2DP 媒体配置文件在线）时，车机不开放无线 CarPlay 的 iAP2 服务
+ * 窗口——表现为 `BT-C: 连接失败（车机未就绪或不在无线配对窗口）` 每 3 秒重试。
+ * 真 iPhone 的无线 CarPlay 也不依赖这些配置文件：控制通道走 iAP2 RFCOMM（独立
+ * SDP 服务），声音走 WiFi 上的 AirPlay。因此正确形态是：**系统级配对 + iAP2
+ * RFCOMM，其余配置文件一律不连**。
+ *
+ * 实现说明：`BluetoothHeadset/A2dp/LeAudio.disconnect(BluetoothDevice)` 是
+ * **@SystemApi**——编译期不可见，但运行时注解只要求 `BLUETOOTH_CONNECT`
+ * （本应用已持有），因此反射可调。查询状态用公开的 `getProfileProxy` +
+ * `connectedDevices`（需要主 Looper，应用进程有）。
+ *
+ * 曾试过把这段挪到 Shizuku UserService（shell uid）执行，实测不可行：
+ * UserService 里 `BluetoothManager.getAdapter()` 返回 null（无主 Looper 的应用
+ * 上下文），查询恒为「未连接」，反而掩盖真实状态。故固定在应用进程内做。
  */
 object BtProfiles {
-    /** Android日志标签。 */
     private const val TAG = "BT-PROFILE"
 
     /** 关心的配置文件（按断开优先级排列）。 */
@@ -33,7 +43,6 @@ object BtProfiles {
             BluetoothProfile.LE_AUDIO,
         )
 
-    /** 配置文件名称；@param profile Android配置文件ID；@return 固定可读名称。 */
     private fun profileName(profile: Int): String =
         when (profile) {
             BluetoothProfile.HEADSET -> "通话(HFP)"
@@ -45,51 +54,23 @@ object BtProfiles {
     /** profile id → 已获取的代理（进程内复用；代理本身无会话状态）。 */
     private val proxies = HashMap<Int, BluetoothProfile>()
 
-    /**
-     * 一次经过读回核验的配置文件交接结果。
-     * @constructor 保存前后状态。
-     * @param known 查询是否完整可靠。
-     * @param before 释放前在线配置文件。
-     * @param remaining 释放后仍在线配置文件。
-     * @param blocked 守卫拒绝原因。
-     */
     data class DisconnectResult(
-        /** 查询是否可靠。 */
         val known: Boolean,
-        /** 释放前配置文件名称。 */
         val before: List<String>,
-        /** 释放后配置文件名称。 */
         val remaining: List<String>,
-        /** 守卫拒绝的固定原因，未拒绝为空。 */
-        val blocked: String? = null,
     ) {
-        /** 状态完整且确认没有剩余连接，同时没有守卫拒绝。 */
-        val disconnected: Boolean get() = known && remaining.isEmpty() && blocked == null
+        val disconnected: Boolean get() = known && remaining.isEmpty()
     }
 
-    /**
-     * 仅释放目标经典配置文件；查询失败不能当作「原本未连接」。
-     * @param context 应用上下文，必须在后台线程调用。
-     * @param device 已明确选择的目标车机。
-     * @param canDisconnect 每次实际释放前复核电话、目标和轮次，返回固定原因。
-     * @return 已核验的前后状态与守卫拒绝原因；不采用设备级断开兜底。
-     */
+    /** 检测路径不使用设备级 disconnect 兜底；查询失败不能当作「原本未连接」。 */
     fun disconnectChecked(
         context: Context,
         device: BluetoothDevice,
-        canDisconnect: () -> String,
     ): DisconnectResult {
         val address = runCatching { device.address }.getOrNull() ?: return DisconnectResult(false, emptyList(), emptyList())
         val before = checkedState(context, address)
-        if (!before.first) return DisconnectResult(false, before.second, before.second, ProfileHandoffGuard.UNKNOWN)
         for (id in profiles.filter { it != BluetoothProfile.LE_AUDIO }) {
-            if (profileName(id) !in before.second) continue
-            val service = proxy(context, id) ?: return DisconnectResult(false, before.second, before.second, ProfileHandoffGuard.UNKNOWN)
-            val guarded = canDisconnect()
-            if (guarded != ProfileHandoffGuard.READY) {
-                return DisconnectResult(false, before.second, checkedState(context, address).second, guarded)
-            }
-            disconnectProfile(service, device)
+            if (profileName(id) in before.second) proxy(context, id)?.let { disconnectProfile(it, device) }
         }
         val deadline = SystemClock.uptimeMillis() + 1_500L
         var after = checkedState(context, address)
@@ -104,16 +85,6 @@ object BtProfiles {
         return DisconnectResult(before.first && after.first, before.second, after.second)
     }
 
-    /** 查询当前目标SCO；@param context 应用上下文；@param device 明确目标；@return 语音音频状态，无法核验为空。 */
-    internal fun scoActive(
-        context: Context,
-        device: BluetoothDevice,
-    ): Boolean? {
-        if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return null
-        return runCatching { (proxy(context, BluetoothProfile.HEADSET) as? BluetoothHeadset)?.isAudioConnected(device) }.getOrNull()
-    }
-
-    /** 读取HFP/A2DP状态；@param context 应用上下文；@param address 目标地址；@return 是否完整与在线名称列表。 */
     private fun checkedState(
         context: Context,
         address: String,
@@ -189,22 +160,7 @@ object BtProfiles {
         address: String,
     ): List<String> = connectedNames(context, address)
 
-    /** 媒体释放的固定结果；私有无参构造，不创建动态状态。 */
-    class MediaDisconnect private constructor() {
-        companion object {
-            /** 原本未连接。 */
-            val ALREADY_DISCONNECTED = MediaDisconnect()
-
-            /** 已核验释放成功。 */
-            val DISCONNECTED = MediaDisconnect()
-
-            /** 释放失败。 */
-            val FAILED = MediaDisconnect()
-
-            /** 轮次已取消。 */
-            val CANCELLED = MediaDisconnect()
-        }
-    }
+    enum class MediaDisconnect { ALREADY_DISCONNECTED, DISCONNECTED, FAILED, CANCELLED }
 
     /** Only disconnect an active A2DP link after its recovery marker can be persisted. */
     internal fun disconnectMedia(
@@ -263,7 +219,6 @@ object BtProfiles {
             false
         } == true
 
-    /** 请求恢复媒体配置文件；@param media 媒体代理；@param device 目标设备；@return 请求是否被系统接受。 */
     private fun connectMediaProfile(
         media: BluetoothProfile,
         device: BluetoothDevice,
@@ -313,7 +268,6 @@ object BtProfiles {
         }
     }
 
-    /** 有界等待释放；@param context 应用上下文；@param address 目标地址；@param timeoutMillis 等待毫秒；@return 是否已释放。 */
     private fun awaitDisconnected(
         context: Context,
         address: String,
@@ -331,7 +285,6 @@ object BtProfiles {
         return connectedNames(context, address).isEmpty()
     }
 
-    /** 在后台取得配置文件代理；@param context 应用上下文；@param profile 配置文件ID；@return 代理或未知。 */
     private fun proxy(
         context: Context,
         profile: Int,

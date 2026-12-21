@@ -2,8 +2,8 @@
 <resources>
     <string name="sc_cancelled">Connection cancelled</string>
     <string name="sc_disconnecting">Disconnecting (telling the head unit to end the session)…</string>
-    <string name="sc_hotspot_lost">Projection Wi-Fi connection or request lost (%1$s)</string>
-    <string name="sc_hotspot_lost_hint">The projection Wi-Fi “%1$s” connection or request was lost. If it does not recover, retry while parked.</string>
+    <string name="sc_hotspot_lost">Car hotspot disconnected (%1$s)</string>
+    <string name="sc_hotspot_lost_hint">Projection Wi-Fi “%1$s” disconnected. If it does not recover, retry while parked.</string>
     <string name="sc_bt_ready">Bluetooth ready, waiting for the head unit to connect back…</string>
     <string name="sc_bt_listener_conflict">Another CarMate build is using Bluetooth; this connection has stopped</string>
     <string name="sc_bt_listener_conflict_hint">Keep only one CarMate build running. Starting the standard build automatically takes over Bluetooth listening from the remote-debug build.</string>
