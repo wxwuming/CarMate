@@ -63,6 +63,9 @@ internal class TouchReportDiagnostics(
 
         /** 是否已记录过与声明不符的报告编号。 */
         var loggedUnknownId = false
+
+        /** 合法声明编号及固定none/unknown的出现次数，键空间至多为全部单字节ID加两个固定值。 */
+        val ids = linkedMapOf<String, Long>()
     }
 
     /** UUID到通道局部状态的映射，随router销毁，不跨连接保留。 */
@@ -107,12 +110,14 @@ internal class TouchReportDiagnostics(
         state.slotPeak = maxOf(state.slotPeak, slots)
         state.activePeak = maxOf(state.activePeak, active)
         val reportId = reportId(state.descriptor, report)
+        val firstId = reportId !in state.ids
+        state.ids[reportId] = (state.ids[reportId] ?: 0L) + 1L
         val undecoded = contacts == null || contacts.isEmpty()
         val firstUndecoded = undecoded && !state.loggedUndecoded
         val firstUnknownId = reportId == "unknown" && !state.loggedUnknownId
         state.loggedUndecoded = state.loggedUndecoded || undecoded
         state.loggedUnknownId = state.loggedUnknownId || reportId == "unknown"
-        if (!(newLength && state.otherLengths == 0L) && !newPeak && !firstUndecoded && !firstUnknownId &&
+        if (!(newLength && state.otherLengths == 0L) && !newPeak && !firstId && !firstUndecoded && !firstUnknownId &&
             state.reports % SUMMARY_REPORT_INTERVAL != 0L
         ) {
             return
@@ -127,10 +132,11 @@ internal class TouchReportDiagnostics(
         val declaredIds =
             descriptor?.reportIds?.filter { it in VALID_REPORT_IDS }?.joinToString(",")?.ifEmpty { "none" } ?: "unknown"
         val lengths = state.lengths.entries.joinToString(",") { "${it.key}:${it.value}" }
+        val idCounts = state.ids.entries.joinToString(",") { "${it.key}:${it.value}" }
         log(
             "HID-TOUCH schema=1 device=${state.index} descriptorBytes=${descriptor?.descriptorBytes ?: 0} " +
                 "fixedFormat=$fixedFormat fingerCollections=${descriptor?.fingerCollections ?: 0} declaredReportIds=$declaredIds " +
-                "inputReportId=$reportId reportBytes=${report.size} lengths=$lengths otherLengths=${state.otherLengths} " +
+                "inputReportId=$reportId reportBytes=${report.size} lengths=$lengths otherLengths=${state.otherLengths} idCounts=$idCounts " +
                 "decodedSlots=$slots active=$active slotPeak=${state.slotPeak} activePeak=${state.activePeak} reports=${state.reports}",
         )
     }
