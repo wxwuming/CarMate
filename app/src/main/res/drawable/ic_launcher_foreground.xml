@@ -5,31 +5,34 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Fluid rounded C-arc representing the cabin horizon -->
-    <path
-        android:pathData="M67,37 L48,37 C38.6,37 31,44.6 31,54 C31,63.4 38.6,71 48,71 L67,71"
-        android:fillColor="#00000000"
-        android:strokeColor="#161B22"
-        android:strokeWidth="6.2"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <!-- Horizon-teal wireless link bridge -->
-    <path
-        android:pathData="M48,54 L71,54"
-        android:fillColor="#00000000"
-        android:strokeColor="#0E7C90"
-        android:strokeWidth="5.4"
-        android:strokeLineCap="round" />
-    <!-- Soft rounded forward chevron -->
-    <path
-        android:pathData="M63.5,46.5 L72,54 L63.5,61.5"
-        android:fillColor="#00000000"
-        android:strokeColor="#0E7C90"
-        android:strokeWidth="5.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <!-- Anchor dot -->
-    <path
-        android:fillColor="#168A62"
-        android:pathData="M45,54 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <!-- Optical centering inside the background halo (mark bounds are 27.9..74.7, center 51.3) -->
+    <group android:translateX="2.5">
+        <!-- Fluid rounded C-arc representing the cabin horizon -->
+        <path
+            android:pathData="M67,37 L48,37 C38.6,37 31,44.6 31,54 C31,63.4 38.6,71 48,71 L67,71"
+            android:fillColor="#00000000"
+            android:strokeColor="#161B22"
+            android:strokeWidth="6.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- Horizon-teal wireless link bridge -->
+        <path
+            android:pathData="M48,54 L71,54"
+            android:fillColor="#00000000"
+            android:strokeColor="#0E7C90"
+            android:strokeWidth="5.4"
+            android:strokeLineCap="round" />
+        <!-- Soft rounded forward chevron -->
+        <path
+            android:pathData="M63.5,46.5 L72,54 L63.5,61.5"
+            android:fillColor="#00000000"
+            android:strokeColor="#0E7C90"
+            android:strokeWidth="5.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- Anchor dot -->
+        <path
+            android:fillColor="#168A62"
+            android:pathData="M45,54 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    </group>
 </vector>
