@@ -1,5 +1,10 @@
 # CarMate
 
+The Pause / Keep sending / Release screen choice applies to all receivers and both CarWith and dashboard video sources.
+Release closes only the screen stream on each valid display handoff and rebuilds it after explicit return; audio and control remain connected.
+See the [1224 follow-up](docs/VEHICLE-FEEDBACK-20261221-1224.md) for evidence and pending vehicle validation.
+
+
 <img src="docs/branding/carmate-icon.svg" align="right" width="92" height="92" alt="CarMate App Icon">
 
 [简体中文](README.md) · **English** · [Download APK](https://github.com/wxwuming/CarMate/releases) · [Issues](https://github.com/wxwuming/CarMate/issues) · [Changelog](CHANGELOG.md)

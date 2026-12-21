@@ -65,12 +65,7 @@ internal class ModeArbiter {
     /** 音频接管受约束阻止，等待重试。 */
     private var audioClaimPending = false
 
-    /** 本次高约束借屏的本地身份，区分等待应答期间发生的归还和再次借用，不保存车机标识。 */
-    @Volatile
-    var screenBorrowTicket: ScreenHandoffRelease.Ticket? = null
-        private set
-
-    /** 运行期 TAKE 或用户发起 BORROW 让出主屏的本地身份，供显式释放屏幕流实验复核。 */
+    /** 所有合法运行期TAKE/BORROW的本地交接身份，供所选释放或持续发送策略复核。 */
     @Volatile
     var screenHandoffTicket: ScreenHandoffRelease.Ticket? = null
         private set
@@ -78,6 +73,10 @@ internal class ModeArbiter {
     /** 屏幕当前是否归手机（诊断与是否值得补关键帧）。 */
     @get:Synchronized
     val phoneOwnsScreen: Boolean get() = resources.getValue(SCREEN).owner == Entity.CONTROLLER
+
+    /** 主屏当前是否由车机临时借用，只供事实诊断，不作为策略许可。 */
+    @get:Synchronized
+    val screenIsBorrowed: Boolean get() = resources.getValue(SCREEN).let { it.borrowed && it.owner == Entity.ACCESSORY }
 
     /** 主屏让出后是否尚未完成屏幕流重建。 */
     @get:Synchronized
@@ -142,7 +141,6 @@ internal class ModeArbiter {
         screen.owner = Entity.CONTROLLER
         screen.permanent = Entity.CONTROLLER
         screen.borrowed = false
-        screenBorrowTicket = null
         screenHandoffTicket = null
         val rebuild = screenRelinquished
         return UiRequest("请求显示 UI，拿回主屏（车机约束 $constraint ≤ userInitiated）$audioNote", retake = false, rebuildStream = rebuild)
@@ -231,7 +229,6 @@ internal class ModeArbiter {
     @Synchronized
     fun onUserReturnedToCar(): String {
         val relinquishing = resources.getValue(SCREEN).owner == Entity.CONTROLLER
-        screenBorrowTicket = null
         for (resource in resources.values) {
             resource.owner = Entity.ACCESSORY
             resource.permanent = Entity.ACCESSORY
@@ -295,10 +292,16 @@ internal class ModeArbiter {
             if (rawId.toDouble() != resourceId.toDouble()) continue
             val resource = resources[resourceId] ?: continue
             val previousOwner = resource.owner
-            val type = (request["transferType"] as? Number)?.toInt() ?: continue
+            val type = (request["transferType"] as? Number)?.toInt() ?: return "缺少有效资源操作，保持 ${describe()}"
             val rawTransferType = (request["transferType"] as? Number)?.toDouble()
-            val rawPriority = (request["transferPriority"] as? Number)?.toDouble()
-            val rawUnborrowConstraint = (request["unborrowConstraint"] as? Number)?.toDouble()
+            val numericFields = listOf("transferType", "transferPriority", "takeConstraint", "borrowConstraint", "unborrowConstraint")
+            if (numericFields.any { key ->
+                    request.containsKey(key) &&
+                        ((request[key] as? Number)?.toDouble()?.let { !it.isFinite() || it != it.toInt().toDouble() } != false)
+                }
+            ) {
+                return "非法资源数值已拒绝，保持 ${describe()}"
+            }
             val priority = (request["transferPriority"] as? Number)?.toInt() ?: PRIORITY_NICE_TO_HAVE
             val takeConstraint = (request["takeConstraint"] as? Number)?.toInt() ?: CONSTRAINT_ANYTIME
             val borrowConstraint = (request["borrowConstraint"] as? Number)?.toInt() ?: CONSTRAINT_ANYTIME
@@ -340,25 +343,9 @@ internal class ModeArbiter {
                 if (!initial) screenTransfer = type
                 val relinquishing = !initial && previousOwner == Entity.CONTROLLER && resource.owner == Entity.ACCESSORY
                 if (relinquishing) screenRelinquished = true
-                screenBorrowTicket =
-                    when {
-                        initial ||
-                            rawTransferType != TRANSFER_BORROW.toDouble() ||
-                            rawPriority != PRIORITY_USER_INITIATED.toDouble() ||
-                            rawUnborrowConstraint != CONSTRAINT_NEVER.toDouble() -> null
-                        relinquishing -> ScreenHandoffRelease.Ticket()
-                        else -> screenBorrowTicket
-                    }
                 val releasableTransfer =
                     rawTransferType == TRANSFER_TAKE.toDouble() ||
-                        (
-                            rawTransferType == TRANSFER_BORROW.toDouble() &&
-                                rawPriority == PRIORITY_USER_INITIATED.toDouble() &&
-                                (
-                                    rawUnborrowConstraint == CONSTRAINT_USER_INITIATED.toDouble() ||
-                                        rawUnborrowConstraint == CONSTRAINT_NEVER.toDouble()
-                                )
-                        )
+                        rawTransferType == TRANSFER_BORROW.toDouble()
                 screenHandoffTicket =
                     when {
                         initial || type == TRANSFER_UNTAKE || type == TRANSFER_UNBORROW -> null

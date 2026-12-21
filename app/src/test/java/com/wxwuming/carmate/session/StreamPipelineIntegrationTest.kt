@@ -200,6 +200,43 @@ class StreamPipelineIntegrationTest {
         )
     }
 
+    /** 两种画面源均保留先EOF后应答的交接，明确归还后重建；无入参、无返回值。 */
+    @Test
+    fun videoEofBeforeOrAfterAcknowledgementPreservesSourceAndRebuilds() {
+        for (dashboardSource in listOf(false, true)) {
+            for (eofFirst in listOf(false, true)) {
+                withDataServer { server ->
+                    val port = readyPort(server).apply { phoneOwns = false }
+                    val original =
+                        if (dashboardSource) installDashboard(port) else install(port, running = true, releaseOnHandoff = true)
+                    val handoff = checkNotNull(pipeline.screenHandoff)
+                    client.modes.onChangeModes(ScreenBorrowReplay.request(constraint = ModeArbiter.CONSTRAINT_USER_INITIATED))
+                    if (eofFirst) {
+                        setSenderRunning(original, false)
+                        assertTrue(handoff.observeScreenEnd(client.connectionGeneration))
+                        assertTrue(handoff.pending)
+                    }
+                    assertEquals(
+                        ScreenHandoffRelease.Outcome.Released,
+                        handoff.releaseAfterAck(handoff.ticket, client.connectionGeneration),
+                    )
+                    if (!eofFirst) assertTrue(handoff.observeScreenEnd(client.connectionGeneration))
+                    assertTrue(handoff.awaitingRebuild)
+                    assertTrue(client.modes.phoneOwnsAudio)
+                    assertTrue(ports.suspendedCarLifeEnds.isEmpty())
+                    client.modes.onChangeModes(ScreenBorrowReplay.request(ModeArbiter.TRANSFER_UNBORROW))
+                    port.phoneOwns = true
+
+                    assertEquals(ScreenRecoveryResult.RESTORED, recover())
+                    handoff.endWait()
+                    assertFalse(handoff.pending)
+                    pipeline.sender?.stop()
+                    pipeline.clearRecovery()
+                }
+            }
+        }
+    }
+
     /** 验证 CarLife 在借屏等待期间结束时清除挂起输出并结束源会话。 */
     @Test
     fun carLifeEndDuringHandoffClearsTheSuspendedOutput() {

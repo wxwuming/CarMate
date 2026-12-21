@@ -1,4 +1,4 @@
-/** 单轮主屏让出实验：将资源声明、屏幕流释放与显式归还后的恢复绑定。 */
+/** 单轮主屏交接：将资源声明、屏幕流释放与显式归还后的恢复绑定。 */
 package com.wxwuming.carmate.airplay
 
 /**
@@ -53,6 +53,9 @@ internal class ScreenHandoffRelease(
     /** 源结束发生在拆流回调期间时，阻止回调返回后重新进入等待。 */
     private var cancelPendingRelease = false
 
+    /** 对端先结束视频数据口时，允许资源应答后继续完成同轮屏幕流释放。 */
+    private var endedBeforeRelease = false
+
     /** 已开始拆流；显式归还且新发送端发布成功前保持会话等待状态。 */
     @Volatile
     var awaitingRebuild = false
@@ -60,6 +63,21 @@ internal class ScreenHandoffRelease(
 
     /** 已释放或正在释放主屏流的连接状态，供连接保护覆盖网络拆流窗口。 */
     val pending: Boolean get() = awaitingRebuild || releaseInProgress
+
+    /**
+     * 保留同轮让屏过程中先到达的视频EOF，防止将正常交接当成整会话失败。
+     * @param epoch 发生EOF的控制连接代次。
+     * @return 是否属于已确认本地让屏状态，应等待应答或明确归还。
+     */
+    fun observeScreenEnd(epoch: Long): Boolean =
+        synchronized(stateLock) {
+            if (epoch != generation) return@synchronized false
+            if (pending) return@synchronized true
+            if (!modes.screenNeedsRebuild || (ticket == null && !modes.phoneOwnsScreen)) return@synchronized false
+            endedBeforeRelease = true
+            awaitingRebuild = true
+            true
+        }
 
     /**
      * 在资源声明应答后复核让屏身份，避免迟到应答拆掉已归还或重新让出的屏幕。
@@ -76,7 +94,7 @@ internal class ScreenHandoffRelease(
                 snapshot == null ||
                 snapshot !== ticket ||
                 attempted === snapshot ||
-                awaitingRebuild ||
+                (awaitingRebuild && !endedBeforeRelease) ||
                 releaseInProgress ||
                 modes.phoneOwnsScreen
             ) {
@@ -96,6 +114,7 @@ internal class ScreenHandoffRelease(
             synchronized(stateLock) {
                 cancelled = cancelPendingRelease
                 awaitingRebuild = completed && result == Outcome.Released && !cancelled
+                endedBeforeRelease = false
                 releaseInProgress = false
                 cancelPendingRelease = false
             }
@@ -107,6 +126,7 @@ internal class ScreenHandoffRelease(
     fun endWait() {
         synchronized(stateLock) {
             awaitingRebuild = false
+            endedBeforeRelease = false
             if (releaseInProgress) cancelPendingRelease = true
         }
     }

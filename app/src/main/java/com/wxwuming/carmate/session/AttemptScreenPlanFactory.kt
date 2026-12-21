@@ -10,7 +10,6 @@ import com.wxwuming.carmate.airplay.DisplaySurfaceReport
 import com.wxwuming.carmate.carlife.CarLifeSession
 import com.wxwuming.carmate.compat.ReceiverCompatibility
 import com.wxwuming.carmate.compat.ScreenBorrowMode
-import com.wxwuming.carmate.compat.VehiclePreset
 import com.wxwuming.carmate.video.ExternalVideoSource
 import com.wxwuming.carmate.video.VideoSender
 import java.util.Collections
@@ -38,6 +37,9 @@ internal interface AttemptScreenPlanPort {
     fun isCurrentClient(): Boolean
 
     fun isCurrentVideoSender(sender: VideoSender): Boolean
+
+    /** 保留主屏交接的先到视频EOF。@param generation 当前控制连接代次。@return 是否进入交接等待。 */
+    fun retainScreenHandoff(generation: Long): Boolean = false
 
     fun currentNetwork(): Network?
 
@@ -86,9 +88,7 @@ internal class AttemptScreenPlanFactory(
      * @param scalePercent 画布缩放百分比。
      * @param targetFps 目标视频帧率。
      * @param port 本轮身份、资源与诊断操作。
-     * @param borrowMode 连接建立时读取的互斥借屏视频偏好。
-     * @param releaseCarWithEnabled 是否在 CarWith 原生源上另外确认启用交接释放。
-     * @param preset 与策略共用快照的手动车型选项。
+     * @param borrowMode 连接开始时读取的互斥选择，对所有车机和画面源生效。
      * @return 本轮发送计划与实际画布参数。
      */
     fun build(
@@ -102,20 +102,10 @@ internal class AttemptScreenPlanFactory(
         targetFps: Int,
         port: AttemptScreenPlanPort,
         borrowMode: ScreenBorrowMode = ScreenBorrowMode.PAUSE,
-        releaseCarWithEnabled: Boolean = false,
-        preset: VehiclePreset = VehiclePreset.AUTO,
     ): BuiltScreenPlan {
         val scope = attempt.scope
         val generation = client.connectionGeneration
-        val continueBorrow = ReceiverCompatibility.allowScreenBorrowContinue(screenPolicy, preset, borrowMode == ScreenBorrowMode.CONTINUE)
-        val releaseHandoff =
-            ReceiverCompatibility.allowScreenHandoffRelease(screenPolicy, preset, borrowMode == ScreenBorrowMode.RELEASE) &&
-                (useDashboard || releaseCarWithEnabled)
-        port.appendLog(
-            "COMPAT: 借屏视频实验 mode=${borrowMode.key} dashboard=$useDashboard preset=$preset " +
-                "screenReturn=${screenPolicy.screenReturn.key} continue=$continueBorrow release=$releaseHandoff " +
-                "carwithReleaseOptIn=$releaseCarWithEnabled",
-        )
+        port.appendLog("COMPAT: 借屏视频策略 mode=${borrowMode.key} source=${if (useDashboard) "dashboard" else "carwith"}")
         val scale = scalePercent / 100f
         // 缩放后向下对齐偶数（H.264 要求）：虚拟屏/合成器/编码器
         // 三方必须同一尺寸，故在源头对齐（VideoSender 内另有兜底）
@@ -174,16 +164,16 @@ internal class AttemptScreenPlanFactory(
                         !(screenPolicy.rebuildScreenOnResourceReturn && client.modes.screenNeedsRebuild)
                 },
                 continueScreenBorrow = {
-                    continueBorrow &&
+                    borrowMode == ScreenBorrowMode.CONTINUE &&
                         scope.isActive &&
                         port.isCurrentClient() &&
                         !client.cancelled &&
                         client.isConnectionCurrent(generation) &&
                         synchronized(client.modes) {
-                            !client.modes.phoneOwnsScreen && client.modes.screenBorrowTicket != null
+                            !client.modes.phoneOwnsScreen && client.modes.screenHandoffTicket != null
                         }
                 },
-                releaseOnHandoff = releaseHandoff,
+                releaseOnHandoff = borrowMode == ScreenBorrowMode.RELEASE,
                 transcodeOnGeometryMismatch =
                     client.receiverCompatibility().transcodeOnGeometryMismatch && setup.displayFromInfo,
                 // 宽高比自动转码同样受 Policy 约束：手动「通用」关闭，
@@ -227,13 +217,15 @@ internal class AttemptScreenPlanFactory(
                         override fun onEnded(sender: VideoSender) {
                             val (sessionNetwork, inviteBeforeStream) =
                                 senderContext.remove(sender) ?: (null to null)
-                            if (screenPolicy.rebuildScreenOnResourceReturn &&
-                                client.modes.screenNeedsRebuild &&
+                            if (client.modes.screenNeedsRebuild &&
                                 port.isCurrentClient() &&
                                 port.isCurrentVideoSender(sender) &&
                                 client.sessionActive &&
                                 !client.controlChannelClosed &&
-                                scope.isActive
+                                client.isConnectionCurrent(generation) &&
+                                scope.isActive &&
+                                sender.framesSentTotal > 0 &&
+                                (port.retainScreenHandoff(generation) || screenPolicy.rebuildScreenOnResourceReturn)
                             ) {
                                 port.appendLog("SCREEN: 主屏让出后视频端口已关闭，等待车机归还主屏")
                                 return

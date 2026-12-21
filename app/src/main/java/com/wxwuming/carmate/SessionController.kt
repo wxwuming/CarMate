@@ -63,7 +63,6 @@ import com.wxwuming.carmate.compat.CompatibilityPrefs
 import com.wxwuming.carmate.compat.ReceiverCompatibility
 import com.wxwuming.carmate.compat.ReceiverDetectionRuntime
 import com.wxwuming.carmate.compat.ReceiverObservation
-import com.wxwuming.carmate.compat.ScreenBorrowMode
 import com.wxwuming.carmate.compat.ScreenReturnPolicy
 import com.wxwuming.carmate.compat.ScreenReturnStrategy
 import com.wxwuming.carmate.compat.VehiclePreset
@@ -5095,11 +5094,7 @@ object SessionController {
                                             useDashboard = useDashboard,
                                             scalePercent = scalePct,
                                             targetFps = fps,
-                                            borrowMode =
-                                                if (usb == null) CompatibilityPrefs.screenBorrowMode(context) else ScreenBorrowMode.PAUSE,
-                                            releaseCarWithEnabled =
-                                                usb == null && CompatibilityPrefs.screenBorrowReleaseCarWithEnabled(context),
-                                            preset = preset,
+                                            borrowMode = CompatibilityPrefs.screenBorrowMode(context),
                                             port =
                                                 object : AttemptScreenPlanPort {
                                                     override var lastEnvironmentSampleAtMs: Long
@@ -5121,6 +5116,12 @@ object SessionController {
                                                     override fun isCurrentClient(): Boolean = currentClient === client
 
                                                     override fun isCurrentVideoSender(sender: VideoSender): Boolean = videoSender === sender
+
+                                                    /** 保留同轮让屏EOF。@param generation 控制连接代次。@return 是否等待归还。 */
+                                                    override fun retainScreenHandoff(generation: Long): Boolean =
+                                                        streamPipeline.screenHandoff
+                                                            ?.takeIf { it.belongsTo(client.modes, generation) }
+                                                            ?.observeScreenEnd(generation) == true
 
                                                     override fun currentNetwork(): Network? = wifiConnector?.currentNetwork
 

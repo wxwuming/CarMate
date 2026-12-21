@@ -130,7 +130,6 @@
     <string name="cds_borrow_pause">Pause</string>
     <string name="cds_borrow_continue">Keep sending</string>
     <string name="cds_borrow_release">Release stream</string>
-    <string name="cds_borrow_confirm_btn">Confirm Release for native CarWith</string>
     <string name="cds_passat_title">VW / Passat return-to-CarPlay experiment</string>
     <string name="cds_chery_bt_title">Chery: ask head unit to turn off Bluetooth</string>
     <string name="cds_chery_bt_sub">Troubleshooting only; turning off ignition first may leave car Bluetooth off next time</string>

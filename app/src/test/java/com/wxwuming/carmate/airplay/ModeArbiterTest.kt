@@ -12,6 +12,20 @@ private const val FRACTIONAL_PROTOCOL_OFFSET = 0.9
 
 /** 帕萨特 2025（VW4211）2026-11-01 22:45–22:48 三种资源仲裁场景。 */
 class ModeArbiterTest {
+    /** 所有提供的数值必须有效，缺失可选值才使用默认；无入参、无返回值。 */
+    @Test
+    fun malformedConstraintsCannotCreateHandoffOrRelaxOwnership() {
+        for (field in listOf("transferPriority", "takeConstraint", "borrowConstraint", "unborrowConstraint")) {
+            for (invalid in listOf(Double.NaN, Double.POSITIVE_INFINITY, ModeArbiter.CONSTRAINT_USER_INITIATED + FRACTIONAL_PROTOCOL_OFFSET, "500")) {
+                val arbiter = ModeArbiter()
+                val params = ScreenBorrowReplay.request()["resources"]!!.single() + (field to invalid)
+                val note = arbiter.onChangeModes(mapOf("resources" to listOf(params)))
+                assertTrue(note.contains("非法资源数值已拒绝"))
+                assertNull(arbiter.screenHandoffTicket)
+                assertTrue(arbiter.phoneOwnsScreen)
+            }
+        }
+    }
     private fun resource(
         id: Long,
         type: Long,
@@ -78,7 +92,6 @@ class ModeArbiterTest {
         assertFalse(arbiter.phoneOwnsScreen)
         assertEquals(1L, entities(arbiter)[2L])
         assertTrue(arbiter.screenHandoffTicket != null)
-        assertEquals(null, arbiter.screenBorrowTicket)
         arbiter.onUserRequestedUi()
         assertTrue(arbiter.phoneOwnsScreen)
         assertEquals(null, arbiter.screenHandoffTicket)
@@ -99,7 +112,7 @@ class ModeArbiterTest {
         assertTrue(arbiter.screenNeedsRebuild)
     }
 
-    /** 无入参；验证重复合格 BORROW 复用票据，后续低优先级借用清除旧票据，无返回值。 */
+    /** 无入参；验证所有合法BORROW复用交接票据，独立清除旧持续发送许可，无返回值。 */
     @Test
     fun ineligibleBorrowCannotReuseHandoffTicket() {
         val arbiter = ModeArbiter()
@@ -111,8 +124,7 @@ class ModeArbiterTest {
 
         arbiter.onChangeModes(ScreenBorrowReplay.request(priority = ModeArbiter.PRIORITY_NICE_TO_HAVE))
 
-        assertEquals(null, arbiter.screenHandoffTicket)
-        assertEquals(null, arbiter.screenBorrowTicket)
+        assertTrue(ticket === arbiter.screenHandoffTicket)
     }
 
     /** 无入参；验证小数形式的 transferType、priority、constraint 均不得生成释放票据，无返回值。 */
@@ -150,7 +162,6 @@ class ModeArbiterTest {
             val arbiter = ModeArbiter()
             arbiter.onChangeModes(mapOf("resources" to listOf(request)))
             assertNull(arbiter.screenHandoffTicket)
-            assertNull(arbiter.screenBorrowTicket)
         }
     }
 
@@ -530,7 +541,6 @@ class ModeArbiterTest {
         assertTrue(arbiter.resourcesPayload().all { it["entity"] == ModeArbiter.Entity.ACCESSORY.code })
         val ticket = arbiter.screenHandoffTicket
         assertTrue("Returning to car from phone-owned screen must issue a handoff ticket", ticket != null)
-        assertNull(arbiter.screenBorrowTicket)
 
         // Repeated return-to-car while already owned by accessory must not mint a duplicate ticket.
         arbiter.onUserReturnedToCar()
@@ -560,12 +570,10 @@ class ModeArbiterTest {
             ),
         )
         val originalHandoff = arbiter.screenHandoffTicket
-        assertTrue(arbiter.screenBorrowTicket != null)
         assertTrue(originalHandoff != null)
 
         arbiter.onUserReturnedToCar()
 
-        assertNull(arbiter.screenBorrowTicket)
         assertEquals(originalHandoff, arbiter.screenHandoffTicket)
         assertFalse(arbiter.phoneOwnsScreen)
     }

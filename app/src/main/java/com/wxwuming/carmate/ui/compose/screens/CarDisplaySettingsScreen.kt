@@ -124,7 +124,6 @@ fun CarDisplaySettingsScreen(
     var fps by remember { mutableIntStateOf(DisplayPrefs.fps(context)) }
     var screenOff by remember { mutableStateOf(DisplayPrefs.screenOffOnConnect(context)) }
     var borrowMode by remember { mutableStateOf(CompatibilityPrefs.screenBorrowMode(context)) }
-    var borrowCarWithConfirmed by remember { mutableStateOf(CompatibilityPrefs.screenBorrowReleaseCarWithEnabled(context)) }
 
     // ---- Tier 2: 声音与座舱主题 ----
     var defaultAudioMode by remember { mutableStateOf(MediaPrefs.defaultAudioMode(context)) }
@@ -375,54 +374,25 @@ fun CarDisplaySettingsScreen(
                         color = palette.text,
                     )
                     Spacer(Modifier.height(4.dp))
-                    val needsLegacyConfirm = borrowMode == ScreenBorrowMode.RELEASE && !borrowCarWithConfirmed
                     Text(
-                        text =
-                            stringResource(
-                                if (needsLegacyConfirm) R.string.lay_screen_borrow_legacy_confirm else R.string.lay_screen_borrow_mode_desc,
-                            ),
+                        text = stringResource(R.string.lay_screen_borrow_mode_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (needsLegacyConfirm) palette.warnText else palette.textSecondary,
+                        color = palette.textSecondary,
                     )
                     Spacer(Modifier.height(10.dp))
                     AirySegmentedControl(
-                        options =
-                            listOf(
-                                ScreenBorrowMode.PAUSE to stringResource(R.string.cds_borrow_pause),
-                                ScreenBorrowMode.CONTINUE to stringResource(R.string.cds_borrow_continue),
-                                ScreenBorrowMode.RELEASE to stringResource(R.string.cds_borrow_release),
-                            ),
+                        options = listOf(
+                            ScreenBorrowMode.PAUSE to stringResource(R.string.cds_borrow_pause),
+                            ScreenBorrowMode.CONTINUE to stringResource(R.string.cds_borrow_continue),
+                            ScreenBorrowMode.RELEASE to stringResource(R.string.cds_borrow_release),
+                        ),
                         selected = borrowMode,
                         onSelect = { selected ->
-                            if (selected == borrowMode) {
-                                if (selected == ScreenBorrowMode.RELEASE && !borrowCarWithConfirmed) {
-                                    CompatibilityPrefs.confirmScreenBorrowReleaseCarWith(context)
-                                    borrowCarWithConfirmed = true
-                                    notifyUser(context.getString(R.string.lay_screen_borrow_carwith_enabled))
-                                }
-                            } else {
-                                borrowMode = selected
-                                CompatibilityPrefs.setScreenBorrowMode(context, selected)
-                                borrowCarWithConfirmed = CompatibilityPrefs.screenBorrowReleaseCarWithEnabled(context)
-                                notifyUser(context.getString(R.string.lay_next_connection))
-                            }
+                            borrowMode = selected
+                            CompatibilityPrefs.setScreenBorrowMode(context, selected)
+                            notifyUser(context.getString(R.string.lay_next_connection))
                         },
                     )
-                    if (needsLegacyConfirm) {
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedButton(
-                            onClick = {
-                                CompatibilityPrefs.confirmScreenBorrowReleaseCarWith(context)
-                                borrowCarWithConfirmed = true
-                                notifyUser(context.getString(R.string.lay_screen_borrow_carwith_enabled))
-                            },
-                            shape = RoundedCornerShape(999.dp),
-                            border = BorderStroke(1.dp, palette.warn),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.warnText),
-                        ) {
-                            Text(stringResource(R.string.cds_borrow_confirm_btn), style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
                 }
             }
 

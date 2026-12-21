@@ -258,7 +258,7 @@ class AttemptEventWiringTest {
             assertTrue(borrowInput, borrowInput.contains("channelGeneration=0 currentGeneration=0"))
             assertTrue(logs.last().contains("#2 changeModes 已分发 主屏=车机借用"))
             assertTrue(logs.last().contains("resourceID=1, entity=2, permanentEntity=1"))
-            assertTrue(logs.last().contains("borrowTicket=true needsRebuild=true"))
+            assertTrue(logs.last().contains("screenBorrowed=true needsRebuild=true"))
             assertTrue(assertions.last().contains("主屏 transferType=${ModeArbiter.TRANSFER_BORROW}"))
             assertTrue(assertions.last().contains("[screenEvent=2 attempt=${scope.id}]"))
             dispatch(requestUi)

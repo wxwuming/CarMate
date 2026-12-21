@@ -10,10 +10,14 @@ import com.wxwuming.carmate.airplay.AirPlayRecordLifecycleTest
 import com.wxwuming.carmate.airplay.DisplaySurfaceReport
 import com.wxwuming.carmate.airplay.ModeArbiter
 import com.wxwuming.carmate.airplay.ScreenBorrowReplay
+import com.wxwuming.carmate.airplay.ScreenHandoffRelease
 import com.wxwuming.carmate.carlife.CarLifeSession
 import com.wxwuming.carmate.compat.ReceiverCompatibility
 import com.wxwuming.carmate.compat.ReceiverObservation
+import com.wxwuming.carmate.compat.CompatibilityPrefs
 import com.wxwuming.carmate.compat.ScreenBorrowMode
+import com.wxwuming.carmate.compat.ScreenReturnStrategy
+import com.wxwuming.carmate.compat.VehiclePreset
 import com.wxwuming.carmate.iap2.Iap2SenderSession
 import com.wxwuming.carmate.iap2.ReceiverProfile
 import com.wxwuming.carmate.video.VideoSender
@@ -39,54 +43,71 @@ class AttemptScreenPlanFactoryTest {
     private val context: Context by lazy { RuntimeEnvironment.getApplication() }
     private val observation = ReceiverObservation(binding = "screen-plan-binding", epoch = 2, session = 4)
 
-    /** 两种视频源使用同一互斥偏好快照，借屏许可在取消、换轮或控制连接结束后失效，无返回值。 */
+    /** 选择结果对所有预设、回屏策略与画面源生效；旧偏好保持原选择；无入参、无返回值。 */
     @Test
-    fun borrowPlanIsExclusiveAndCannotOutliveItsAttemptOrClient() {
-        AirPlayRecordLifecycleTest.Peer().use { peer ->
-            val client = connectedClient(peer.port)
-            val factory = AttemptScreenPlanFactory(environmentSampleMs = 5_000L)
-            val scopes = mutableListOf<RealAttemptScope>()
-            val continuingPlans = mutableListOf<ScreenSenderPlan>()
-            try {
-                assertTrue(client.reconnect())
-                for (dashboard in listOf(false, true)) {
-                    for (mode in ScreenBorrowMode.entries) {
-                        val scope = RealAttemptScope("borrow-${mode.key}-$dashboard", observation)
-                        scopes += scope
-                        val port = FakePort(currentClient = true)
-                        val built =
-                            factory.build(
-                                attempt = Attempt(input("127.0.0.1"), scope),
-                                client = client,
-                                setup = setup(1280, 720),
-                                host = "127.0.0.1",
-                                screenPolicy = ReceiverCompatibility.resolve(ReceiverProfile.Signals()),
-                                useDashboard = dashboard,
-                                scalePercent = 100,
-                                targetFps = 30,
-                                port = port,
-                                borrowMode = mode,
-                            )
-                        assertFalse(built.plan.continueScreenBorrow())
-                        client.modes.onChangeModes(ScreenBorrowReplay.request())
-                        assertEquals(mode == ScreenBorrowMode.CONTINUE, built.plan.continueScreenBorrow())
-                        assertEquals(mode == ScreenBorrowMode.RELEASE && dashboard, built.plan.releaseOnHandoff)
-                        assertFalse(client.modes.onUserRequestedUi().allowed)
-                        assertFalse(client.modes.phoneOwnsScreen)
-                        port.currentClient = false
-                        assertFalse(built.plan.continueScreenBorrow())
-                        port.currentClient = true
-                        if (mode == ScreenBorrowMode.CONTINUE) continuingPlans += built.plan
-                        client.modes.onChangeModes(ScreenBorrowReplay.request(ModeArbiter.TRANSFER_UNBORROW))
-                        assertFalse(built.plan.continueScreenBorrow())
+    fun selectionAppliesAcrossProfilesSourcesAndLegacyPreferences() {
+        val peer = AirPlayRecordLifecycleTest.Peer()
+        val client = connectedClient(peer.port)
+        val factory = AttemptScreenPlanFactory(environmentSampleMs = 5_000L)
+        val profiles = listOf(
+            ReceiverProfile.Signals(),
+            ReceiverProfile.Signals(manufacturer = "Mercedes-Benz", model = "MB_D-M2-6"),
+            ReceiverProfile.Signals(manufacturer = "Volkswagen", model = "VW4131"),
+            ReceiverProfile.Signals(manufacturer = "SAIC", model = "ROEWE", srcvers = "490.0"),
+        )
+        val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        try {
+            assertTrue(client.reconnect())
+            for (legacy in ScreenBorrowMode.entries) {
+                preferences.edit().putString("compat_screen_borrow_mode", legacy.key)
+                    .putBoolean("compat_screen_borrow_release", false)
+                    .putBoolean("compat_screen_borrow_release_carwith", false).commit()
+                for (signals in profiles) {
+                    for (preset in VehiclePreset.entries) {
+                        for (strategy in ScreenReturnStrategy.entries) {
+                            for (dashboard in listOf(false, true)) {
+                                val built = factory.build(
+                                    attempt = Attempt(input("127.0.0.1"), RealAttemptScope("unified-release", observation)),
+                                    client = client,
+                                    setup = setup(1280, 720),
+                                    host = "127.0.0.1",
+                                    screenPolicy = ReceiverCompatibility.resolve(signals, preset = preset).copy(screenReturn = strategy),
+                                    useDashboard = dashboard,
+                                    scalePercent = 100,
+                                    targetFps = 30,
+                                    port = FakePort(currentClient = true),
+                                    borrowMode = CompatibilityPrefs.screenBorrowMode(context),
+                                )
+                                assertEquals(legacy == ScreenBorrowMode.RELEASE, built.plan.releaseOnHandoff)
+                                client.modes.onChangeModes(ScreenBorrowReplay.request(constraint = ModeArbiter.CONSTRAINT_USER_INITIATED))
+                                assertEquals(legacy == ScreenBorrowMode.CONTINUE, built.plan.continueScreenBorrow())
+                                client.modes.onChangeModes(ScreenBorrowReplay.request(ModeArbiter.TRANSFER_UNBORROW))
+                                assertFalse(built.plan.continueScreenBorrow())
+                            }
+                        }
                     }
                 }
-                client.modes.onChangeModes(ScreenBorrowReplay.request())
-                assertTrue(continuingPlans.all { it.continueScreenBorrow() })
+            }
+        } finally {
+            preferences.edit().remove("compat_screen_borrow_mode").remove("compat_screen_borrow_release")
+                .remove("compat_screen_borrow_release_carwith").commit()
+            client.close()
+            peer.close()
+        }
+    }
 
-                val nativeReleasePlan =
-                    factory.build(
-                        attempt = Attempt(input("127.0.0.1"), RealAttemptScope("native-release-opt-in", observation)),
+    /** 持续发送覆盖所有合法借屏，但取消、换轮、替换客户端和控制关闭都撤销许可；无入参、无返回值。 */
+    @Test
+    fun continueSelectionStillHonorsAttemptAndConnectionLifetime() {
+        for (boundary in listOf("cancel", "scope", "client", "connection")) {
+            AirPlayRecordLifecycleTest.Peer().use { peer ->
+                val client = connectedClient(peer.port)
+                val scope = RealAttemptScope("continue-lifetime", observation)
+                val port = FakePort(currentClient = true)
+                try {
+                    assertTrue(client.reconnect())
+                    val plan = AttemptScreenPlanFactory(environmentSampleMs = 5_000L).build(
+                        attempt = Attempt(input("127.0.0.1"), scope),
                         client = client,
                         setup = setup(1280, 720),
                         host = "127.0.0.1",
@@ -94,22 +115,21 @@ class AttemptScreenPlanFactoryTest {
                         useDashboard = false,
                         scalePercent = 100,
                         targetFps = 30,
-                        port = FakePort(currentClient = true),
-                        borrowMode = ScreenBorrowMode.RELEASE,
-                        releaseCarWithEnabled = true,
-                    )
-                assertTrue(nativeReleasePlan.plan.releaseOnHandoff)
-
-                client.cancelled = true
-                assertTrue(continuingPlans.none { it.continueScreenBorrow() })
-                client.cancelled = false
-                scopes[1].supersede()
-                assertFalse(continuingPlans.first().continueScreenBorrow())
-                assertTrue(continuingPlans.last().continueScreenBorrow())
-                client.close()
-                assertTrue(continuingPlans.none { it.continueScreenBorrow() })
-            } finally {
-                client.close()
+                        port = port,
+                        borrowMode = ScreenBorrowMode.CONTINUE,
+                    ).plan
+                    client.modes.onChangeModes(ScreenBorrowReplay.request(priority = ModeArbiter.PRIORITY_NICE_TO_HAVE, constraint = null))
+                    assertTrue(plan.continueScreenBorrow())
+                    when (boundary) {
+                        "cancel" -> client.cancelled = true
+                        "scope" -> scope.supersede()
+                        "client" -> port.currentClient = false
+                        "connection" -> client.close()
+                    }
+                    assertFalse(boundary, plan.continueScreenBorrow())
+                } finally {
+                    client.close()
+                }
             }
         }
     }
@@ -328,11 +348,34 @@ class AttemptScreenPlanFactoryTest {
                 )
 
             rebuildPlan.plan.hooks.onSenderCreated(sender)
+            StreamPipelineTestSupport.setFramesSent(sender, 1L)
             rebuildPlan.plan.hooks.onEnded(sender)
 
             assertTrue(rebuildPort.logs.any { it.contains("SCREEN: 主屏让出后视频端口已关闭，等待车机归还主屏") })
             assertTrue(rebuildPort.endedCaptures.isEmpty())
             assertTrue(rebuildPort.sameNetworkInvites.isEmpty())
+
+            val handoff = ScreenHandoffRelease(liveClient.modes, liveClient.connectionGeneration) { _, _ ->
+                ScreenHandoffRelease.Outcome.Released
+            }
+            val selectedRelease = FakePort(currentClient = true, currentSender = { it === sender }).apply { this.handoff = handoff }
+            val releasedPlan = factory.build(
+                attempt = Attempt(input("127.0.0.1"), RealAttemptScope("return-before-eof", observation)),
+                client = liveClient,
+                setup = setup(1280, 720),
+                host = "127.0.0.1",
+                screenPolicy = ReceiverCompatibility.resolve(ReceiverProfile.Signals()),
+                useDashboard = true,
+                scalePercent = 100,
+                targetFps = 30,
+                port = selectedRelease,
+                borrowMode = ScreenBorrowMode.RELEASE,
+            )
+            liveClient.modes.onChangeModes(ScreenBorrowReplay.request(ModeArbiter.TRANSFER_UNBORROW))
+            releasedPlan.plan.hooks.onEnded(sender)
+            assertTrue("归还先于EOF仍需保留同轮恢复", handoff.awaitingRebuild)
+            assertTrue(selectedRelease.endedCaptures.isEmpty())
+            handoff.endWait()
 
             val networkA = ShadowNetwork.newInstance(101)
             val networkB = ShadowNetwork.newInstance(202)
@@ -478,6 +521,9 @@ class AttemptScreenPlanFactoryTest {
         val sameNetworkInvites = mutableListOf<CtrlInviteEvidence<Network>?>()
         val logs = mutableListOf<String>()
 
+        /** 测试接线使用的本轮交接状态。 */
+        var handoff: ScreenHandoffRelease? = null
+
         override fun carLife(): CarLifeSession? = null
 
         override fun currentCarLife(): CarLifeSession? {
@@ -492,6 +538,9 @@ class AttemptScreenPlanFactoryTest {
         override fun isCurrentClient(): Boolean = currentClient
 
         override fun isCurrentVideoSender(sender: VideoSender): Boolean = currentSender(sender)
+
+        /** 接入真实交接状态。@param generation 本轮代次。@return 是否保留视频EOF。 */
+        override fun retainScreenHandoff(generation: Long): Boolean = handoff?.observeScreenEnd(generation) == true
 
         override fun currentNetwork(): Network? = network
 

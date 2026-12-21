@@ -1,5 +1,10 @@
 # CarMate
 
+借屏时保留「暂停 / 持续发送 / 释放」选择；所选方式对所有车机及CarWith/自绘画面源生效。
+选择释放时，每次有效主屏交接都仅释放屏幕流，明确归还后重建，音频和控制连接保留。
+本轮实车反馈与尚未验收的范围见[1224跟进记录](docs/VEHICLE-FEEDBACK-20261221-1224.md)。
+
+
 <img src="docs/branding/carmate-icon.svg" align="right" width="92" height="92" alt="CarMate 应用图标">
 
 **简体中文** · [English](README.en.md) · [下载 APK](https://github.com/wxwuming/CarMate/releases) · [问题反馈](https://github.com/wxwuming/CarMate/issues) · [更新日志](CHANGELOG.md)

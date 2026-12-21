@@ -43,9 +43,7 @@
     <string name="lay_screen_borrow_pause">Pause (default)</string>
     <string name="lay_screen_borrow_continue">Keep sending</string>
     <string name="lay_screen_borrow_release">Release screen stream</string>
-    <string name="lay_screen_borrow_mode_desc">Choose how video behaves when the head unit borrows the screen (applies on next connection): Pause is default; Keep sending maintains video during temporary loans; Release closes only the CarPlay screen stream on handoff and rebuilds it on return.</string>
-    <string name="lay_screen_borrow_legacy_confirm">This release choice is from an older version. Tap the selected Release option to confirm it for native CarWith, or choose Pause.</string>
-    <string name="lay_screen_borrow_carwith_enabled">Confirmed screen stream release for native CarWith; applies on next connection</string>
+    <string name="lay_screen_borrow_mode_desc">Your choice applies to every receiver and video source on the next connection. Pause stops video frames during handoff; Keep sending maintains the active stream; Release closes the screen stream on every display take or loan and rebuilds it after explicit return. Audio and control stay connected.</string>
     <string name="lay_passat_return">Experimental: Passat return to CarPlay</string>
     <string name="lay_passat_off">Off</string>
     <string name="lay_passat_retry">Rebuild on fail</string>

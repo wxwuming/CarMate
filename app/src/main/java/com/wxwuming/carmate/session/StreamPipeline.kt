@@ -242,7 +242,7 @@ internal class StreamPipeline(
         var handoff: ScreenHandoffRelease? = null
         handoff =
             if (releaseOnHandoff) {
-                ports.log("COMPAT: 已启用主屏交接释放流实验 source=${if (dashboard != null) "dashboard" else "carwith"}")
+                ports.log("COMPAT: 主屏交接统一释放流 source=${if (dashboard != null) "dashboard" else "carwith"}")
                 ScreenHandoffRelease(client.modes, client.connectionGeneration) release@{ ticket, epoch ->
                     var releasedOutput: CarLifeOutput? = null
                     val previous =
@@ -258,7 +258,6 @@ internal class StreamPipeline(
                                 screenHandoff?.ticket !== ticket ||
                                 client.connectionGeneration != epoch ||
                                 client.controlChannelClosed ||
-                                !active.isRunning ||
                                 active.framesSentTotal <= 0
                             ) {
                                 return@withControllerLock null
@@ -495,11 +494,12 @@ internal class StreamPipeline(
                 val out = output.takeIf { formal === session } ?: return@withControllerLock false
                 out.sourceEnded = true
                 endedOutput = out
-                if (out.screenSuspended) {
-                    endedHandoff = out.handoff?.takeIf { screenHandoff === it }
+                val waitingHandoff = out.handoff?.takeIf { screenHandoff === it && it.pending }
+                if (out.screenSuspended || waitingHandoff != null) {
+                    endedHandoff = waitingHandoff
                     if (output === out) output = null
                 }
-                out.screenSuspended
+                out.screenSuspended || waitingHandoff != null
             }
         if (wasSuspended) endedHandoff?.endWait()
         val out = endedOutput
@@ -585,9 +585,9 @@ internal class ScreenSenderPlan(
     val hooks: ScreenSenderHooks,
     val transcodeOnGeometryMismatch: Boolean = false,
     val transcodeOnAspectMismatch: Boolean = false,
-    /** 与持屏权独立的本轮持续发送许可，由当前发送端再检查自身身份和实际出帧。 */
+    /** 已选择持续发送时的本轮许可，发送端另核验实际出帧与运行状态。 */
     val continueScreenBorrow: () -> Boolean = { false },
-    /** 与持续发送共用同一偏好快照，不能同时启用释放实验。 */
+    /** 所选方式为释放时安装交接生命周期，不按车型或来源排除。 */
     val releaseOnHandoff: Boolean = false,
 )
 
