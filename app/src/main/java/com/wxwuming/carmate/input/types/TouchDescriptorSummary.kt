@@ -11,6 +11,9 @@ import com.wxwuming.carmate.input.TouchReports
  * @param descriptorBytes 原始描述符长度，单位字节。
  * @param fingerCollections Finger集合数量，不等于实际同时触点数。
  * @param reportIds 描述符显式声明的Report ID，不从输入载荷猜测。
+ * @param inputItems 触控集合中有界的Input主项结构。
+ * @param inputBits 各输入报告的累计位数，包含编号前缀，单位bit。
+ * @param inputStatus 结构是否完整及固定错误原因。
  */
 internal class TouchDescriptorSummary(
     /** 当前固定布局判据的格式；未知时为空。 */
@@ -23,4 +26,15 @@ internal class TouchDescriptorSummary(
     val fingerCollections: Int,
     /** 仅包含描述符显式声明的报告编号，不含载荷。 */
     val reportIds: Set<Int>,
-)
+    /** 只含位结构的Input项，不含触点值。 */
+    val inputItems: List<TouchInputItem>,
+    /** 报告编号到总位数的映射，单位bit。 */
+    val inputBits: Map<Int, Long>,
+    /** 结构摘要的完整性状态。 */
+    val inputStatus: String,
+) {
+    /** 描述输入位结构；无入参，返回不含载荷、坐标或设备名的文本。 */
+    fun describeInputs(): String =
+        "status=$inputStatus bits=${inputBits.entries.joinToString(",") { "${it.key}:${it.value}" }} " +
+            "items=${inputItems.joinToString(";") { it.describe() }}"
+}

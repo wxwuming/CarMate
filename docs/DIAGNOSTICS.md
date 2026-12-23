@@ -5,6 +5,11 @@
 新增字段不包含UUID、坐标或报告载荷；变化时限频输出，稳定输入每250条汇总。详见
 [输入模块](../app/src/main/java/com/wxwuming/carmate/input/README.md)与[本次证据](VEHICLE-FEEDBACK-20261221-1224.md)。
 
+2026-12-23进一步补充`layout`位结构摘要：Input项起始位/单字段宽度/Report Count、常量/Variable/相对属性、
+描述符声明的Tip、接触ID、Count、Scan和X/Y用途，以及各报告总位数。字段没有报告载荷、坐标值或设备身份。
+`ready`只表示结构观察完整，不表示已解析出多指；`truncated_item`、`invalid_item`、`limited`明确表示摘要不完整。
+这用于区分相同五字节报告中的填充与接触ID，不根据长度或时间窗口猜测第二指。见[12月23日记录](VEHICLE-FEEDBACK-20261223.md)。
+
 [English README](../README.en.md) | [中文说明](../README.md)
 
 Standard builds and all release builds export redacted reports. The explicitly

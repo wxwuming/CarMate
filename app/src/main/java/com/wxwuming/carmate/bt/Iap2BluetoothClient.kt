@@ -1008,8 +1008,8 @@ class Iap2BluetoothClient(
         if (connectedProfiles.isNotEmpty()) {
             log(
                 "BT-C: 检测到「$name」当前仍连着 ${connectedProfiles.joinToString("/")}" +
-                    "——部分车机在蓝牙通话/媒体已连接时不会响应 CarPlay；若车机点击无反应，可在「显示设置」开启「连接前断开车机蓝牙通话/媒体」" +
-                    "或在系统蓝牙中暂时断开该车机（无需取消配对）",
+                    "——部分车机在蓝牙通话/媒体已连接时不会响应 CarPlay；可先在「连接准备」选择本车，再于「车机显示与声音 → " +
+                    "车机兼容与实验项」查看「连接前先断开冲突蓝牙通道」（只在无来电/通话时对照；保持配对）",
             )
         }
         onAwaitingReceiverTap(name)

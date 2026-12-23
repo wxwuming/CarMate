@@ -142,7 +142,8 @@ internal class TouchReportDiagnostics(
                 "fixedFormat=$fixedFormat fingerCollections=${descriptor?.fingerCollections ?: 0} declaredReportIds=$declaredIds " +
                 "inputReportId=$reportId reportBytes=${report.size} lengths=$lengths " +
                 "otherLengths=${state.otherLengths} idCounts=$idCounts " +
-                "decodedSlots=$slots active=$active slotPeak=${state.slotPeak} activePeak=${state.activePeak} reports=${state.reports}",
+                "decodedSlots=$slots active=$active slotPeak=${state.slotPeak} activePeak=${state.activePeak} reports=${state.reports} " +
+                "layout=[${descriptor?.describeInputs() ?: "unknown"}]",
         )
     }
 
