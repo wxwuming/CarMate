@@ -81,10 +81,66 @@ NetworkBinding已有请求对象归属与Network等值保护；当前日志没�
 
 ## 本轮结论与后续
 
-本轮只记录证据与排除已否定的候选，未修改应用行为、未运行Gradle、未生成APK。
-独立Reviewer已核对触控字段、丢网时序和现有保护；两个剩余问题继续保持未解决。
+证据记录阶段只更新文档，独立Reviewer已核对触控字段、丢网时序和现有保护。
+以下是用户补充系统WLAN已连接车机热点后的G2恢复修改；实车问题仍待复测，地图双指没有新增行为修改。
 
 用户已确认划掉后台任务后重新打开，完整报告也确认对应SwipeUpClean强停。待补充的是：
-重开时系统WLAN是否已连接本车热点；同车iPhone连接CarPlay时，CarPlay地图的真实双指缩放是否可用（原生地图不能替代）。
+同车iPhone连接CarPlay时，CarPlay地图的真实双指缩放是否可用（原生地图不能替代）。
 最小关闭对照是保持现有设置，在应用内先断开并等待结束，再关闭软件、重开连接；
 这样可将缺少正常收尾与正常退出后的重连分别定位，不要求删除配对或系统Wi-Fi配置。
+
+## 系统WLAN已连接后的G2恢复
+
+用户进一步明确失败时系统WLAN已连接车机热点。这补足了人工观察，但不是下一轮任意网络的永久授权。
+现有PHONE发现恢复只会重试专属网络，不能复用已经存在的目标连接；新路径以本轮专属请求失效为前提，
+允许用户本次确认当前WLAN就是所示车机热点并继续，或重试专属网络。
+
+实现拆入`net/recovery/CarWifiDiscoveryRecovery`，复用原有绑定锁、网络令牌、确认框及精确绑定端口：
+
+- 原专属请求自行恢复优先；原请求不再归本轮、目标/连接器/偏好变化、用户取消时不执行恢复。
+- 当前网络必须有确切句柄；可读SSID明确不匹配则不提供采用选项，不可读时仍需要本次明确确认。
+- 选择框不缓存授权；本地保留弹窗网络令牌，返回后及绑定前再次检查，换网不把同意套给新网络。
+- 合法替换之前检查原请求归属，替换之后核对真实新租约和确切绑定；不假造专属租约，也不删除后继请求。
+- 不保存/删除系统网络，不删除配对，不更改互联网偏好；界面说明系统现有Wi-Fi可能仍被其他应用用于上网。
+- 恢复后重新发现端点及邀请，再次丢网结束本轮；划卡后台投屏语义、首次蓝牙失败及触控路径保持独立。
+
+该改动属于G2运行行为恢复，不证明系统为何撤销原专属请求，也不宣称已修复所有强停后故障。
+实现提交`ea6fe74858aaeeb657bac9f7b20356816ef19e05`。独立Reviewer最终复核通过；
+评审发现的“撤回旧请求期间系统换网”缺口已补再次核验、绑定取消检查与真实注销回调负例。
+本轮没有生成APK，已交付的1226不含这项后续恢复修改。
+
+## G2本地验证结果
+
+先在一次Gradle命令中执行Spotless Apply、standard编译、定向单测及最终lint：
+
+```powershell
+.\gradlew.bat --offline --no-configuration-cache spotlessApply `
+  :app:testStandardDebugUnitTest `
+  --tests 'com.wxwuming.carmate.net.*' `
+  --tests 'com.wxwuming.carmate.session.AttemptRunnerTest' `
+  --tests 'com.wxwuming.carmate.WifiPromptBrokerTest' `
+  --tests 'com.wxwuming.carmate.HandoffWifiGuardTest' `
+  --tests 'com.wxwuming.carmate.CtrlInviteEvidenceTest' `
+  --tests 'com.wxwuming.carmate.architecture.ArchitectureRulesTest' `
+  --tests 'com.wxwuming.carmate.architecture.LogContractTest' `
+  --tests 'com.wxwuming.carmate.diagnostics.DiagnosticRedactorTest' `
+  :app:lintStandardDebug -x :app:prepareRobolectricRuntime
+```
+
+首轮3分21秒，26类217项中216项通过，1项新接线测试断言失败，0错误/跳过。
+新增18项恢复组件回归全部通过；接线测试原断言把只读`cmd wifi status`也视为配置写入，
+与复用既有SSID查询不符。只将该断言改为精确白名单：允许`cmd wifi status`，其他命令仍全部拒绝，生产行为未改变。
+首轮测试失败阻断lint报告生成，因此修正后仅复验失败方法并完成尚未完成的最终lint：
+
+```powershell
+.\gradlew.bat --offline --no-configuration-cache spotlessApply `
+  :app:testStandardDebugUnitTest `
+  --tests 'com.wxwuming.carmate.net.CarWifiJoinerTest.confirmedDiscoveryBindingUsesFreshLeaseAndUncachedPrompt' `
+  :app:lintStandardDebug -x :app:prepareRobolectricRuntime
+```
+
+复验BUILD SUCCESSFUL，1分55秒；1项通过，0失败/错误/跳过。与首轮通过结果合并无剩余失败，
+未重复执行全部217项。Spotless及standard编译通过，最终lint为0 Error/Fatal、267 Warning、2 Information，baseline未改。
+复用已有Robolectric运行包，仅跳过下载准备任务，没有跳过所选测试。
+本轮没有改remote专用代码或其引用的共享API，不重复remote或完整standard测试；没有运行assemble/bundle。
+新分支仍需实车复测，也未将本地测试写成普通蓝牙首连、地图双指或强停后的全部故障已经解决。

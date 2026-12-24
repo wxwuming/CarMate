@@ -447,6 +447,12 @@ start of wireless discovery (including a restart), and `stage=discovery-lost` ma
 interruption detected before pairing. The first transmitted frame has a separate sample.
 An invitation arriving after `WIFI_LOST` does not prove that the private network returned.
 Check for a fresh binding and restarted discovery, not just the network at report export.
+Discovery recovery may offer a one-time choice to use an already-connected car Wi-Fi after the
+original private request is lost. `WIFI: 用户确认本次采用现有车机 Wi-Fi，网络偏好保持不变`
+records explicit consent for that exact network; it does not mean the saved Internet preference changed.
+The choice is not cached across recovery requests. A readable non-matching SSID, a changed network,
+target cancellation or a retired request invalidates it. `WIFI: 投屏网络已恢复，重新发现车机端点`
+requires a fresh lease and restarted discovery; a second interruption ends the attempt.
 The default-route line contains no SSID, BSSID, IP or device ID. `matches=unknown` means the default
 route cannot be confidently identified (for example redacted Wi-Fi identity or a VPN).
 Validation may change after this snapshot; the connected homepage refreshes advisory notices
