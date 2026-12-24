@@ -122,17 +122,17 @@ Do not drive or repeatedly select reverse to obtain logs.
   the screen back on the phone clears the pause. Decoder configuration, an IDR
   admitted by the gate, or a new screen SETUP alone is not a write. A write is not
   receiver display confirmation. Normally the screen socket and keepAlive stay
-  active; the opt-in dashboard borrow experiment releases that stream and retains
+  active; selecting Release for CarWith or the dashboard closes that stream and retains
   the session and audio until the receiver explicitly returns the screen.
 - `COMPAT: 借屏视频实验` reports the saved mode (`pause`, `continue`, `release`), dashboard selection,
   profile, return policy and eligibility (`continue`, `release`) for this connection.
-  The two experiments are mutually exclusive; older reports use `COMPAT: 借屏释放实验`.
+  Only one mode applies per session; older reports use `COMPAT: 借屏释放实验`.
   Eligibility is not evidence of output or teardown: look for actual video-write counts or
   `已确认主屏让出并释放主屏流`. `借屏持续送帧已放行` means the current, already-started sender
   admitted a frame during an eligible loan, not that its write completed or the receiver hid it.
   Continuing output is not a pause and still receives blocked-write health monitoring.
-  `handoffTicket` in `EVENT: 主屏输入` state snapshots distinguishes an ordinary runtime TAKE or an eligible
-  high-constraint BORROW from the separate `borrowTicket` used only by the continue experiment. Neither ticket
+  `handoffTicket` in `EVENT: 主屏输入` state snapshots tracks a valid runtime TAKE or BORROW,
+  separately from the `borrowTicket` used by Keep sending. Neither ticket
   proves that the screen stream was released; confirm the correlated `SCREEN: 已确认主屏让出并释放主屏流` log.
   Explicit return still waits for an IDR and refreshes configuration; no return is inferred.
   `EVENT: 主屏事件` numbers `changeModes` and `requestUI` together on each event

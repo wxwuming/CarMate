@@ -6,6 +6,31 @@ Entries before v1.0.0 preserve upstream history; they are not releases published
 v1.0.0 is the first standalone release of CarMate.
 v1.0.0 之前的版本条目仅保留上游项目的历史记录，并非本仓库发布；v1.0.0 是CarMate首个独立发行版本。
 
+## [v1.0.1] - 2026-12-24
+
+> Screen handoffs now follow your saved choice. If projection Wi-Fi drops during discovery, you can confirm the car hotspot already connected in Android.
+> 车机借屏时按已保存的方式处理。查找车机时若投屏专用连接中断，可确认并继续使用手机已连上的车机热点。
+
+### English
+
+- **Screen handoff:** Pause, Keep sending and Release apply to both CarWith and the dashboard. Release closes only the screen stream and rebuilds it when the car returns the screen, keeping audio and control connected.
+- **Reconnection:** Bluetooth retries refresh stale service information. In phone data mode, confirm the current car Wi-Fi for this attempt or retry the projection connection. Your saved network preference stays the same.
+- **Dashboard and audio:** Improved map display recovery and audio volume restoration after an interrupted session. The sidebar shows time, signal and battery.
+- **Quieter diagnostics:** Removed routine touch traces, coordinate samples and duplicate receiver details. Connection failures and input errors remain visible.
+- **Known limits:** Some paired receivers may still fail to reconnect on first startup. A receiver that reports only one touch point cannot provide native pinch gestures.
+- Validation: JDK 21; 2,557 standard JVM tests and 114 remote bridge/USB tests passed with no skips. Spotless passed after two line-wrap fixes. Standard debug lint: 0 errors.
+
+### 简体中文
+
+- **车机借屏：** 暂停、持续发送、释放三种选择均适用于 CarWith 和自绘座舱。选择释放时只关闭屏幕流，车机归还主屏后再恢复画面，音频和控制连接继续保留。
+- **连接恢复：** 蓝牙重试时刷新过期的服务信息。手机流量优先模式下，查找车机时若投屏专用连接中断，可确认本次使用当前车机 Wi-Fi，或重试专用连接，原有网络偏好不变。
+- **自绘座舱与声音：** 改进地图画面恢复和异常退出后的手机音量恢复，侧栏显示时间、信号和电量。
+- **日志精简：** 移除日常触摸操作、坐标采样和重复的车机信息，保留连接故障和输入异常记录。
+- **已知限制：** 部分已配对车机首次启动时仍可能无法回连。车机只上报单个触点时，地图无法获得原生双指缩放手势。
+- 验证：JDK 21；标准版 2557 项单测、远程调试桥与 USB 模块 114 项单测全部通过，无跳过。两处换行修正后 Spotless 通过，标准版 Debug Lint 0 错误。
+
+Full changes / 完整变更：[v1.0.0...v1.0.1](https://github.com/wxwuming/CarMate/compare/v1.0.0...v1.0.1)
+
 ## [v1.0.0] - 2026-12-19
 
 > First standalone release of **CarMate** (`com.wxwuming.carmate`, `wxwuming/CarMate`); earlier entries below preserve upstream history and are not releases of this repository.

@@ -122,7 +122,9 @@ internal class EventCommandRouter(
                         null
                     }
                 // 手动校准只需要导航键和未识别报告，不把正常触控帧写入原始日志。
-                if (consumerUsages == null && report != null && inputs.rawLogEnabled() &&
+                if (consumerUsages == null &&
+                    report != null &&
+                    inputs.rawLogEnabled() &&
                     (contacts.isNullOrEmpty() || HidNavigation.isNavigationDevice(descriptor))
                 ) {
                     output.appendLog(

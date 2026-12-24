@@ -262,7 +262,9 @@ internal class ScreenOwnership<C : Any>(
             val rebuildScreen = if (rebuildOnResourceReturn) clients.screenNeedsRebuild(client) else request.rebuildStream
             val restoreScreen =
                 (request.requestKeyFrame || (rebuildOnResourceReturn && rebuildScreen)) &&
-                    asserted && (handoff == null || declaringPhoneOwnership) && clients.phoneOwnsScreen(client)
+                    asserted &&
+                    (handoff == null || declaringPhoneOwnership) &&
+                    clients.phoneOwnsScreen(client)
             val recovery = runtime.readRecovery()
             if (restoreScreen && rebuildScreen && recovery != null) {
                 when (recovery()) {
