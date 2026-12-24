@@ -21,12 +21,12 @@ internal class WifiDiscoveryLease(
     fun isPrivateFor(ssid: String): Boolean = ssid.isNotBlank() && privateSsid == ssid
 
     /**
-     * 等待同一专属请求自行恢复；仅在明确同意后允许一次专属重试。
+     * 等待同一专属请求自行恢复；仅在明确同意后允许执行一次所选恢复动作。
      * @param ssid 本轮车机端点提供的热点名。
      * @param cancelled 轮次失效、目标改变或用户取消时为 true。
      * @param sleep 可被轮次取消打断的等待，参数为毫秒。
-     * @param confirm 向用户询问是否重新申请专属网络，参数用于撤销已无必要的询问。
-     * @param retry 仅重试原目标专属请求，不得切换系统网络。
+     * @param confirm 向用户询问本次恢复动作，参数用于撤销已无必要的询问。
+     * @param retry 重试原目标专属请求或采用本次明确确认的现有网络，不得主动切换系统网络。
      * @return 恢复时的确切绑定；未恢复、换请求或用户拒绝时为 null。
      */
     fun recover(

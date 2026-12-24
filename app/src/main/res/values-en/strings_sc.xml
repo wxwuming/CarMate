@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- English text for session control, connection recovery and diagnostics. -->
 <resources>
     <string name="sc_cancelled">Connection cancelled</string>
     <string name="sc_disconnecting">Disconnecting (telling the head unit to end the session)…</string>
@@ -75,6 +76,10 @@
     <string name="sc_audio_profile_rejected">This audio profile caused a disconnect and was recorded; reconnecting switches profiles automatically</string>
     <string name="ma_legacy_carwith_setup">In CarWith, select Baidu CarLife and start a wireless connection, then return to CarMate</string>
     <string name="sc_discovery_wifi_retry">The projection Wi-Fi disconnected during discovery. Retry once for projection only? This will not set the car hotspot as the phone’s Internet connection. Continue only while parked.</string>
+    <string name="sc_discovery_current_title">Confirm the current car Wi-Fi</string>
+    <string name="sc_discovery_current_body">The projection connection disconnected, but your phone is still on Wi-Fi.\n\nIf Android Wi-Fi settings currently show “%1$s”, confirm to continue using that connection. Other apps may still use this Wi-Fi for Internet access. This choice will not change your saved network preference.</string>
+    <string name="sc_discovery_use_current">Confirm car hotspot and continue</string>
+    <string name="sc_discovery_retry_private">Retry projection-only connection</string>
     <string name="sc_phone_join_failed_body">Could not join “%1$s” in phone data mode. If Android joined it automatically, turn off auto-connect for that hotspot in Wi-Fi settings and retry. The car does not need Internet access.</string>
     <string name="sc_phone_join_failed_retry">Could not join the car hotspot. Check Wi-Fi on your phone and wireless CarPlay on the head unit, then retry.</string>
 </resources>

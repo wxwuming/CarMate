@@ -2840,6 +2840,7 @@ object SessionController {
             },
             log = ::appendLog,
             invitedWifiLabel = INVITED_WIFI_LABEL,
+            captureDiscoveryLease = { wifiConnector?.discoveryLease() },
         )
 
     private fun InternetNetwork.toCarWifiPreference(): CarWifiInternetPreference =
@@ -4591,7 +4592,7 @@ object SessionController {
                         /** 只检查本次发现所用的绑定。@return 有线或绑定未变时为 false。 */
                         override fun discoveryInterrupted(): Boolean = discoveryLease?.interrupted() == true
 
-                        /** 恢复原目标的专属网络。@param attempt 当前交接。@return 是否可重做发现。 */
+                        /** 恢复原目标的投屏网络。@param attempt 当前交接。@return 是否可重做发现。 */
                         override fun recoverDiscovery(attempt: Attempt): Boolean {
                             val lease = discoveryLease ?: return false
                             if (connectionSession.handoffCancelled(attempt)) return false

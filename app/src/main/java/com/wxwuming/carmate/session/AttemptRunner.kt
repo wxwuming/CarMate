@@ -258,7 +258,7 @@ internal class AttemptRunner(
         if (network.discoveryInterrupted()) {
             output.log("WIFI: 发现期间投屏网络失效，丢弃本轮地址与邀请")
             if (!network.recoverDiscovery(attempt) || !join.prepareDiscovery(attempt) || network.discoveryInterrupted()) return null
-            output.log("WIFI: 投屏专属网络已恢复，重新发现车机端点")
+            output.log("WIFI: 投屏网络已恢复，重新发现车机端点")
             discovered = discover(attempt)
             if (network.discoveryInterrupted()) {
                 output.log("WIFI: 重新发现时再次丢网，停止本轮连接")
