@@ -1,3 +1,4 @@
+/** 验证手机屏幕电源状态、连接结束及恢复时序。 */
 package com.wxwuming.carmate.service
 
 import com.wxwuming.carmate.RoundActions
@@ -369,7 +370,6 @@ class ScreenPowerControllerTest {
                         override val context: Any? = null
                         override val forceKeyFrames: Int = 0
                         override val requestUi: Int = 0
-                        override val touches: Int = 0
                         override val consumerReleases: Int = 0
 
                         override fun clearCarLifeOutput() = Unit

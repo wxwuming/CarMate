@@ -12,12 +12,12 @@ plugins {
  *
  * `versionCode` 由 `versionName` **推导**而不是手填两处——两者不同步是更新失效的
  * 经典原因（系统只看 versionCode，填小了用户装不上新包，且不会有任何提示）。
- * 版本号由维护者发行决定；1.0.0 不代表已经验证所有原生 CarWith 接收端或普遍车型兼容。
+ * 版本号由维护者发行决定，不代表已经验证所有原生 CarWith 接收端或普遍车型兼容。
  *
  * Optional signed build suffix: -Pcarmate.buildNumber=N.
  * Tagged releases use the base version; update it before publishing a new tag.
  */
-val appVersionName = "1.0.0"
+val appVersionName = "1.0.1"
 
 fun projectProp(name: String) = providers.gradleProperty("carmate.$name")
 
@@ -199,6 +199,8 @@ android {
         // 协议层回放测试驱动真实 AirPlayClient，request() 里的 SystemClock 等
         // android 调用在 JVM 上返回默认值即可（否则 "not mocked" 直接炸）
         unitTests.isReturnDefaultValues = true
+        // 自绘车屏回归测量真实 View 和本地化资源，不通过伪造字符串替代布局行为。
+        unitTests.isIncludeAndroidResources = true
     }
 
     // 界面语言在应用内切换（AppLanguage）：若改发 AAB，语言资源不能按设备语言拆分下发

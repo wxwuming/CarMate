@@ -65,4 +65,12 @@ interface ICarInput {
     // 实验：在 Shizuku 进程内通过 AudioPolicy 捕获系统主媒体音频（绕过 MediaProjection）。
     @nullable ParcelFileDescriptor openMainAudio(int sampleRate, IBinder owner, in int[] excludeUids);
     void closeMainAudio(IBinder owner);
+
+    // 完整活动触点快照。displayId为投影屏，ids为稳定触点ID，xs/ys单位像素，三个数组长度必须一致。
+    // 返回全部动作是否注入成功。空数组结束手势；新接口仅追加，保留旧transaction编号。
+    boolean touchFrame(int displayId, in int[] ids, in int[] xs, in int[] ys);
+    // 取消指定投影屏的全部触点。displayId为要取消的屏；返回是否成功，无手势时也为true。
+    boolean cancelTouchFrame(int displayId);
+    // 只读取得当前独立进程的主媒体恢复诊断，无入参；返回有界固定字段，不触发采集或恢复。
+    String mainAudioDiagnostics();
 }

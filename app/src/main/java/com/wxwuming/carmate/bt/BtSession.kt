@@ -1,3 +1,4 @@
+/** 共用蓝牙会话建立、退役与发送端编排，保持入站和出站的协议参数一致。 */
 package com.wxwuming.carmate.bt
 
 import android.content.Context
@@ -18,6 +19,7 @@ internal fun createIap2BluetoothLinkChannel(
     stream: DuplexStream,
     name: String,
     role: Iap2LinkChannel.Role,
+    silentResponderProbe: Boolean = false,
     log: (String) -> Unit,
 ): Iap2LinkChannel {
     val policy = ReceiverCompatibility.resolve(ReceiverProfile.Signals())
@@ -27,6 +29,7 @@ internal fun createIap2BluetoothLinkChannel(
         role = role,
         initialMaxOutgoing = policy.iap2InitialMaxOutgoing,
         waitForPeerMarker = policy.waitForIap2PeerMarker,
+        silentResponderProbe = silentResponderProbe,
         log = log,
     )
 }

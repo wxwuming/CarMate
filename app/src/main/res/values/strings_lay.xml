@@ -43,9 +43,7 @@
     <string name="lay_screen_borrow_pause">暂停（默认）</string>
     <string name="lay_screen_borrow_continue">持续发送</string>
     <string name="lay_screen_borrow_release">释放 CarPlay 屏幕流</string>
-    <string name="lay_screen_borrow_mode_desc">切回原车主页或原车功能时如何处理投屏画面（下次连接生效）：暂停为默认选项；持续发送在原车临时借屏期间保持视频流；释放屏幕流在交接时关闭 CarPlay 视频流并在归还后重建恢复。</string>
-    <string name="lay_screen_borrow_legacy_confirm">此释放选项来自旧版本。轻点已选中的「释放屏幕流」可确认对 CarWith 原生源生效，或改选「暂停」。</string>
-    <string name="lay_screen_borrow_carwith_enabled">已为 CarWith 原生源确认释放屏幕流策略，下次连接生效</string>
+    <string name="lay_screen_borrow_mode_desc">所选方式适用于所有车机和画面来源，下次连接生效。暂停：借屏时停发视频帧；持续发送：借屏时维持已有视频流；释放：每次车机接管或借用主屏都释放屏幕流，明确归还后重建。音频和控制连接保留。</string>
     <string name="lay_passat_return">实验：帕萨特回主界面再进 CarPlay</string>
     <string name="lay_passat_off">关闭</string>
     <string name="lay_passat_retry">失败重建</string>

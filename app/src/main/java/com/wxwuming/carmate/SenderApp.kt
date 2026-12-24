@@ -1,7 +1,9 @@
+/** 初始化进程诊断、应用偏好与异常退出后的资源补偿。 */
 package com.wxwuming.carmate
 
 import android.app.Application
 import android.util.Log
+import com.wxwuming.carmate.audio.PhoneMediaVolume
 import com.wxwuming.carmate.bt.DashboardA2dpGuard
 import com.wxwuming.carmate.diagnostics.ConnectionDiagnostics
 import com.wxwuming.carmate.diagnostics.SupportReport
@@ -18,6 +20,7 @@ import com.wxwuming.carmate.util.DebugFileLog
  * 各线程自身仍应尽量用 try/catch 精确处理；这里是最后防线。
  */
 open class SenderApp : Application() {
+    /** 在进程入口登记恢复任务和诊断，无入参、无返回值。 */
     override fun onCreate() {
         super.onCreate()
         // 会话日志起点标记：日志文件跨进程累积（2MB 上限），导出默认只取本次启动
@@ -25,6 +28,7 @@ open class SenderApp : Application() {
         // 都会让它被算进「历史」。
         DebugFileLog.markSessionStart(this)
         ConnectionDiagnostics.initialize(this)
+        PhoneMediaVolume.restoreAfterProcessStart(this) { DebugFileLog.append(this, it) }
         SupportReport.selectedVideoSource = { VideoSourcePrefs.get(it).id }
         // 上次进程被系统杀死时可能没走到 StreamingWifiLock.release()；Shizuku 就绪后恢复。
         WifiLowLatencyForce.restoreAfterCrash(this)

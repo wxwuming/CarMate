@@ -1,3 +1,4 @@
+/** 回放事件命令守卫、HID输入及屏幕/音频资源路由，独立于Android设备执行。 */
 package com.wxwuming.carmate.session
 
 import android.view.KeyEvent
@@ -164,6 +165,7 @@ class EventCommandRouterTest {
         assertEquals(1, nonConsumerInputs.touchParseCalls)
     }
 
+    /** 空报告和未知输入仅记长度，媒体键释放仍独立识别。无入参，无返回值。 */
     @Test
     fun h2ReportShapesAndConsumerReleaseStayDistinct() {
         val inputs = FakeInputs()
@@ -176,12 +178,12 @@ class EventCommandRouterTest {
         harness.send(hidCommand("u", ByteArray(0)))
         assertEquals("空报文进入导航/触摸判定而非 Consumer", 1, inputs.handleCalls)
         assertEquals(1, inputs.touchParseCalls)
-        assertEquals("EVENT: 其他 HID 报告 uuid=u bytes=0 hex=", harness.output.logs.last())
+        assertEquals("EVENT: 其他 HID 报告 bytes=0", harness.output.logs.last())
 
         harness.send(hidCommand("u", byteArrayOf(1, 2)))
         assertEquals(2, inputs.handleCalls)
         assertEquals(2, inputs.touchParseCalls)
-        assertEquals("EVENT: 其他 HID 报告 uuid=u bytes=2 hex=01 02", harness.output.logs.last())
+        assertEquals("EVENT: 其他 HID 报告 bytes=2", harness.output.logs.last())
 
         inputs.contacts = listOf(TouchReports.Contact(0, 3, 4, true))
         harness.send(hidCommand("u", ByteArray(5)))
@@ -324,6 +326,7 @@ class EventCommandRouterTest {
         }
     }
 
+    /** 真实报文映射到目标尺寸，无需记录操作明细。无入参，无返回值。 */
     @Test
     fun h6RealTouchReportsSelectSlotZeroAndMapToCapturedTargetDimensions() {
         val target = FakeTouchTarget(width = 200, height = 400)
@@ -334,7 +337,7 @@ class EventCommandRouterTest {
         harness.send(hidCommand(null, single))
         assertEquals(listOf(Triple(20, 81, true)), target.sends)
         assertEquals(1, harness.output.touchSentCalls)
-        assertEquals("EVENT: 触摸 #0(10,20)↓", harness.output.logs.last())
+        assertTrue(harness.output.logs.isEmpty())
 
         val multi =
             byteArrayOf(
@@ -354,8 +357,10 @@ class EventCommandRouterTest {
         harness.send(hidCommand(null, multi))
         assertEquals(Triple(20, 81, true), target.sends.last())
         assertEquals(2, target.sendCalls)
+        assertTrue(harness.output.logs.isEmpty())
     }
 
+    /** 多触点路由保持主槽及抬起顺序，日志不包含触点位置。无入参，无返回值。 */
     @Test
     fun h6InjectedContactsPreferSlotZeroThenFirstAndPreserveRelease() {
         val inputs = FakeInputs()
@@ -369,7 +374,7 @@ class EventCommandRouterTest {
             )
         harness.send(hidCommand(null, ByteArray(5)))
         assertEquals(Triple(10, 20, false), target.sends.single())
-        assertEquals("EVENT: 触摸 #1(90,90)↓, #0(10,20)↑", harness.output.logs.last())
+        assertFalse(harness.output.logs.any { it.contains("(90,90)") || it.contains("(10,20)") })
 
         inputs.contacts = listOf(TouchReports.Contact(1, 30, 40, true))
         harness.send(hidCommand(null, ByteArray(5)))
@@ -383,9 +388,26 @@ class EventCommandRouterTest {
         assertEquals(0, empty.counters.touchLogCount)
     }
 
+    /** 路由器保留并映射整帧两个触点，默认CarLife适配仍只发送原主触点；无入参、无返回值。 */
+    @Test
+    fun h6CompleteTouchFrameSurvivesMappingBeforeSingleTouchFallback() {
+        val inputs = FakeInputs()
+        val target = FakeTouchTarget(width = 200, height = 400)
+        val harness = Harness(inputs = inputs)
+        harness.touchTarget = target
+        inputs.contacts = listOf(TouchReports.Contact(0, 10, 20, true), TouchReports.Contact(1, 90, 80, true))
+        harness.send(hidCommand(null, ByteArray(5)))
+        assertEquals(listOf(0, 1), target.frames.single().map { it.slot })
+        assertEquals(listOf(20, 181), target.frames.single().map { it.xPixels })
+        assertEquals(listOf(81, 322), target.frames.single().map { it.yPixels })
+        assertEquals(Triple(20, 81, true), target.sends.single())
+    }
+
+    /** 校准开关打开时仍使用真实坐标范围进行映射，不转储触摸报告。无入参，无返回值。 */
     @Test
     fun h6HidDescriptorRangeDrivesTouchMappingWhenItDiffersFromDisplay() {
         val inputs = FakeInputs()
+        inputs.raw = true
         inputs.contacts = listOf(TouchReports.Contact(0, 500, 500, true))
         inputs.coordinateRange = TouchReports.CoordinateRange(0, 999, 0, 999)
         val target = FakeTouchTarget(width = 200, height = 400)
@@ -397,10 +419,7 @@ class EventCommandRouterTest {
 
         assertEquals(Triple(100, 200, true), target.sends.single())
         assertEquals(1, inputs.touchRangeCalls)
-        assertEquals(
-            "EVENT: 触摸坐标范围 0..999 × 0..999（HID 描述符；显示 100x100）",
-            harness.output.logs.first(),
-        )
+        assertTrue(harness.output.logs.isEmpty())
     }
 
     @Test
@@ -418,24 +437,15 @@ class EventCommandRouterTest {
         assertEquals(3, inputs.touchParseCalls)
     }
 
+    /** 停止坐标采样后完整帧数、映射裁剪和异常传播仍保持不变。无入参，无返回值。 */
     @Test
-    fun h7TouchThrottleHappensBeforeIncrementAndClampAndEvidenceStayExact() {
-        val expectedLogged = mapOf(0 to true, 30 to true, 31 to false, 49 to false, 50 to true)
-        expectedLogged.forEach { (count, logged) ->
-            val inputs = FakeInputs()
-            inputs.contacts = listOf(TouchReports.Contact(0, 1, 2, true))
-            val harness = Harness(inputs = inputs)
-            harness.counters.touchLogCount = count
-            harness.send(hidCommand(null, ByteArray(5)))
-            assertEquals("count=$count", logged, harness.output.logs.any { it.startsWith("EVENT: 触摸 ") })
-            assertEquals(count + 1, harness.counters.touchLogCount)
-        }
-
+    fun h7TouchCountsAndClampAndEvidenceStayExactWithoutCoordinates() {
         val inputs = FakeInputs()
         inputs.contacts = listOf(TouchReports.Contact(0, 200, 200, true))
         val noTarget = Harness(inputs = inputs)
-        noTarget.send(hidCommand(null, ByteArray(5)))
-        assertEquals("无 CarLife target 仍计数", 1, noTarget.counters.touchLogCount)
+        repeat(TOUCH_SAMPLE_FRAMES) { noTarget.send(hidCommand(null, ByteArray(5))) }
+        assertEquals("无 CarLife target 仍计数", TOUCH_SAMPLE_FRAMES, noTarget.counters.touchLogCount)
+        assertTrue(noTarget.output.logs.isEmpty())
 
         val target = FakeTouchTarget(width = 10, height = 20)
         val clamped = Harness(inputs = inputs)
@@ -471,18 +481,14 @@ class EventCommandRouterTest {
         assertEquals(0, throwing.output.touchSentCalls)
     }
 
+    /** 未知报告不打印载荷，解析异常仍传播至调用方。无入参，无返回值。 */
     @Test
-    fun h8OtherHidLogsAreUnlimitedAndParserFailuresPropagateExactly() {
+    fun h8OtherHidLogsOmitBytesAndParserFailuresPropagateExactly() {
         val inputs = FakeInputs()
         val harness = Harness(inputs = inputs)
         val longReport = ByteArray(301) { 0xAB.toByte() }
         harness.send(hidCommand("long", longReport))
-        val expectedHex = longReport.joinToString(" ") { "%02x".format(it) }
-        assertEquals(
-            "EVENT: 其他 HID 报告 uuid=long bytes=301 hex=$expectedHex",
-            harness.output.logs.single(),
-        )
-        assertTrue(expectedHex.length > 600)
+        assertEquals("EVENT: 其他 HID 报告 bytes=${longReport.size}", harness.output.logs.single())
 
         val nullReport = Harness(inputs = FakeInputs())
         nullReport.send(hidCommand("none", null))
@@ -1497,11 +1503,19 @@ class EventCommandRouterTest {
         var failure: Throwable? = null,
         var report: Boolean? = null,
     ) : EventCommandRouter.TouchTarget {
+        /** 已映射的完整帧，验证多指没有在路由器中丢失。 */
+        val frames = mutableListOf<List<TouchReports.Contact>>()
         val sends = mutableListOf<Triple<Int, Int, Boolean>>()
         var sendCalls = 0
         var widthReads = 0
         var heightReads = 0
         var onWidth: (() -> Unit)? = null
+
+        /** 保存完整帧后复用单指目标默认行为；@param contacts 全部触点；@return 默认主触点发送结果。 */
+        override fun sendTouches(contacts: List<TouchReports.Contact>): Boolean {
+            frames.add(contacts)
+            return super.sendTouches(contacts)
+        }
 
         override val videoWidth: Int
             get() {
@@ -1613,6 +1627,9 @@ class EventCommandRouterTest {
     }
 
     companion object {
+        /** 连续输入的帧数，跨越原有逐点和周期诊断的采样窗口。 */
+        private const val TOUCH_SAMPLE_FRAMES = 1_000
+
         private fun setup(
             descriptors: Map<String, ByteArray>,
             width: Int = 100,

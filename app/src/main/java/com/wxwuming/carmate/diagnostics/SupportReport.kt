@@ -1,3 +1,4 @@
+/** 汇总脱敏环境、连接时间线、独立音频恢复事实和历史日志，只在用户导出时读取。 */
 package com.wxwuming.carmate.diagnostics
 
 import android.Manifest
@@ -20,6 +21,7 @@ import com.wxwuming.carmate.carlife.CarLifeSourceEnvironment
 import com.wxwuming.carmate.carlife.CarWithNotificationProbe
 import com.wxwuming.carmate.compat.ReceiverDetectionRuntime
 import com.wxwuming.carmate.media.NotificationAccess
+import com.wxwuming.carmate.shizuku.CarInputClient
 import com.wxwuming.carmate.util.DebugFileLog
 import com.wxwuming.carmate.util.DeviceIdentity
 import org.json.JSONObject
@@ -185,6 +187,7 @@ object SupportReport {
             putAll(CarLifeSourceEnvironment.snapshot(context))
             put("app.version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             put("app.variant", "${BuildConfig.FLAVOR}/${BuildConfig.BUILD_TYPE}")
+            put("shizuku.mainAudio", value { CarInputClient.service?.mainAudioDiagnostics() ?: "unavailable:not_bound" })
             put("app.process", ConnectionDiagnostics.processId)
             put("videoSource", value { selectedVideoSource?.invoke(context) ?: "unknown" })
             put(

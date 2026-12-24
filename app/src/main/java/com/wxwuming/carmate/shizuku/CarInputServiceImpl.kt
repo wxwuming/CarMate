@@ -1,3 +1,4 @@
+/** 承载Shizuku独立进程中的输入、显示屏和音频服务，并在应用升级时释放进程资源。 */
 package com.wxwuming.carmate.shizuku
 
 import android.annotation.SuppressLint
@@ -87,6 +88,10 @@ class CarInputServiceImpl(
         }
     }
 
+    /** 只读取得主媒体恢复事实，无入参；@return 当前独立进程的有界快照，非应用调用者返回unavailable。 */
+    override fun mainAudioDiagnostics(): String =
+        if (Binder.getCallingUid() == context.applicationInfo.uid) mainAudio.diagnosticSummary() else "unavailable"
+
     override fun navigationPlaybackState(owner: IBinder): Int {
         if (Binder.getCallingUid() != context.applicationInfo.uid) return NavigationPlaybackState.UNKNOWN.wireValue
         val identity = Binder.clearCallingIdentity()
@@ -133,6 +138,7 @@ class CarInputServiceImpl(
                         context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
                     }.getOrDefault(-1L)
                 if (startupLastUpdateTime > 0 && now > 0 && now != startupLastUpdateTime) {
+                    mainAudio.closeAll()
                     // 物理屏若被我们置为 OFF，自尽前必须恢复：否则新版本进程还没起来，
                     // 手机就停在一块「逻辑醒着、物理黑着」的屏上（按电源键两次才恢复）。
                     if (physicalScreenOff) {
@@ -323,6 +329,33 @@ class CarInputServiceImpl(
     // A projected touch is active on the dashboard and the app display at the same time.
     private val pointerDownTimes = ConcurrentHashMap<Int, Long>()
 
+    /** 每个投影屏独立的多指手势，与旧单指AIDL入口保持隔离。 */
+    private val touchFrames = TouchFrameInjector { event, displayId -> inject(event, displayId) }
+
+    /**
+     * 将本帧全部活动触点注入自有投影屏。
+     * @param displayId 由本服务创建的目标屏。
+     * @param ids 稳定触点ID数组。
+     * @param xs 横坐标数组，单位像素。
+     * @param ys 纵坐标数组，单位像素。
+     * @return 是否成功注入；非应用调用者或非自有屏返回false。
+     */
+    override fun touchFrame(
+        displayId: Int,
+        ids: IntArray,
+        xs: IntArray,
+        ys: IntArray,
+    ): Boolean {
+        if (Binder.getCallingUid() != context.applicationInfo.uid || virtualDisplays.get(displayId) == null) return false
+        return touchFrames.update(displayId, ids, xs, ys)
+    }
+
+    /** 取消自有屏手势；@param displayId 目标投影屏；@return 是否成功取消。 */
+    override fun cancelTouchFrame(displayId: Int): Boolean {
+        if (Binder.getCallingUid() != context.applicationInfo.uid) return false
+        return touchFrames.cancel(displayId)
+    }
+
     override fun pointerDown(
         displayId: Int,
         x: Int,
@@ -361,7 +394,10 @@ class CarInputServiceImpl(
 
     private val virtualDisplays =
         OwnedDisplayRegistry<VirtualDisplay> { display ->
-            display.display?.let { pointerDownTimes.remove(it.displayId) }
+            display.display?.let {
+                touchFrames.cancel(it.displayId)
+                pointerDownTimes.remove(it.displayId)
+            }
             display.release()
         }
 

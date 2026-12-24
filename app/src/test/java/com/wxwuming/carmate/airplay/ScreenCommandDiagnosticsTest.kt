@@ -127,14 +127,14 @@ class ScreenCommandDiagnosticsTest {
         val modes = ModeArbiter()
         modes.onChangeModes(ScreenBorrowReplay.request())
         val before = modes.resourcesPayload()
-        val ticket = modes.screenBorrowTicket
+        val ticket = modes.screenHandoffTicket
         val state = ScreenCommandDiagnostics.state(modes)
         assertTrue(state, state.contains("主屏=车机借用(约束 1000)"))
         assertTrue(state, state.contains("resourceID=1, entity=2, permanentEntity=1"))
-        assertTrue(state, state.contains("borrowTicket=true needsRebuild=true"))
+        assertTrue(state, state.contains("screenBorrowed=true needsRebuild=true"))
         assertTrue(state, state.contains("handoffTicket=true"))
         assertEquals(before, modes.resourcesPayload())
-        assertEquals(ticket, modes.screenBorrowTicket)
+        assertEquals(ticket, modes.screenHandoffTicket)
         assertFalse(modes.onUserRequestedUi().allowed)
         modes.onChangeModes(ScreenBorrowReplay.request(ModeArbiter.TRANSFER_UNBORROW))
         assertTrue(ScreenCommandDiagnostics.state(modes).contains("resourceID=1, entity=1, permanentEntity=1"))
@@ -148,7 +148,7 @@ class ScreenCommandDiagnosticsTest {
 
         val state = ScreenCommandDiagnostics.state(modes)
 
-        assertTrue(state, state.contains("borrowTicket=false"))
+        assertTrue(state, state.contains("screenBorrowed=false"))
         assertTrue(state, state.contains("handoffTicket=true"))
         assertTrue(state, state.contains("needsRebuild=true"))
     }

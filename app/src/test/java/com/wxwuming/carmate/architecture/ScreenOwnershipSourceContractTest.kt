@@ -258,13 +258,14 @@ class ScreenOwnershipSourceContractTest {
         assertTrue("ScreenOwnership 标识符不得出现车型词：$hits", hits.isEmpty())
     }
 
+    /** 保留主屏恢复、重试和邀请的日志契约，不再输出触控数量。无入参、无返回值。 */
     @Test
     fun componentKeepsLogTextVerbatim() {
         listOf(
             "EVENT: \$reason → 与待执行的 modesChanged 合并",
             "EVENT: \$reason → 会话已结束或更替，丢弃迟到的 modesChanged",
             "AIRPLAY: modesChanged 资源重申（burst 后 +\${atMs / 1000}s，AADisplay r17 时序）",
-            "SESSION: 拿回主屏 \${TAKE_BACK_CHECK_MS}ms 后：车机触控 +",
+            "SESSION: 拿回主屏 \${TAKE_BACK_CHECK_MS}ms 后：要关键帧 +",
             "PASSAT: 策略「失败后重建一次」——拿回主屏车机没反应，重建主屏流重试",
             "PASSAT: 策略「连续失败后断开」——连续 \$failures 次拿回主屏车机没反应，结束本轮，请重新连接",
             "CTRL: 推流中收到车机邀请——该车机未登记邀请重连，保持当前会话",

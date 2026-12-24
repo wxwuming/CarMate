@@ -63,7 +63,6 @@ import com.wxwuming.carmate.compat.CompatibilityPrefs
 import com.wxwuming.carmate.compat.ReceiverCompatibility
 import com.wxwuming.carmate.compat.ReceiverDetectionRuntime
 import com.wxwuming.carmate.compat.ReceiverObservation
-import com.wxwuming.carmate.compat.ScreenBorrowMode
 import com.wxwuming.carmate.compat.ScreenReturnPolicy
 import com.wxwuming.carmate.compat.ScreenReturnStrategy
 import com.wxwuming.carmate.compat.VehiclePreset
@@ -1988,7 +1987,7 @@ object SessionController {
                 ui.hint { t(R.string.sc_bt_listener_conflict_hint) }
                 return@run
             }
-            if (!cancelled()) bluetoothClient?.start()
+            if (!cancelled()) bluetoothClient?.start(refreshAttempt = !automatic)
             if (cancelled()) {
                 bluetoothClient?.stop()
                 bluetoothServer?.stop()
@@ -2558,9 +2557,6 @@ object SessionController {
                 override val requestUi: Int
                     get() = requestUiCount
 
-                override val touches: Int
-                    get() = touchLogCount
-
                 override val consumerReleases: Int
                     get() = consumerReleaseCount
 
@@ -2841,6 +2837,7 @@ object SessionController {
             },
             log = ::appendLog,
             invitedWifiLabel = INVITED_WIFI_LABEL,
+            captureDiscoveryLease = { wifiConnector?.discoveryLease() },
         )
 
     private fun InternetNetwork.toCarWifiPreference(): CarWifiInternetPreference =
@@ -4592,7 +4589,7 @@ object SessionController {
                         /** 只检查本次发现所用的绑定。@return 有线或绑定未变时为 false。 */
                         override fun discoveryInterrupted(): Boolean = discoveryLease?.interrupted() == true
 
-                        /** 恢复原目标的专属网络。@param attempt 当前交接。@return 是否可重做发现。 */
+                        /** 恢复原目标的投屏网络。@param attempt 当前交接。@return 是否可重做发现。 */
                         override fun recoverDiscovery(attempt: Attempt): Boolean {
                             val lease = discoveryLease ?: return false
                             if (connectionSession.handoffCancelled(attempt)) return false
@@ -4778,25 +4775,41 @@ object SessionController {
                                     attempt.input.claimLease,
                                 )
 
+                        /** 收尾并保留具体原因。@param attempt 本轮。@param client 本轮客户端。@return 无返回值。 */
                         override fun setupRejected(
                             attempt: Attempt,
                             client: AirPlayClient,
                         ) {
-                            ui.phase(t(R.string.sc_setup_rejected))
-                            ConnectionDiagnostics.timeline.finish(attempt.diagnosticAttempt, DiagnosticCode.SETUP_FAILED, true)
+                            if (!attempt.scope.isCurrent || currentClient !== client) {
+                                client.close()
+                                return
+                            }
+                            ConnectionDiagnostics.timeline.abandon(
+                                attempt.diagnosticAttempt,
+                                cancelled = !attempt.scope.isActive,
+                                fallback = DiagnosticCode.SETUP_FAILED,
+                            )
+                            val cause =
+                                ConnectionDiagnostics.timeline
+                                    .snapshot()
+                                    ?.takeIf { it.id == attempt.diagnosticAttempt }
+                                    ?.code ?: DiagnosticCode.SETUP_FAILED
+                            if (cause == DiagnosticCode.SETUP_FAILED) {
+                                ui.phase(t(R.string.sc_setup_rejected))
+                                ui.hint { t(R.string.sc_setup_rejected_hint) }
+                            }
                             val tripped =
                                 usb == null &&
                                     recordAutoReconnectOutcome(
                                         attempt.diagnosticAttempt,
-                                        DiagnosticCode.SETUP_FAILED,
+                                        cause,
                                         attempt.input.peerAddress,
                                     )
                             appendLog("AIRPLAY: 会话建立失败——主动关闭控制通道，本轮结束")
-                            ui.hint { t(R.string.sc_setup_rejected_hint) }
                             runCatching { client.close() }
                             if (tripped) {
                                 appContext?.let { app ->
-                                    Bg.run("auto-reconnect-trip") { disconnect(app, DiagnosticCode.SETUP_FAILED) }
+                                    Bg.run("auto-reconnect-trip") { disconnect(app, cause) }
                                 }
                             }
                         }
@@ -4986,6 +4999,11 @@ object SessionController {
                                                             down: Boolean,
                                                         ): Boolean = active.sendTouch(x, y, down)
 
+                                                        /** 传递完整HID触点帧；@param contacts 映射后的全部触点；@return 是否成功注入。 */
+                                                        override fun sendTouches(
+                                                            contacts: List<com.wxwuming.carmate.input.TouchReports.Contact>,
+                                                        ): Boolean = active.sendTouches(contacts)
+
                                                         override fun key(keyCode: Int) {
                                                             active.key(keyCode)
                                                         }
@@ -5090,11 +5108,7 @@ object SessionController {
                                             useDashboard = useDashboard,
                                             scalePercent = scalePct,
                                             targetFps = fps,
-                                            borrowMode =
-                                                if (usb == null) CompatibilityPrefs.screenBorrowMode(context) else ScreenBorrowMode.PAUSE,
-                                            releaseCarWithEnabled =
-                                                usb == null && CompatibilityPrefs.screenBorrowReleaseCarWithEnabled(context),
-                                            preset = preset,
+                                            borrowMode = CompatibilityPrefs.screenBorrowMode(context),
                                             port =
                                                 object : AttemptScreenPlanPort {
                                                     override var lastEnvironmentSampleAtMs: Long
@@ -5116,6 +5130,12 @@ object SessionController {
                                                     override fun isCurrentClient(): Boolean = currentClient === client
 
                                                     override fun isCurrentVideoSender(sender: VideoSender): Boolean = videoSender === sender
+
+                                                    /** 保留同轮让屏EOF。@param generation 控制连接代次。@return 是否等待归还。 */
+                                                    override fun retainScreenHandoff(generation: Long): Boolean =
+                                                        streamPipeline.screenHandoff
+                                                            ?.takeIf { it.belongsTo(client.modes, generation) }
+                                                            ?.observeScreenEnd(generation) == true
 
                                                     override fun currentNetwork(): Network? = wifiConnector?.currentNetwork
 
@@ -5677,7 +5697,7 @@ object SessionController {
         return true
     }
 
-    /** 触摸/隧道事件低频计数（迁移自 MainActivity 字段，保持日志节流行为一致）。 */
+    /** 当前会话收到的触摸帧数，用于回屏响应判定，不输出触摸明细。 */
     @Volatile
     private var touchLogCount = 0
 

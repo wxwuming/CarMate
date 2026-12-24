@@ -300,9 +300,17 @@ class CarWifiJoinerTest {
         }
     }
 
+    /**
+     * 可控的连接、UI与时钟端口。
+     * @constructor 建立无需Android网络服务的交接环境，无显式返回值。
+     * @param initialClockMillis 起始单调时间，单位毫秒。
+     * @param maxSleeps 最多允许的假等待次数，避免回归测试死循环。
+     * @param existingNetworkRecovery 是否接入明确确认后的真实绑定租约端口。
+     */
     private class Harness(
         initialClockMillis: Long = 100_000L,
         private val maxSleeps: Int = 200,
+        existingNetworkRecovery: Boolean = false,
     ) {
         val clock = FakeClock(initialClockMillis)
         val trace = ArrayList<Trace>()
@@ -313,6 +321,9 @@ class CarWifiJoinerTest {
         var evaluateHintsOnArrival: Boolean = true
 
         val state = CarWifiState()
+
+        /** 精确绑定完成后捕获的租约，模拟生产侧在绑定锁内的捕获。 */
+        var recoveryLease: WifiDiscoveryLease? = null
         val lock = Any()
         var linkAvailable: Boolean = true
         val link = FakeCarWifiLink(trace)
@@ -451,6 +462,7 @@ class CarWifiJoinerTest {
                     trace += Trace.Log(message)
                 },
                 invitedWifiLabel = "(车机所在 WLAN)",
+                captureDiscoveryLease = if (existingNetworkRecovery) ({ recoveryLease }) else null,
             )
 
         fun formatRes(
@@ -482,6 +494,10 @@ class CarWifiJoinerTest {
                     R.string.sc_join_failed_title -> "sc_join_failed_title"
                     R.string.sc_hotspot_lost -> "sc_hotspot_lost"
                     R.string.sc_discovery_wifi_retry -> "sc_discovery_wifi_retry"
+                    R.string.sc_discovery_current_title -> "sc_discovery_current_title"
+                    R.string.sc_discovery_current_body -> "sc_discovery_current_body"
+                    R.string.sc_discovery_use_current -> "sc_discovery_use_current"
+                    R.string.sc_discovery_retry_private -> "sc_discovery_retry_private"
                     R.string.sc_phone_join_failed_body -> "sc_phone_join_failed_body"
                     R.string.sc_phone_join_failed_retry -> "sc_phone_join_failed_retry"
                     R.string.sc_join_failed_body -> "sc_join_failed_body"
@@ -1018,6 +1034,54 @@ class CarWifiJoinerTest {
                 assertTrue(h.trace.filterIsInstance<Trace.ShellExec>().all { it.command == "cmd wifi status" })
             }
         }
+    }
+
+    /** 本次明确确认采用所示网络，不缓存授权、不改变网络偏好或发起专属请求。无入参，无返回值。 */
+    @Test
+    fun confirmedDiscoveryBindingUsesFreshLeaseAndUncachedPrompt() {
+        val h = Harness(existingNetworkRecovery = true)
+        val wifi = wifiConfig()
+        val network = WifiId("already-connected-car")
+        h.preference = CarWifiInternetPreference.PHONE
+        h.shellReady = false
+        h.link.activeWifiNetwork = network
+        val binding = NetworkBinding<WifiId, Any>({ true }, { true }, {})
+        val original = Any()
+        binding.replaceRequest(original, wifi.ssid)
+        binding.bind(original, network)
+        val lease = binding.discoveryLease()
+        binding.lost(original, network)
+        h.dialogAnswers.addLast(true)
+        h.onBindVerifiedAndRegister = { ssid, selected, stopped, required ->
+            assertTrue(Thread.holdsLock(h.lock))
+            assertEquals(wifi.ssid, ssid)
+            assertEquals(network, selected)
+            assertNull(required)
+            assertFalse(stopped())
+            val owner = Any()
+            binding.replaceRequest(owner)
+            binding.bind(owner, network)
+            h.link.currentNetwork = network
+            h.recoveryLease = binding.discoveryLease()
+            assertFalse("合法替换不能让取消判据误判旧请求已退役", stopped())
+            true
+        }
+
+        val restored = h.joiner.recoverDiscovery(lease, wifi, { false }, { true }, { _, _ -> true })
+
+        assertSame(h.recoveryLease, restored)
+        assertTrue(restored!!.ownsRequest())
+        assertFalse(restored.isPrivateFor(wifi.ssid))
+        assertEquals(wifi.ssid, h.state.boundCarSsid)
+        assertEquals(CarWifiInternetPreference.PHONE, h.preference)
+        val prompt = h.trace.filterIsInstance<Trace.Ask>().single()
+        assertNull("无缓存令牌使这次授权不能沿用到后继请求", prompt.shownToken)
+        assertEquals("sc_discovery_current_body(${wifi.ssid})", prompt.prompt.message)
+        assertTrue(h.trace.filterIsInstance<Trace.JoinCarPlayNetwork>().isEmpty())
+        assertTrue(
+            "仅允许读取WLAN状态，不得写入系统网络配置",
+            h.trace.filterIsInstance<Trace.ShellExec>().all { it.command == "cmd wifi status" },
+        )
     }
 
     /** 手机流量模式下仅明确同意才发起一次专属重试，禁止系统热点兜底。无入参，无返回值。 */

@@ -56,13 +56,13 @@ internal object ScreenCommandDiagnostics {
         synchronized(modes) {
             description = modes.describe()
             resources = modes.resourcesPayload()
-            borrowed = modes.screenBorrowTicket != null
+            borrowed = modes.screenIsBorrowed
             handoffPending = modes.screenHandoffTicket != null
             rebuild = modes.screenNeedsRebuild
         }
         return "$description resources=${PlistShape.describe(
             resources,
-        )} borrowTicket=$borrowed needsRebuild=$rebuild handoffTicket=$handoffPending"
+        )} screenBorrowed=$borrowed needsRebuild=$rebuild handoffTicket=$handoffPending"
     }
 
     /**

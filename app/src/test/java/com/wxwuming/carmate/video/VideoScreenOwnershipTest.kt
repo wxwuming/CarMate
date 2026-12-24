@@ -43,7 +43,7 @@ class VideoScreenOwnershipTest {
                             override fun requestKeyFrame(): Boolean = requests.incrementAndGet() > 0
                         },
                     phoneOwnsScreen = { modes.phoneOwnsScreen },
-                    continueScreenBorrow = { modes.screenBorrowTicket != null },
+                    continueScreenBorrow = { modes.screenHandoffTicket != null },
                     onVideoFrameSent = { sizes += it },
                     onScreenOutputSuspended = { pauses += it },
                     uptimeMs = clock::get,
@@ -86,9 +86,9 @@ class VideoScreenOwnershipTest {
                     awaitFrames(sender, 5)
                     modes.onChangeModes(ScreenBorrowReplay.request(ModeArbiter.TRANSFER_TAKE))
                     assertTrue(sender.submitExternalFrame(keyFrame(6)))
-                    awaitSkipped(sender, 2)
-                    awaitCondition { pauses.last() }
-                    assertEquals(5L, sender.framesSentTotal)
+                    awaitFrames(sender, 6)
+                    assertFalse(pauses.contains(true))
+                    assertEquals(6L, sender.framesSentTotal)
                 }
             } finally {
                 sender.stop()

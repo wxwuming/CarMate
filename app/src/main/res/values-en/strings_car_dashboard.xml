@@ -4,7 +4,7 @@
     <string name="car_source_current">Display source · %1$s</string>
     <string name="car_source_carwith">CarWith</string>
     <string name="car_source_dashboard">Custom dashboard</string>
-    <string name="car_source_description">CarWith shows Xiaomi’s car interface. The custom dashboard opens Google Maps, Waze, Amap, Baidu Maps and music players on your phone. Start Shizuku and grant access to use it. Allow phone state access to show each SIM’s signal and network generation in the Dock.</string>
+    <string name="car_source_description">CarWith uses Xiaomi CarWith. The custom dashboard opens navigation and music apps with Shizuku. The sidebar shows time, actual signal and battery; phone-state access enables per-SIM network status.</string>
     <string name="car_source_disconnect_first">Disconnect before changing the display source.</string>
     <string name="car_dashboard_unavailable">Could not start the custom dashboard. Check Shizuku and reconnect.</string>
     <string name="car_dashboard_audio">The custom dashboard needs recording and screen capture permission to send navigation and music audio to the car.</string>
@@ -19,16 +19,6 @@
     <string name="car_return_to_car">Return to vehicle</string>
     <string name="car_return_to_car_unavailable">Could not return to the vehicle display.</string>
     <string name="car_dashboard_settings">Settings</string>
-    <string name="car_battery">Battery %1$d%%</string>
-    <string name="car_battery_percent">%1$d%%</string>
-    <string name="car_battery_charging">Charging, battery %1$d%%</string>
-    <string name="car_battery_unknown">Battery level unavailable</string>
-    <string name="car_network_offline">Offline</string>
-    <string name="car_network_wifi">Wi‑Fi</string>
-    <string name="car_network_cell">Mobile data</string>
-    <string name="car_network_online">Online</string>
-    <string name="car_network_with_signal">%1$s, signal %2$d out of 4</string>
-    <string name="car_sim_network">SIM %1$d, %2$s</string>
     <string name="car_status_unknown">—</string>
     <string name="car_choose_player">Choose music player</string>
     <string name="car_no_players">No launchable music players were found.</string>
@@ -44,4 +34,17 @@
     <string name="car_map_start_failed_retry">Could not open the map. Tap the map icon in the dock or reselect the map to retry.</string>
     <string name="car_player_resume_timeout">Could not resume automatically. Open the music app and press Play.</string>
     <string name="car_player_resume_no_access">Grant CarMate notification access on the phone to resume playback from the dashboard.</string>
+    <string name="car_open_navigation">Open navigation</string>
+    <string name="car_dashboard_choose_navigation">Choose your map to start navigation</string>
+    <string name="car_battery">Battery %1$d%%</string>
+    <string name="car_battery_percent">%1$d%%</string>
+    <string name="car_battery_charging">Charging, battery %1$d%%</string>
+    <string name="car_battery_unknown">Battery level unavailable</string>
+    <string name="car_network_offline">Offline</string>
+    <string name="car_network_wifi">Wi‑Fi</string>
+    <string name="car_network_cell">Mobile data</string>
+    <string name="car_network_online">Online</string>
+    <string name="car_network_with_signal">%1$s, signal %2$d out of 4</string>
+    <string name="car_sim_network">SIM %1$d, %2$s</string>
+    <string name="car_network_signal_unknown">%1$s, signal unavailable</string>
 </resources>

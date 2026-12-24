@@ -7,6 +7,7 @@ import com.wxwuming.carmate.iap2.Iap2SenderSession
 import com.wxwuming.carmate.iap2.WifiCredentialSource
 import com.wxwuming.carmate.iap2.WifiHandoffAction
 import com.wxwuming.carmate.iap2.WifiHandoffPolicy
+import com.wxwuming.carmate.net.recovery.CarWifiDiscoveryRecovery
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -111,7 +112,8 @@ internal class CarWifiHandoffRequest<N : Any>(
  * 车机热点四条凭据入网路径（静默 shell、应用专属网络 specifier、旧安全类型 legacy、手动 WLAN 指引）
  * 与手机流量优先失败引导（Phase 2c-2）。
  *
- * 严格保持原有锁（注入同一 `wifiHandoffGuard.lock`）、后台任务名、超时轮询边界、取消分层与全部日志模板。
+ * 入网路径复用同一 `wifiHandoffGuard.lock`、后台任务及取消分层；发现中断的有界恢复委托给独立组件。
+ * @param captureDiscoveryLease 捕获精确绑定产生的真实租约；未提供时仅支持原有专属重试。
  */
 internal class CarWifiJoiner<N : Any, T : Any>(
     private val link: () -> CarWifiLink<N>?,
@@ -147,6 +149,8 @@ internal class CarWifiJoiner<N : Any, T : Any>(
     private val userChoicePending: (Long) -> Boolean = { false },
     private val log: (String) -> Unit,
     private val invitedWifiLabel: String,
+    /** 仅在既有绑定端口成功后、持有绑定锁时捕获本次请求的真实租约。 */
+    private val captureDiscoveryLease: (() -> WifiDiscoveryLease?)? = null,
 ) {
     private val wifiBindLock: Any = bindingLock
 
@@ -772,13 +776,13 @@ internal class CarWifiJoiner<N : Any, T : Any>(
     }
 
     /**
-     * 处理已成功加入的专属网络在发现期间丢失，不接管系统 Wi-Fi，也不回退到命令行入网。
+     * 处理已成功加入的专属网络在发现期间丢失，明确确认后可采用现有车机 Wi-Fi。
      * @param lease 发现开始时记录的请求归属。
      * @param wifi 本轮接收端实际提供的完整热点配置。
      * @param isCancelled 交接不再属于当前轮次或目标时返回 true。
      * @param sleepFn 可取消的毫秒等待。
      * @param awaitLatchFn 用本轮作用域等待对话框和系统网络回调。
-     * @return 恢复的专属网络快照，失败时为 null。成功后调用方必须用该快照重新发现。
+     * @return 恢复的确切网络快照，失败时为 null。成功后调用方必须用该快照重新发现。
      */
     fun recoverDiscovery(
         lease: WifiDiscoveryLease,
@@ -788,50 +792,45 @@ internal class CarWifiJoiner<N : Any, T : Any>(
         awaitLatchFn: (CountDownLatch, Long) -> Boolean,
     ): WifiDiscoveryLease? {
         val connector = wifiConnector ?: return null
-        if (preferredInternetNetwork() != CarWifiInternetPreference.PHONE || isCancelled()) return null
-        val restored =
-            lease.recover(
-                ssid = wifi.ssid,
-                cancelled = isCancelled,
-                sleep = sleepFn,
-                confirm = { expired ->
-                    askWifiJoinChoice(
-                        CarWifiDialogPrompt(
-                            title = t(R.string.sc_hotspot_lost, wifi.ssid),
-                            message = t(R.string.sc_discovery_wifi_retry),
-                            positive = t(R.string.sc_retry),
-                            negative = t(R.string.sc_cancel),
-                        ),
-                        isCancelled = expired,
-                        awaitLatch = awaitLatchFn,
-                    ) == true
-                },
-                retry = {
-                    synchronized(wifiBindLock) {
-                        if (isCancelled() || !lease.ownsRequest()) return@synchronized null
-                        if (!lease.retireIfLost()) return@synchronized lease.renewed()
-                        appendLog("WIFI: 用户确认仅重试一次投屏专属网络，不切换系统上网网络")
-                        val joined =
-                            connector.joinCarPlayNetwork(
-                                ssid = wifi.ssid,
-                                passphrase = wifi.passphrase,
-                                securityType = wifi.securityType,
-                                timeoutMillis = WifiCarPlayConnector.FIRST_WINDOW_MS,
-                                isCancelled = isCancelled,
-                                awaitLatch = awaitLatchFn,
-                            ) as? CarWifiLink.JoinResult.Joined ?: return@synchronized null
-                        joined.lease
+
+        /** 本轮恢复的取消判据，不依赖将被合法替换的旧请求。@return 是否已失去恢复资格。 */
+        fun cancelled(): Boolean =
+            isCancelled() || wifiConnector !== connector || preferredInternetNetwork() != CarWifiInternetPreference.PHONE
+        if (cancelled()) return null
+        return CarWifiDiscoveryRecovery(
+            bindingLock = wifiBindLock,
+            cancelled = ::cancelled,
+            currentNetwork = connector::currentWifiNetwork,
+            boundNetwork = { connector.currentNetwork },
+            readSsid = ::liveWifiSsid,
+            captureToken = ::currentNetworkToken,
+            matchesToken = matchesToken,
+            choose = { prompt, expired ->
+                // 本次授权不能缓存到同句柄的后继请求；本地仍保留令牌供返回后复核。
+                askWifiJoinChoice(prompt, shownNetwork = null, isCancelled = expired, awaitLatch = awaitLatchFn)
+            },
+            text = text,
+            bindCurrent =
+                captureDiscoveryLease?.let { capture ->
+                    { network: N, stopped: () -> Boolean ->
+                        if (bindVerifiedAndRegister(wifi.ssid, network, stopped, null)) capture() else null
                     }
                 },
-            ) ?: return null
-        return synchronized(wifiBindLock) {
-            if (isCancelled() || !restored.isPrivateFor(wifi.ssid) || connector.currentNetwork == null || restored.interrupted()) {
-                restored.retireIfLost()
-                return@synchronized null
-            }
-            markProjectionJoined(wifi.ssid)
-            restored
-        }
+            retryPrivate = {
+                val joined =
+                    connector.joinCarPlayNetwork(
+                        ssid = wifi.ssid,
+                        passphrase = wifi.passphrase,
+                        securityType = wifi.securityType,
+                        timeoutMillis = WifiCarPlayConnector.FIRST_WINDOW_MS,
+                        isCancelled = ::cancelled,
+                        awaitLatch = awaitLatchFn,
+                    ) as? CarWifiLink.JoinResult.Joined
+                joined?.lease
+            },
+            markJoined = { markProjectionJoined(wifi.ssid) },
+            log = ::appendLog,
+        ).recover(lease, wifi.ssid, sleepFn)
     }
 
     /** 静默路径与应用专属网络都失败：让用户重试或转手动连接。 */

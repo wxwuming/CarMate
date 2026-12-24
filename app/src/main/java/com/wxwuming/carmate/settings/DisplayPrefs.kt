@@ -1,3 +1,4 @@
+/** 存取投屏画质、显示主题和手动键位校准偏好。 */
 package com.wxwuming.carmate.settings
 
 import android.content.Context
@@ -65,8 +66,9 @@ object DisplayPrefs {
     private const val KEY_DASHBOARD_THEME_MODE = "dashboard_theme_mode"
 
     /**
-     * HID 原始报文日志（键位校准用）：打开后每帧 `hidSendReport` 会写一行
-     * `HID-RAW: uuid=… bytes=…` 到主日志，用来对照按下某个键时的字节。
+     * 读取方向盘、旋钮及未识别 HID 报告的手动校准开关。
+     * @param context 用于读取显示偏好的应用上下文。
+     * @return 是否记录校准字节，正常触摸不使用该开关记录操作。
      */
     fun hidRawLog(context: Context): Boolean =
         context

@@ -196,6 +196,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+    /** 按需申请状态区信号所需的电话状态权限，拒绝后仍可继续连接。 */
     private val dashboardSignalPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             proceedWithAudioChoice()
@@ -1278,6 +1279,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * 自绘源首次连接前请求实际SIM状态所需权限。
+     * 无入参。
+     * @return 已发起系统授权时为true；拒绝或曾请求时继续正常连接并显示未知信号。
+     */
     private fun requestDashboardSignalPermission(): Boolean {
         if (usesCarWith() ||
             !packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) ||

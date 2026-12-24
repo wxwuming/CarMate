@@ -55,4 +55,6 @@
     <string name="carlife_hu_bridge_start">Start</string>
     <string name="carlife_hu_bridge_stop">Stop</string>
     <string name="accessibility_description">Mirror mode: injects head-unit touch gestures into the phone screen; does not read screen content</string>
+    <string name="cds_bt_silent_probe_title">Probe a silent Bluetooth link (experimental)</string>
+    <string name="cds_bt_silent_probe_sub">Off by default. Try when the receiver reconnects but makes no progress. Applies to the next connection.</string>
 </resources>

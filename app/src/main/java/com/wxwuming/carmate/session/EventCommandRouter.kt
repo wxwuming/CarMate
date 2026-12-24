@@ -11,6 +11,7 @@ import com.wxwuming.carmate.input.HidNavigation
 import com.wxwuming.carmate.input.MediaKeyEdge
 import com.wxwuming.carmate.input.SiriButtonEdge
 import com.wxwuming.carmate.input.TouchReports
+import com.wxwuming.carmate.input.types.TouchDescriptorSummary
 import com.wxwuming.carmate.requestUiAudioDecision
 
 /**
@@ -36,23 +37,26 @@ internal class EventCommandRouter(
 ) {
     /** 每台媒体键 HID 设备一个边沿判定器；随本条 event 通道重建，旧轮按住状态不残留。 */
     private val mediaKeyEdges = HashMap<String, MediaKeyEdge>()
-    private val loggedTouchRangeUuids = HashSet<String>()
-    private val touchDescriptorCache = HashMap<String, TouchDescriptorInfo>()
+
+    /** 每个设备只解析一次触控格式和坐标范围，不记录操作数据。 */
+    private val touchDescriptorCache = HashMap<String, TouchDescriptorSummary>()
+
+    /** 语音按钮的按下与抬起状态。 */
     private val voiceButton = SiriButtonEdge()
+
+    /** 设备描述符对应的返回键掩码。 */
     private val consoleBackMasks = setup.hidDescriptors.mapValues { (_, descriptor) -> HidNavigation.consoleBackMask(descriptor) }
+
+    /** 本通道当前按住返回键的设备，避免重复注入。 */
     private val pressedBackDevices = HashSet<String>()
 
-    private data class TouchDescriptorInfo(
-        val format: TouchReports.Format?,
-        val range: TouchReports.CoordinateRange?,
-    )
-
+    /** 读取触控映射所需的描述符信息。@param uuid 设备索引。@param descriptor 设备描述符。@return 本通道缓存的固定格式及范围。 */
     private fun touchDescriptor(
         uuid: String?,
         descriptor: ByteArray,
-    ): TouchDescriptorInfo =
+    ): TouchDescriptorSummary =
         touchDescriptorCache.getOrPut(uuid.orEmpty()) {
-            TouchDescriptorInfo(
+            TouchDescriptorSummary(
                 format = inputs.touchFormat(descriptor),
                 range = inputs.touchRange(descriptor),
             )
@@ -104,13 +108,6 @@ internal class EventCommandRouter(
                 // 不是 Consumer 设备才走这里；输出 DPAD_* 注入虚拟屏。
                 val navKeys =
                     if (consumerUsages == null && report != null) {
-                        if (inputs.rawLogEnabled()) {
-                            output.appendLog(
-                                "HID-RAW: uuid=$uuid bytes=" +
-                                    report.joinToString(" ") { "%02X".format(it) } +
-                                    " desc=${descriptor?.size ?: 0}B",
-                            )
-                        }
                         inputs.handleNavigation(uuid.orEmpty(), descriptor, report)
                     } else {
                         emptyList()
@@ -124,6 +121,18 @@ internal class EventCommandRouter(
                     } else {
                         null
                     }
+                // 手动校准只需要导航键和未识别报告，不把正常触控帧写入原始日志。
+                if (consumerUsages == null &&
+                    report != null &&
+                    inputs.rawLogEnabled() &&
+                    (contacts.isNullOrEmpty() || HidNavigation.isNavigationDevice(descriptor))
+                ) {
+                    output.appendLog(
+                        "HID-RAW: uuid=$uuid bytes=" +
+                            report.joinToString(" ") { "%02X".format(it) } +
+                            " desc=${descriptor?.size ?: 0}B",
+                    )
+                }
                 if (navKeys.isNotEmpty()) {
                     navKeys.forEach(output::injectNavigationKey)
                     output.appendLog(
@@ -163,48 +172,30 @@ internal class EventCommandRouter(
                                 maxY = (setup.displayHeight - 1).coerceAtLeast(1),
                             )
                     val normalizedContacts = TouchReports.signedContacts(contacts, sourceRange)
-                    if (target != null && loggedTouchRangeUuids.add(uuid.orEmpty())) {
-                        output.appendLog(
-                            "EVENT: 触摸坐标范围 ${sourceRange.describe()}" +
-                                if (hidRange != null) {
-                                    "（HID 描述符；显示 ${setup.displayWidth}x${setup.displayHeight}）"
-                                } else {
-                                    "（无可用描述符，按 displays[0] 回退）"
-                                },
-                        )
-                    }
-                    if (counters.touchLogCount <= 30 || counters.touchLogCount % 50 == 0) {
-                        output.appendLog(
-                            "EVENT: 触摸 " +
-                                normalizedContacts.joinToString {
-                                    "#${it.slot}(${it.xPixels},${it.yPixels})${if (it.down) "↓" else "↑"}"
-                                },
-                        )
-                    }
+                    // 借屏归还判定依赖帧计数，不需要输出触摸明细。
                     counters.touchLogCount++
-                    if (target != null) {
-                        val contact =
-                            normalizedContacts.firstOrNull { it.slot == 0 }
-                                ?: normalizedContacts.first()
-                        val point =
-                            mapCarLifeTouch(
-                                x = contact.xPixels,
-                                y = contact.yPixels,
-                                source = sourceRange,
-                                targetWidth = target.videoWidth,
-                                targetHeight = target.videoHeight,
-                            )
-                        if (point != null) {
-                            if (target.sendTouch(point.first, point.second, contact.down)) {
-                                output.onTouchSent()
+                    if (target != null && target.videoWidth > 0 && target.videoHeight > 0) {
+                        val mapped =
+                            normalizedContacts.map { contact ->
+                                val point =
+                                    checkNotNull(
+                                        mapCarLifeTouch(
+                                            x = contact.xPixels,
+                                            y = contact.yPixels,
+                                            source = sourceRange,
+                                            targetWidth = target.videoWidth,
+                                            targetHeight = target.videoHeight,
+                                        ),
+                                    ) { "Invalid touch target dimensions" }
+                                contact.copy(xPixels = point.first, yPixels = point.second)
                             }
+                        if (target.sendTouches(mapped)) {
+                            output.onTouchSent()
                         }
                     }
                 } else if (report != null) {
-                    output.appendLog(
-                        "EVENT: 其他 HID 报告 uuid=$uuid bytes=${report.size}" +
-                            " hex=${report.joinToString(" ") { "%02x".format(it) }}",
-                    )
+                    // 开启原始 HID 诊断时上游已记录字节；常规日志只保留报告长度。
+                    output.appendLog("EVENT: 其他 HID 报告 bytes=${report.size}")
                 }
             }
 
@@ -401,6 +392,16 @@ internal class EventCommandRouter(
             y: Int,
             down: Boolean,
         ): Boolean
+
+        /**
+         * 发送一帧完整触点；单指协议目标继续采用既有slot0优先策略。
+         * @param contacts 已映射到目标视频表面的全部槽位，包含抬起状态。
+         * @return 目标是否接受本次更新。
+         */
+        fun sendTouches(contacts: List<TouchReports.Contact>): Boolean {
+            val primary = contacts.firstOrNull { it.slot == 0 } ?: contacts.firstOrNull() ?: return false
+            return sendTouch(primary.xPixels, primary.yPixels, primary.down)
+        }
     }
 
     /** 可测试输入缝；生产默认实现直接委托原 HID/触摸 helper，不复制解码算法。 */

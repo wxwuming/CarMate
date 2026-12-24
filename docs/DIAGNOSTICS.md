@@ -1,5 +1,9 @@
 # Connection Diagnostics
 
+自 v1.0.1 起，正常触摸不再输出坐标、按下/抬起、触点峰值、报告布局和路由统计。
+旧报告中的 `HID-TOUCH` 和 `DASHBOARD: TOUCH` 见[历史复测说明](VEHICLE-FEEDBACK-20261224-1227.md)。
+新报告没有这些行并不表示触摸失效。注入和取消失败仍会记录，借屏归还判断继续使用内部帧数。
+
 [English README](../README.en.md) | [中文说明](../README.md)
 
 Standard builds and all release builds export redacted reports. The explicitly
@@ -41,6 +45,30 @@ Do not drive or repeatedly select reverse to obtain logs.
 - Phone/Android/ROM and CarWith/CarLife versions, entry availability, permissions,
   Bluetooth/WLAN and active/bound network transports. Environment fields describe
   export time, not necessarily the state when the problem occurred.
+- The restored dashboard status area shows time, actual signal and battery.
+  `DASHBOARD: SIM sample` compares numeric system/display levels and freshness;
+  fixed capability results omit subscriber identity, numbers and raw SystemUI output.
+  Permission denial, stale measurements and unrecognized snapshots remain unknown.
+  The [1220 restore record](RESTORE-1220-20261221.md) describes the earlier test baseline.
+- `BT-C: OPTIONS` identifies the Bluetooth experiments in use. Starting with v1.0.1,
+  normal touches do not produce coordinate samples, HID layout reports or dashboard
+  routing logs. Input injection and cancellation failures remain visible.
+- `shizuku.mainAudio` is read only when exporting a report, from the already-bound
+  independent audio service. It keeps at most eight fixed lifecycle events with
+  volume indices and restore outcomes, so a surviving shell process can describe
+  cleanup after the application was killed. It neither starts capture nor restores
+  volume. A new shell process has no previous in-memory history; `unavailable` or
+  an empty history does not prove that recovery succeeded. Reasons use a validated
+  constant set, and the new redactor regressions preserve numeric evidence while
+  continuing to remove peer names and addresses.
+- Dashboard task observations use `DASHBOARD: TASK` at map/back checks and natural
+  page start, stop or focus loss. They contain fixed reasons, session display IDs
+  and visibility booleans or `unknown` for the dashboard, embedded target and phone
+  display. They never include the raw task list, application package names or
+  window text. Lifecycle probes coalesce pending work and rate-limit each reason
+  to once per second; observations do not move, stop or reclaim application tasks.
+  Read failure remains unknown. A target visible on the dashboard is evidence for
+  placement, not proof of full-screen coverage or the cause of a UI failure.
 - `bluetooth.identitySource` records where the phone's Bluetooth address came from
   (`SHIZUKU`, `SETTINGS`, `MANUAL`, `REMEMBERED` or `NONE`). Redacted reports exclude
   the address; remote/debug also includes the stored identity in its raw snapshot.
@@ -94,17 +122,17 @@ Do not drive or repeatedly select reverse to obtain logs.
   the screen back on the phone clears the pause. Decoder configuration, an IDR
   admitted by the gate, or a new screen SETUP alone is not a write. A write is not
   receiver display confirmation. Normally the screen socket and keepAlive stay
-  active; the opt-in dashboard borrow experiment releases that stream and retains
+  active; selecting Release for CarWith or the dashboard closes that stream and retains
   the session and audio until the receiver explicitly returns the screen.
 - `COMPAT: 借屏视频实验` reports the saved mode (`pause`, `continue`, `release`), dashboard selection,
   profile, return policy and eligibility (`continue`, `release`) for this connection.
-  The two experiments are mutually exclusive; older reports use `COMPAT: 借屏释放实验`.
+  Only one mode applies per session; older reports use `COMPAT: 借屏释放实验`.
   Eligibility is not evidence of output or teardown: look for actual video-write counts or
   `已确认主屏让出并释放主屏流`. `借屏持续送帧已放行` means the current, already-started sender
   admitted a frame during an eligible loan, not that its write completed or the receiver hid it.
   Continuing output is not a pause and still receives blocked-write health monitoring.
-  `handoffTicket` in `EVENT: 主屏输入` state snapshots distinguishes an ordinary runtime TAKE or an eligible
-  high-constraint BORROW from the separate `borrowTicket` used only by the continue experiment. Neither ticket
+  `handoffTicket` in `EVENT: 主屏输入` state snapshots tracks a valid runtime TAKE or BORROW,
+  separately from the `borrowTicket` used by Keep sending. Neither ticket
   proves that the screen stream was released; confirm the correlated `SCREEN: 已确认主屏让出并释放主屏流` log.
   Explicit return still waits for an IDR and refreshes configuration; no return is inferred.
   `EVENT: 主屏事件` numbers `changeModes` and `requestUI` together on each event
@@ -224,9 +252,9 @@ Do not drive or repeatedly select reverse to obtain logs.
   - `TIMING:` drift of the receiver's clock against the phone's monotonic clock, and the timesync request interval;
   - `EVENT: 首次收到车机命令` (the structure of each new command type, never its values), `EVENT: 本轮车机命令统计`,
     non-200 event replies, the `modesChanged` reply shape and the full `/info modes`;
-  - `EVENT: 触摸坐标范围 minX..maxX × minY..maxY` on the first mapped touch, showing whether the HID descriptor's
-    logical range or the `/info displays[0]` fallback is in use; followed by the existing throttled raw touch lines;
-  - `SESSION: 本轮车机交互统计` (forceKeyFrame / requestUI / touch counts) and `CARLIFE: 入流门控` rejoin lines;
+  - `SESSION: 本轮车机交互统计` (forceKeyFrame, requestUI and media key releases) and `CARLIFE: 入流门控` rejoin lines;
+  - AirPlay receiver, display and audio capabilities are summarized once per /info result.
+    Bluetooth link byte dumps and detailed audio latency lists are reserved for remote/debug;
   - `AUTO:` manual-disconnect cooldown skips, including already queued service and controller starts. The 30 s cooldown is
     scoped to the selected receiver; a manual connection overrides it. A new connection waits for the previous teardown;
   - `PAIRING: stage=SETUP/VERIFY reuse=…` distinguishes registration from verification with a saved receiver identity.
@@ -234,7 +262,7 @@ Do not drive or repeatedly select reverse to obtain logs.
     receiver identity records remain in app preferences and are not added to the support report;
   - `AIRPLAY: TEARDOWN` records separate screen-stream and full-session responses before Bluetooth/Wi-Fi cleanup.
     `SCREEN:` logs a screen-only SETUP/RECORD after a mid-session screen relinquishment and a later `requestUI`.
-    A 200 reply or fresh video writes do not prove that the receiver returned to CarPlay; check touch counts and user feedback;
+    A 200 reply or fresh video writes do not prove that the receiver returned to CarPlay; check the observed display and user feedback;
   - `ENV:` at the first frame and every 60 s: Wi-Fi RSSI, frequency, standard and link speeds, estimated
     bandwidth, thermal status, interactive, power-save and battery level. SSID and BSSID are not recorded.
 - Uncaught stacks and up to five exit records from this app only; an available
@@ -411,6 +439,12 @@ start of wireless discovery (including a restart), and `stage=discovery-lost` ma
 interruption detected before pairing. The first transmitted frame has a separate sample.
 An invitation arriving after `WIFI_LOST` does not prove that the private network returned.
 Check for a fresh binding and restarted discovery, not just the network at report export.
+Discovery recovery may offer a one-time choice to use an already-connected car Wi-Fi after the
+original private request is lost. `WIFI: 用户确认本次采用现有车机 Wi-Fi，网络偏好保持不变`
+records explicit consent for that exact network; it does not mean the saved Internet preference changed.
+The choice is not cached across recovery requests. A readable non-matching SSID, a changed network,
+target cancellation or a retired request invalidates it. `WIFI: 投屏网络已恢复，重新发现车机端点`
+requires a fresh lease and restarted discovery; a second interruption ends the attempt.
 The default-route line contains no SSID, BSSID, IP or device ID. `matches=unknown` means the default
 route cannot be confidently identified (for example redacted Wi-Fi identity or a VPN).
 Validation may change after this snapshot; the connected homepage refreshes advisory notices

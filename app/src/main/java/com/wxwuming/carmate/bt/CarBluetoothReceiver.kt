@@ -1,3 +1,4 @@
+/** 接收目标车机的配对和 ACL 事件，通过已有前台服务入口发起或结束自动会话。 */
 package com.wxwuming.carmate.bt
 
 import android.annotation.SuppressLint
@@ -38,6 +39,12 @@ import com.wxwuming.carmate.util.DebugFileLog
  * 系统不允许无令牌静默获取（appops PROJECT_MEDIA 只是其中一道闸，不产生令牌）。
  */
 class CarBluetoothReceiver : BroadcastReceiver() {
+    /**
+     * 记录系统蓝牙事件，并在配对阶段提前准备本机 CarPlay 能力。
+     * @param context 广播接收上下文。
+     * @param intent 系统蓝牙事件，不读取配对凭据。
+     * @return 无返回值。
+     */
     @SuppressLint("MissingPermission")
     override fun onReceive(
         context: Context,
@@ -54,12 +61,15 @@ class CarBluetoothReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         // 这些访问需要 BLUETOOTH_CONNECT；未授权时放弃（无法判断是不是目标车机）
         val address = runCatching { device.address }.getOrNull() ?: return
+        val bondState = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR)
         if (action == BluetoothDevice.ACTION_BOND_STATE_CHANGED) {
-            Iap2Pairings.current(app).bondChanged(address, intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR))
-            return
+            Iap2Pairings.current(app).bondChanged(address, bondState)
+            if (!shouldPrepareDuringBond(bondState)) return
         }
         // ACL 状态无论是否开启自动连接都要记：出站探测据此在车机离线后停下（见 OutboundProbePolicy）
-        BtAclTracker.record(address, action == BluetoothDevice.ACTION_ACL_CONNECTED, SystemClock.elapsedRealtime())
+        if (action != BluetoothDevice.ACTION_BOND_STATE_CHANGED) {
+            BtAclTracker.record(address, action == BluetoothDevice.ACTION_ACL_CONNECTED, SystemClock.elapsedRealtime())
+        }
         if (action == BluetoothDevice.ACTION_ACL_DISCONNECTED) {
             // 真实重连必须能立即重新触发；去重窗口只覆盖没有断开的重复 CONNECTED 广播。
             AutoConnectRequests.onAclDisconnected(address)
@@ -71,7 +81,8 @@ class CarBluetoothReceiver : BroadcastReceiver() {
 
         val target = TargetDevicePrefs.get(app)
         val isCarDevice = CarDeviceClassifier.isCarDevice(target?.address, address, name, deviceClass)
-        when (decideAclBroadcastAction(action, autoConnectEnabled, isCarDevice)) {
+        val startupAction = if (action == BluetoothDevice.ACTION_BOND_STATE_CHANGED) BluetoothDevice.ACTION_ACL_CONNECTED else action
+        when (decideAclBroadcastAction(startupAction, autoConnectEnabled, isCarDevice)) {
             AclBroadcastAction.IGNORE -> return
             AclBroadcastAction.IGNORE_NON_CAR_LOG -> {
                 DebugFileLog.append(
@@ -96,7 +107,11 @@ class CarBluetoothReceiver : BroadcastReceiver() {
                     )
                     return
                 }
-                DebugFileLog.append(app, "AUTO: 车机蓝牙已连上 ${name ?: "?"}（$address）——自动拉起会话")
+                if (action == BluetoothDevice.ACTION_BOND_STATE_CHANGED) {
+                    DebugFileLog.append(app, "AUTO: 目标车机正在配对——提前准备 CarPlay 公告")
+                } else {
+                    DebugFileLog.append(app, "AUTO: 车机蓝牙已连上 ${name ?: "?"}（$address）——自动拉起会话")
+                }
                 val request = AutoConnectRequests.onAclConnected(address, SystemClock.elapsedRealtime())
                 if (request == null) {
                     ConnectionDiagnostics.autoConnect(
@@ -136,6 +151,11 @@ class CarBluetoothReceiver : BroadcastReceiver() {
     /**
      * 广播回调受 10 秒限制。权限补授和 `startForegroundService` 放后台，同时用
      * [goAsync] 保持进程；任何一步被取消后都不再启动服务。
+     * @param context 用于启动前台服务的上下文。
+     * @param app 用于读取偏好和权限的应用上下文。
+     * @param address 通过目标过滤的蓝牙地址。
+     * @param requestId 本进程内的自动启动请求号。
+     * @return 无返回值。
      */
     private fun startAutoSession(
         context: Context,
@@ -203,11 +223,13 @@ class CarBluetoothReceiver : BroadcastReceiver() {
      * Android 12+ 允许后台启动前台服务的悬浮窗豁免。车子点火时用户通常不在 App 内，
      * 所以若已有 Shizuku，就在真正启动服务前补授该 appop；没有 Shizuku 时仍尝试启动，
      * 由系统或后续诊断给出明确结果。
+     * @param app 用于权限查询的应用上下文。
+     * @return 悬浮窗权限当前是否可用。
      */
     private fun ensureOverlayPermission(app: Context): Boolean {
         if (Settings.canDrawOverlays(app)) return true
         if (ShizukuGate.state(app) != ShizukuGate.State.READY) return false
-        val result = Shell.exec("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow", 3_000L)
+        val result = Shell.exec("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow", OVERLAY_PERMISSION_TIMEOUT_MILLIS)
         val granted = Settings.canDrawOverlays(app)
         DebugFileLog.append(
             app,
@@ -216,6 +238,7 @@ class CarBluetoothReceiver : BroadcastReceiver() {
         return granted
     }
 
+    /** 从系统广播提取设备；@param intent 蓝牙广播；@return 设备或缺失时的 null。 */
     private fun deviceOf(intent: Intent): BluetoothDevice? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
@@ -225,24 +248,42 @@ class CarBluetoothReceiver : BroadcastReceiver() {
         }
 }
 
-internal enum class AclBroadcastAction {
-    IGNORE,
-    IGNORE_NON_CAR_LOG,
-    AUTO_START,
-    AUTO_STOP,
+/** 后台补授悬浮窗权限的最长等待，单位毫秒。 */
+private const val OVERLAY_PERMISSION_TIMEOUT_MILLIS = 3_000L
+
+/** ACL 广播的固定处理动作，使用常量避免可扩展枚举。 */
+internal object AclBroadcastAction {
+    /** 忽略事件。 */
+    const val IGNORE = 0
+
+    /** 忽略并记录非目标设备。 */
+    const val IGNORE_NON_CAR_LOG = 1
+
+    /** 请求自动启动。 */
+    const val AUTO_START = 2
+
+    /** 请求检查自动结束。 */
+    const val AUTO_STOP = 3
 }
+
+/** 判断配对阶段是否需要提前准备；@param state 系统配对状态；@return 仅配对中或完成时为 true。 */
+internal fun shouldPrepareDuringBond(state: Int): Boolean = state == BluetoothDevice.BOND_BONDING || state == BluetoothDevice.BOND_BONDED
 
 /**
  * ACL 广播分流（纯函数，单测钉死）：
  * - 「上车自动连接」只控制 [BluetoothDevice.ACTION_ACL_CONNECTED] 的自动拉起；
  * - 即使关闭了自动连接，手动发起的会话在车机熄火断开蓝牙（[BluetoothDevice.ACTION_ACL_DISCONNECTED]）时
  *   仍须投递 [CarPlayService.ACTION_AUTO_STOP_SESSION]，由前台服务校验本轮地址与媒体状态后收摊。
+ * @param action ACL 系统广播动作。
+ * @param autoConnectEnabled 当前自动连接偏好。
+ * @param isCarDevice 是否通过目标车机过滤。
+ * @return 固定广播处理动作。
  */
 internal fun decideAclBroadcastAction(
     action: String,
     autoConnectEnabled: Boolean,
     isCarDevice: Boolean,
-): AclBroadcastAction =
+): Int =
     when (action) {
         BluetoothDevice.ACTION_ACL_CONNECTED ->
             when {

@@ -533,6 +533,7 @@ class ScreenOwnershipTest {
 
     // ---- 3 秒检查 ----
 
+    /** 归还检查只输出关键帧数和归属，隐藏用户触控数量。无入参、无返回值。 */
     @Test
     fun takeBackCheckCapturesCountsBeforeSleepAndLogsAfterIt() {
         val r = Rig()
@@ -540,22 +541,23 @@ class ScreenOwnershipTest {
         assertEquals("固定 3000ms", listOf(3_000L), r.scheduling.sleeps)
         assertTrue(
             r.logs.any {
-                it.startsWith("SESSION: 拿回主屏 3000ms 后：车机触控 +8 条、要关键帧 +3 次（modes(client)；起因 拿回）")
+                it.startsWith("SESSION: 拿回主屏 3000ms 后：要关键帧 +3 次（modes(client)；起因 拿回）")
             },
         )
     }
 
+    /** 日志不读取触控数，策略仍在执行时读取最新的两项计数。无入参、无返回值。 */
     @Test
     fun takeBackCheckUsesLiveCountReadsForLogAndVerdict() {
         val r = Rig()
-        // 三次读取：基线 5；日志 6（+1）；判据 5（+0 → 失败）
-        r.runtime.touchReads = ArrayDeque(listOf(5, 6, 5))
-        r.runtime.keyFrameReads = ArrayDeque(listOf(0, 0, 0))
+        r.runtime.touchReads = ArrayDeque(listOf(5, 5))
+        r.runtime.keyFrameReads = ArrayDeque(listOf(0, 1, 0))
         r.runtime.screenReturnPolicyValue = samplePolicy(ScreenReturnStrategy.REBUILD_RETRY)
         r.ownership.enqueueModesAssert(r.client, "x", requestKeyFrame = true)
         r.scheduling.runNextControl()
         r.scheduling.runBackground("takeback-check")
-        assertTrue("日志与会话判据分别活读", r.logs.any { it.contains("车机触控 +1 条、要关键帧 +0 次") })
+        assertFalse(r.logs.any { it.contains("车机触控") })
+        assertTrue("日志与会话判据分别活读", r.logs.any { it.contains("要关键帧 +1 次") })
         assertTrue("判据用独立读取：+0 → 失败", r.logs.contains("PASSAT: 策略「失败后重建一次」——拿回主屏车机没反应，重建主屏流重试"))
     }
 

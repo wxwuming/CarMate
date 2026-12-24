@@ -32,44 +32,24 @@ class CompatibilityPrefsScreenReturnTest {
         settings().edit().clear().commit()
     }
 
-    /** 验证默认暂停、三选一持久化及回退旧版本时不能同时打开释放，无返回值。 */
+    /** 默认与既有三选一偏好保持兼容，不用来源确认覆盖用户选择；无入参、无返回值。 */
     @Test
-    fun borrowReleaseIsOffByDefaultAndIndependentOfReturnStrategy() {
+    fun borrowSelectionPersistsAndLegacyReleaseRemainsRelease() {
         assertEquals(ScreenBorrowMode.PAUSE, CompatibilityPrefs.screenBorrowMode(context))
-        ScreenBorrowMode.entries.forEach { mode ->
+        for (mode in ScreenBorrowMode.entries) {
             CompatibilityPrefs.setScreenBorrowMode(context, mode)
             assertEquals(mode, CompatibilityPrefs.screenBorrowMode(context))
             assertEquals(mode == ScreenBorrowMode.RELEASE, settings().getBoolean(BORROW_LEGACY_KEY, false))
-            assertEquals(mode == ScreenBorrowMode.RELEASE, CompatibilityPrefs.screenBorrowReleaseCarWithEnabled(context))
+            assertEquals(ScreenReturnStrategy.OFF, CompatibilityPrefs.screenReturnStrategy(context))
         }
-        assertEquals(ScreenReturnStrategy.OFF, CompatibilityPrefs.screenReturnStrategy(context))
-        CompatibilityPrefs.setScreenBorrowMode(context, ScreenBorrowMode.PAUSE)
-        assertEquals(ScreenBorrowMode.PAUSE, CompatibilityPrefs.screenBorrowMode(context))
-    }
-
-    /** 原释放开关只迁移为释放；新键优先，冲突或非法值不能同时激活两个实验，无返回值。 */
-    @Test
-    fun legacyReleaseAndConflictingSettingsNeverEnableBothExperiments() {
-        settings().edit().putBoolean(BORROW_LEGACY_KEY, true).commit()
+        settings()
+            .edit()
+            .remove(BORROW_KEY)
+            .putBoolean(BORROW_LEGACY_KEY, true)
+            .commit()
         assertEquals(ScreenBorrowMode.RELEASE, CompatibilityPrefs.screenBorrowMode(context))
-        assertFalse(CompatibilityPrefs.screenBorrowReleaseCarWithEnabled(context))
-        CompatibilityPrefs.confirmScreenBorrowReleaseCarWith(context)
-        assertTrue(CompatibilityPrefs.screenBorrowReleaseCarWithEnabled(context))
         settings().edit().putString(BORROW_KEY, ScreenBorrowMode.CONTINUE.key).commit()
         assertEquals(ScreenBorrowMode.CONTINUE, CompatibilityPrefs.screenBorrowMode(context))
-        for (unknown in listOf("", "CONTINUE", "invalid")) {
-            settings().edit().putString(BORROW_KEY, unknown).commit()
-            assertEquals(ScreenBorrowMode.PAUSE, CompatibilityPrefs.screenBorrowMode(context))
-        }
-    }
-
-    /** 旧版仅保存释放模式时，升级后不会自动扩展到 CarWith 原生源，无返回值。 */
-    @Test
-    fun legacyReleaseWithoutNewCarWithOptInRemainsDisabledForNativeSource() {
-        settings().edit().putBoolean(BORROW_LEGACY_KEY, true).commit()
-
-        assertEquals(ScreenBorrowMode.RELEASE, CompatibilityPrefs.screenBorrowMode(context))
-        assertFalse(CompatibilityPrefs.screenBorrowReleaseCarWithEnabled(context))
     }
 
     @Test
@@ -124,7 +104,6 @@ class CompatibilityPrefsScreenReturnTest {
 
         /** 新版本互斥借屏策略键。 */
         const val BORROW_KEY = "compat_screen_borrow_mode"
-        const val BORROW_CARWITH_OPT_IN_KEY = "compat_screen_borrow_release_carwith"
         const val UNRELATED_KEY = "unrelated_key"
         const val UNRELATED_VALUE = "kept"
     }

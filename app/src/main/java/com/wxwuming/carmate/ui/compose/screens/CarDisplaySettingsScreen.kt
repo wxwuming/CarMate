@@ -54,6 +54,7 @@ import com.wxwuming.carmate.R
 import com.wxwuming.carmate.SessionController
 import com.wxwuming.carmate.audio.AudioDuckingPrefs
 import com.wxwuming.carmate.bt.AutoConnectPrefs
+import com.wxwuming.carmate.bt.BluetoothRecoveryPrefs
 import com.wxwuming.carmate.compat.CompatibilityPrefs
 import com.wxwuming.carmate.compat.ScreenBorrowMode
 import com.wxwuming.carmate.compat.ScreenReturnStrategy
@@ -78,6 +79,15 @@ import com.wxwuming.carmate.ui.compose.theme.CarMateColors
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+/** 所有车型共用的高级设置项数量，单位项，用于展示个性化设置计数。 */
+private const val BASE_ADVANCED_SETTING_COUNT = 8
+
+/**
+ * 显示并保存车机页面、声音与兼容实验设置。
+ * @param onBack 可选的返回操作。
+ * @param onFeedback 可选的设置结果提示；未提供时使用本页消息条。
+ * @return 无返回值。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CarDisplaySettingsScreen(
@@ -89,6 +99,7 @@ fun CarDisplaySettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    /** 显示设置操作结果；@param msg 本地化提示；@return 无返回值。 */
     fun notifyUser(msg: String) {
         if (onFeedback != null) {
             onFeedback(msg)
@@ -113,7 +124,6 @@ fun CarDisplaySettingsScreen(
     var fps by remember { mutableIntStateOf(DisplayPrefs.fps(context)) }
     var screenOff by remember { mutableStateOf(DisplayPrefs.screenOffOnConnect(context)) }
     var borrowMode by remember { mutableStateOf(CompatibilityPrefs.screenBorrowMode(context)) }
-    var borrowCarWithConfirmed by remember { mutableStateOf(CompatibilityPrefs.screenBorrowReleaseCarWithEnabled(context)) }
 
     // ---- Tier 2: 声音与座舱主题 ----
     var defaultAudioMode by remember { mutableStateOf(MediaPrefs.defaultAudioMode(context)) }
@@ -127,6 +137,7 @@ fun CarDisplaySettingsScreen(
     var advancedExpanded by remember { mutableStateOf(false) }
     var reconnectOnDrop by remember { mutableStateOf(AutoConnectPrefs.reconnectOnDropEnabled(context)) }
     var disconnectBtProfiles by remember { mutableStateOf(AutoConnectPrefs.disconnectProfilesBeforeConnect(context)) }
+    var silentBtProbe by remember { mutableStateOf(BluetoothRecoveryPrefs.enabled(context)) }
     var transcodeMismatch by remember { mutableStateOf(CompatibilityPrefs.transcodeOnGeometryMismatch(context)) }
     var plainFallback by remember { mutableStateOf(CompatibilityPrefs.plainFallback(context)) }
     var audioBaseline by remember { mutableStateOf(CompatibilityPrefs.audioBaseline(context)) }
@@ -137,11 +148,12 @@ fun CarDisplaySettingsScreen(
     var wiredUsb by remember { mutableStateOf(CompatibilityPrefs.experimentalWiredUsb(context)) }
 
     val visibleAdvancedTotal =
-        7 + (if (isCheryPreset) 1 else 0) + (if (isVwPreset) 1 else 0) + (if (isRemoteFlavor) 1 else 0)
+        BASE_ADVANCED_SETTING_COUNT + (if (isCheryPreset) 1 else 0) + (if (isVwPreset) 1 else 0) + (if (isRemoteFlavor) 1 else 0)
     val customizedAdvancedCount =
         listOf(
             reconnectOnDrop != AutoConnectPrefs.RECONNECT_ON_DROP_DEFAULT,
             disconnectBtProfiles != AutoConnectPrefs.DISCONNECT_BT_PROFILES_DEFAULT,
+            silentBtProbe != BluetoothRecoveryPrefs.DEFAULT,
             transcodeMismatch != CompatibilityPrefs.TRANSCODE_ON_GEOMETRY_MISMATCH_DEFAULT,
             plainFallback != CompatibilityPrefs.PLAIN_FALLBACK_DEFAULT,
             audioBaseline != CompatibilityPrefs.AUDIO_BASELINE_DEFAULT,
@@ -152,11 +164,14 @@ fun CarDisplaySettingsScreen(
             isRemoteFlavor && wiredUsb != CompatibilityPrefs.EXPERIMENTAL_WIRED_USB_DEFAULT,
         ).count { it }
 
+    /** 恢复所有高级实验的默认选择，无入参、无返回值。 */
     fun resetAdvancedDefaults() {
         reconnectOnDrop = AutoConnectPrefs.RECONNECT_ON_DROP_DEFAULT
         AutoConnectPrefs.setReconnectOnDropEnabled(context, reconnectOnDrop)
         disconnectBtProfiles = AutoConnectPrefs.DISCONNECT_BT_PROFILES_DEFAULT
         AutoConnectPrefs.setDisconnectProfilesBeforeConnect(context, disconnectBtProfiles)
+        silentBtProbe = BluetoothRecoveryPrefs.DEFAULT
+        BluetoothRecoveryPrefs.setEnabled(context, silentBtProbe)
         transcodeMismatch = CompatibilityPrefs.TRANSCODE_ON_GEOMETRY_MISMATCH_DEFAULT
         CompatibilityPrefs.setTranscodeOnGeometryMismatch(context, transcodeMismatch)
         plainFallback = CompatibilityPrefs.PLAIN_FALLBACK_DEFAULT
@@ -359,14 +374,10 @@ fun CarDisplaySettingsScreen(
                         color = palette.text,
                     )
                     Spacer(Modifier.height(4.dp))
-                    val needsLegacyConfirm = borrowMode == ScreenBorrowMode.RELEASE && !borrowCarWithConfirmed
                     Text(
-                        text =
-                            stringResource(
-                                if (needsLegacyConfirm) R.string.lay_screen_borrow_legacy_confirm else R.string.lay_screen_borrow_mode_desc,
-                            ),
+                        text = stringResource(R.string.lay_screen_borrow_mode_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (needsLegacyConfirm) palette.warnText else palette.textSecondary,
+                        color = palette.textSecondary,
                     )
                     Spacer(Modifier.height(10.dp))
                     AirySegmentedControl(
@@ -378,35 +389,11 @@ fun CarDisplaySettingsScreen(
                             ),
                         selected = borrowMode,
                         onSelect = { selected ->
-                            if (selected == borrowMode) {
-                                if (selected == ScreenBorrowMode.RELEASE && !borrowCarWithConfirmed) {
-                                    CompatibilityPrefs.confirmScreenBorrowReleaseCarWith(context)
-                                    borrowCarWithConfirmed = true
-                                    notifyUser(context.getString(R.string.lay_screen_borrow_carwith_enabled))
-                                }
-                            } else {
-                                borrowMode = selected
-                                CompatibilityPrefs.setScreenBorrowMode(context, selected)
-                                borrowCarWithConfirmed = CompatibilityPrefs.screenBorrowReleaseCarWithEnabled(context)
-                                notifyUser(context.getString(R.string.lay_next_connection))
-                            }
+                            borrowMode = selected
+                            CompatibilityPrefs.setScreenBorrowMode(context, selected)
+                            notifyUser(context.getString(R.string.lay_next_connection))
                         },
                     )
-                    if (needsLegacyConfirm) {
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedButton(
-                            onClick = {
-                                CompatibilityPrefs.confirmScreenBorrowReleaseCarWith(context)
-                                borrowCarWithConfirmed = true
-                                notifyUser(context.getString(R.string.lay_screen_borrow_carwith_enabled))
-                            },
-                            shape = RoundedCornerShape(999.dp),
-                            border = BorderStroke(1.dp, palette.warn),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.warnText),
-                        ) {
-                            Text(stringResource(R.string.cds_borrow_confirm_btn), style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
                 }
             }
 
@@ -646,6 +633,16 @@ fun CarDisplaySettingsScreen(
                                         if (enabled) R.string.sf_disconnect_bt_profiles_on else R.string.sf_disconnect_bt_profiles_off,
                                     ),
                                 )
+                            },
+                        )
+                        AiryDivider()
+                        AirySwitchRow(
+                            title = stringResource(R.string.cds_bt_silent_probe_title),
+                            subtitle = stringResource(R.string.cds_bt_silent_probe_sub),
+                            checked = silentBtProbe,
+                            onCheckedChange = { enabled ->
+                                silentBtProbe = enabled
+                                BluetoothRecoveryPrefs.setEnabled(context, enabled)
                             },
                         )
                         AiryDivider()

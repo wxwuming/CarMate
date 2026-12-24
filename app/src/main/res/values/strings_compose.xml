@@ -130,7 +130,6 @@
     <string name="cds_borrow_pause">暂停</string>
     <string name="cds_borrow_continue">持续发送</string>
     <string name="cds_borrow_release">释放屏幕流</string>
-    <string name="cds_borrow_confirm_btn">再次确认启用 CarWith 释放实验</string>
     <string name="cds_passat_title">大众/帕萨特回主界面再进实验</string>
     <string name="cds_chery_bt_title">奇瑞车机：连接后关闭车机蓝牙</string>
     <string name="cds_chery_bt_sub">仅排查奇瑞蓝牙冲突时开启；熄火未先断开可能导致下次车机蓝牙关闭</string>

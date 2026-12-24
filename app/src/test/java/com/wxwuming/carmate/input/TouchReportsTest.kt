@@ -1,5 +1,9 @@
+/** 验证固定触控布局、描述符坐标范围和既有报文语义。 */
 package com.wxwuming.carmate.input
 
+import com.wxwuming.carmate.input.TouchDescriptorFixtures.audiTouchDescriptor
+import com.wxwuming.carmate.input.TouchDescriptorFixtures.diplayTouchDescriptor
+import com.wxwuming.carmate.input.TouchDescriptorFixtures.physicalPanelTouchDescriptor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -13,251 +17,20 @@ import org.junit.Test
  *  - DiPlay 测试台 Touchscreen：双槽 12 字节，描述符含两个 Finger Collection
  */
 class TouchReportsTest {
-    /** 奥迪触摸屏描述符（Digitizer 页，单指，X/Y 16bit）。 */
-    private val audiTouchDescriptor =
-        byteArrayOf(
-            0x05,
-            0x0d,
-            0x09,
-            0x04,
-            0xa1.toByte(),
-            0x01,
-            0x05,
-            0x0d,
-            0x09,
-            0x22,
-            0xa1.toByte(),
-            0x02,
-            0x05,
-            0x0d,
-            0x09,
-            0x33,
-            0x15,
-            0x00,
-            0x25,
-            0x01,
-            0x75,
-            0x01,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x02,
-            0x75,
-            0x07,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x01,
-            0x05,
-            0x01,
-            0x09,
-            0x30,
-            0x15,
-            0x00,
-            0x26,
-            0x84.toByte(),
-            0x05,
-            0x75,
-            0x10,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x02,
-            0x09,
-            0x31,
-            0x15,
-            0x00,
-            0x26,
-            0x8e.toByte(),
-            0x02,
-            0x75,
-            0x10,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x02,
-            0xc0.toByte(),
-            0xc0.toByte(),
-        )
-
-    /** DiPlay 双指描述符（两个 Finger Collection）。 */
-    private val diplayTouchDescriptor =
-        byteArrayOf(
-            0x05,
-            0x0d,
-            0x09,
-            0x04,
-            0xa1.toByte(),
-            0x01,
-            0x05,
-            0x0d,
-            0x09,
-            0x22,
-            0xa1.toByte(),
-            0x02,
-            0x09,
-            0x38,
-            0x75,
-            0x08,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x02,
-            0x15,
-            0x00,
-            0x25,
-            0x01,
-            0x09,
-            0x33,
-            0x75,
-            0x01,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x02,
-            0x95.toByte(),
-            0x07,
-            0x81.toByte(),
-            0x03,
-            0x05,
-            0x01,
-            0x26,
-            0x84.toByte(),
-            0x05,
-            0x09,
-            0x30,
-            0x75,
-            0x10,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x02,
-            0x26,
-            0x8e.toByte(),
-            0x02,
-            0x09,
-            0x31,
-            0x81.toByte(),
-            0x02,
-            0xc0.toByte(),
-            // 第二个手指 Collection
-            0x05,
-            0x0d,
-            0x09,
-            0x22,
-            0xa1.toByte(),
-            0x02,
-            0x09,
-            0x38,
-            0x75,
-            0x08,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x02,
-            0x15,
-            0x00,
-            0x25,
-            0x01,
-            0x09,
-            0x33,
-            0x75,
-            0x01,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x02,
-            0x95.toByte(),
-            0x07,
-            0x81.toByte(),
-            0x03,
-            0x05,
-            0x01,
-            0x26,
-            0x84.toByte(),
-            0x05,
-            0x09,
-            0x30,
-            0x75,
-            0x10,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x02,
-            0x26,
-            0x8e.toByte(),
-            0x02,
-            0x09,
-            0x31,
-            0x81.toByte(),
-            0x02,
-            0xc0.toByte(),
-            0xc0.toByte(),
-        )
-
-    /** 触摸逻辑范围 1920×720，但车机 /info 只声明 1280×720 的接收端样子。 */
-    private val physicalPanelTouchDescriptor =
-        byteArrayOf(
-            0x05,
-            0x0d,
-            0x09,
-            0x04,
-            0xa1.toByte(),
-            0x01,
-            0x05,
-            0x0d,
-            0x09,
-            0x22,
-            0xa1.toByte(),
-            0x02,
-            0x09,
-            0x42,
-            0x15,
-            0x00,
-            0x25,
-            0x01,
-            0x75,
-            0x01,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x02,
-            0x05,
-            0x01,
-            0x09,
-            0x30,
-            0x15,
-            0x00,
-            0x26,
-            0x7f,
-            0x07,
-            0x75,
-            0x10,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x02,
-            0x09,
-            0x31,
-            0x15,
-            0x00,
-            0x26,
-            0xcf.toByte(),
-            0x02,
-            0x75,
-            0x10,
-            0x95.toByte(),
-            0x01,
-            0x81.toByte(),
-            0x02,
-            0xc0.toByte(),
-            0xc0.toByte(),
-        )
+    /** 不完整的结束项不能覆盖之前已解析出的格式和坐标范围。无入参，无返回值。 */
+    @Test
+    fun malformedTailPreservesKnownTouchLayout() {
+        val base = audiTouchDescriptor
+        for (descriptor in listOf(base.dropLast(1).toByteArray(), base + byteArrayOf(0xc0.toByte()), base + byteArrayOf(0x75))) {
+            assertEquals(TouchReports.formatFromDescriptor(base), TouchReports.formatFromDescriptor(descriptor))
+            assertEquals(TouchReports.coordinateRange(base), TouchReports.coordinateRange(descriptor))
+        }
+    }
 
     @Test
     fun audiSingleTouchDescriptorDetected() {
         assertEquals(
-            TouchReports.Format.SINGLE_ABSOLUTE,
+            TouchReports.Format.SingleAbsolute,
             TouchReports.formatFromDescriptor(audiTouchDescriptor),
         )
     }
@@ -265,7 +38,7 @@ class TouchReportsTest {
     @Test
     fun diplayMultitouchDescriptorDetected() {
         assertEquals(
-            TouchReports.Format.MULTI_SLOT,
+            TouchReports.Format.MultiSlot,
             TouchReports.formatFromDescriptor(diplayTouchDescriptor),
         )
     }
@@ -494,7 +267,7 @@ class TouchReportsTest {
         assertEquals(1919, range.maxX)
         assertEquals(0, range.minY)
         assertEquals(719, range.maxY)
-        assertEquals(TouchReports.Format.SINGLE_ABSOLUTE, TouchReports.formatFromDescriptor(descriptor))
+        assertEquals(TouchReports.Format.SingleAbsolute, TouchReports.formatFromDescriptor(descriptor))
     }
 
     @Test
@@ -548,7 +321,7 @@ class TouchReportsTest {
         assertEquals(1919, range.maxX)
         assertEquals(0, range.minY)
         assertEquals(1919, range.maxY)
-        assertEquals(TouchReports.Format.SINGLE_ABSOLUTE, TouchReports.formatFromDescriptor(descriptor))
+        assertEquals(TouchReports.Format.SingleAbsolute, TouchReports.formatFromDescriptor(descriptor))
     }
 
     @Test
@@ -746,7 +519,7 @@ class TouchReportsTest {
         assertEquals(1919, range.maxX)
         assertEquals(0, range.minY)
         assertEquals(719, range.maxY)
-        assertEquals(TouchReports.Format.SINGLE_ABSOLUTE, TouchReports.formatFromDescriptor(descriptor))
+        assertEquals(TouchReports.Format.SingleAbsolute, TouchReports.formatFromDescriptor(descriptor))
     }
 
     @Test

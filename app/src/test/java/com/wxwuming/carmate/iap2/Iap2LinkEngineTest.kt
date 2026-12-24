@@ -1,3 +1,4 @@
+/** 以直接字节交换验证iAP2协商、序号、窗口及蓝牙静默探测，不依赖实车。 */
 package com.wxwuming.carmate.iap2
 
 import org.junit.Assert.assertArrayEquals
@@ -8,6 +9,35 @@ import org.junit.Test
 
 /** 两个链路引擎通过直接交换输出字节完成握手与数据往返（无线程、无 I/O）。 */
 class Iap2LinkEngineTest {
+    /** 单次蓝牙探测切换角色并补最终ACK，严格响应方也可完成；无入参、无返回值。 */
+    @Test
+    fun silentBluetoothProbeCompletesBothSidesWithoutPeriodicRetries() {
+        val phone = Iap2LinkEngine()
+        val peer = Iap2LinkEngine()
+        phone.startBluetoothResponder()
+        peer.startBluetoothResponder()
+        assertTrue(phone.initiateBluetoothProbe(tick()))
+        assertFalse(phone.initiateBluetoothProbe(tick()))
+        exchangeUntilNormal(phone, peer)
+        assertEquals(Iap2LinkEngine.State.NORMAL, phone.state)
+        assertEquals(Iap2LinkEngine.State.NORMAL, peer.state)
+        phone.advanceTime(Long.MAX_VALUE)
+        assertTrue(phone.takeOutput().isEmpty())
+    }
+
+    /** 已收到marker或处于marker-first时不可切换开场；无入参、无返回值。 */
+    @Test
+    fun bluetoothProbeCannotOverridePeerActivityOrMarkerFirst() {
+        val active = Iap2LinkEngine()
+        active.startBluetoothResponder()
+        active.feed(Iap2LinkEngine.MARKER, tick())
+        active.takeOutput()
+        assertFalse(active.initiateBluetoothProbe(tick()))
+        val markerFirst = Iap2LinkEngine(waitForPeerMarker = true)
+        markerFirst.startBluetoothResponder()
+        assertFalse(markerFirst.initiateBluetoothProbe(tick()))
+    }
+
     @Test
     fun handshakeReachesNormalOnBothSides() {
         val phone = Iap2LinkEngine()

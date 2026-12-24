@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 会话控制、连接恢复和诊断提示的简体中文文案。 -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="zh-rCN">
     <string name="sc_cancelled">已取消连接</string>
     <string name="sc_disconnecting">正在断开（通知车机结束会话）…</string>
@@ -75,6 +76,10 @@
     <string name="sc_audio_profile_rejected">该音频档位导致断开，已记录；重连会自动换档</string>
     <string name="ma_legacy_carwith_setup">请在 CarWith 中选择“百度 CarLife”及无线连接，完成后返回 CarMate</string>
     <string name="sc_discovery_wifi_retry">查找车机时，投屏专用 Wi-Fi 已断开。是否仅为投屏重新连接一次？不会将车机热点设为手机上网网络。请停车后操作。</string>
+    <string name="sc_discovery_current_title">确认当前车机 Wi-Fi</string>
+    <string name="sc_discovery_current_body">投屏专用连接已断开，但手机仍连接着 Wi-Fi。\n\n如果系统 WLAN 当前连接的是“%1$s”，可确认后继续使用这条连接。其他应用可能仍通过该 Wi-Fi 上网。本次选择不会修改你的网络偏好。</string>
+    <string name="sc_discovery_use_current">确认是车机热点，继续</string>
+    <string name="sc_discovery_retry_private">重试投屏专用连接</string>
     <string name="sc_phone_join_failed_body">未能以手机流量优先模式加入“%1$s”。若系统 WLAN 已自动连上这个热点，可在 WLAN 设置中关闭该热点的自动连接后重试。无需让车机提供互联网。</string>
     <string name="sc_phone_join_failed_retry">未能加入车机热点。请检查手机 WLAN 和车机的无线 CarPlay 后重试。</string>
 </resources>

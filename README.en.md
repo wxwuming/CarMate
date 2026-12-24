@@ -1,5 +1,9 @@
 # CarMate
 
+The Pause / Keep sending / Release screen choice applies to all receivers and both CarWith and dashboard video sources.
+Release closes only the screen stream on each valid display handoff and rebuilds it after explicit return; audio and control remain connected.
+See the [latest vehicle test](docs/VEHICLE-FEEDBACK-20261224-1227.md) for results and remaining Bluetooth and touch limitations.
+
 <img src="docs/branding/carmate-icon.svg" align="right" width="92" height="92" alt="CarMate App Icon">
 
 [简体中文](README.md) · **English** · [Download APK](https://github.com/wxwuming/CarMate/releases) · [Issues](https://github.com/wxwuming/CarMate/issues) · [Changelog](CHANGELOG.md)
@@ -30,6 +34,13 @@ CarPlay head units with audio and touch input.
 2. Enable Bluetooth and Wi-Fi, pair with the head unit, open **CarMate**, and pick your vehicle in **Connect → Ready → Pick device** (keep **Vehicle profile** on **Auto** first).
 3. Choose the **Video source** (CarWith or Built-in Dashboard UI) in the Hero card, toggle audio as needed, tap **Start connection**, and approve the hotspot join prompt.
 4. While parked, verify map rendering, audio playback, touch gestures, and screen recovery after switching back to the car's native home screen.
+
+The dashboard sidebar shows time, actual signal and battery. Phone-state access enables per-SIM status;
+unavailable readings remain unknown.
+
+In phone data mode, if projection Wi-Fi drops during discovery, check the hotspot in Android Wi-Fi settings.
+If it matches the car hotspot in the prompt, select **Confirm car hotspot and continue** for this attempt.
+Other apps may still use that Wi-Fi for Internet access. Otherwise, choose **Retry projection-only connection**.
 
 ## Local Build
 

@@ -18,34 +18,56 @@ package com.wxwuming.carmate.airplay
  * 23:02:42 一轮（上一轮异常断开后车机停在原车界面）：`/info` 主屏 100/100，手机开场宣称持有，
  * 车机仍持续要关键帧；用户点图标时手机状态没变、重发同样的 modesChanged 被车机无视。用户点图标本身
  * 说明车机此刻在原车界面，所以「本就归手机」时要先报一次让出、再报拿回，让车机看到一次真实的归属切换。
+ * @constructor 创建独立的控制连接仲裁状态，无入参。
  */
 internal class ModeArbiter {
-    enum class Entity(
+    /** 协议资源实体的固定取值。@constructor 固定实体编码。@param code 资源声明中的整数编码。 */
+    sealed class Entity private constructor(
+        /** 资源声明中的实体编码，无单位。 */
         val code: Long,
     ) {
-        CONTROLLER(1L),
-        ACCESSORY(2L),
+        /** 手机控制端。 */
+        data object CONTROLLER : Entity(CONTROLLER_ENTITY_CODE)
+
+        /** 车机接收端。 */
+        data object ACCESSORY : Entity(ACCESSORY_ENTITY_CODE)
     }
 
+    /**
+     * 单项资源的归属及约束。
+     * @constructor 初始化资源，无参数时由手机持有。
+     * @param owner 当前持有者。
+     * @param permanent 借用前的永久持有者。
+     * @param borrowed 是否处于临时借用状态。
+     * @param takeConstraint 永久接管的优先级门槛，无单位。
+     * @param borrowConstraint 临时借用的优先级门槛，无单位。
+     * @param unborrowConstraint 提前收回借用的优先级门槛，无单位。
+     */
     private class Resource(
+        /** 当前持有者。 */
         var owner: Entity = Entity.CONTROLLER,
+        /** 借用结束时应恢复的永久持有者。 */
         var permanent: Entity = Entity.CONTROLLER,
+        /** 当前持有是否来自临时借用。 */
         var borrowed: Boolean = false,
+        /** 接管资源所需的最低优先级。 */
         var takeConstraint: Int = CONSTRAINT_ANYTIME,
+        /** 借用资源所需的最低优先级。 */
         var borrowConstraint: Int = CONSTRAINT_ANYTIME,
+        /** 提前收回借用所需的最低优先级。 */
         var unborrowConstraint: Int = CONSTRAINT_ANYTIME,
     )
 
+    /** 本连接主屏和主音频的独立状态。 */
     private val resources = linkedMapOf(SCREEN to Resource(), MAIN_AUDIO to Resource())
+
+    /** 主屏曾让出，等待恢复流后清除。 */
     private var screenRelinquished = false
+
+    /** 音频接管受约束阻止，等待重试。 */
     private var audioClaimPending = false
 
-    /** 本次高约束借屏的本地身份，区分等待应答期间发生的归还和再次借用，不保存车机标识。 */
-    @Volatile
-    var screenBorrowTicket: ScreenHandoffRelease.Ticket? = null
-        private set
-
-    /** 运行期 TAKE 或高约束 BORROW 让出主屏时的本地身份，供显式释放屏幕流实验复核。 */
+    /** 所有合法运行期TAKE/BORROW的本地交接身份，供所选释放或持续发送策略复核。 */
     @Volatile
     var screenHandoffTicket: ScreenHandoffRelease.Ticket? = null
         private set
@@ -54,6 +76,11 @@ internal class ModeArbiter {
     @get:Synchronized
     val phoneOwnsScreen: Boolean get() = resources.getValue(SCREEN).owner == Entity.CONTROLLER
 
+    /** 主屏当前是否由车机临时借用，只供事实诊断，不作为策略许可。 */
+    @get:Synchronized
+    val screenIsBorrowed: Boolean get() = resources.getValue(SCREEN).let { it.borrowed && it.owner == Entity.ACCESSORY }
+
+    /** 主屏让出后是否尚未完成屏幕流重建。 */
     @get:Synchronized
     val screenNeedsRebuild: Boolean get() = screenRelinquished
 
@@ -73,11 +100,22 @@ internal class ModeArbiter {
     @Synchronized
     fun onChangeModes(params: Map<*, *>?): String = applyRequests(params, initial = false)
 
-    /** [onUserRequestedUi] 的结果：[retake] = 主屏本就归手机，需先报让出再报拿回。 */
+    /**
+     * 界面请求的仲裁结果。
+     * @constructor 保存本次请求的后续动作。
+     * @param note 脱敏诊断说明。
+     * @param retake 是否需先声明让出再拿回。
+     * @param rebuildStream 是否需重建已让出的屏幕流。
+     * @param allowed 现有约束是否允许显示请求。
+     */
     class UiRequest(
+        /** 本次资源仲裁的诊断说明。 */
         val note: String,
+        /** 主屏本就归手机时是否需先让出再拿回。 */
         val retake: Boolean,
+        /** 本次显示请求是否要求重建屏幕流。 */
         val rebuildStream: Boolean = false,
+        /** 请求是否通过现有主屏约束。 */
         val allowed: Boolean = true,
     )
 
@@ -105,13 +143,12 @@ internal class ModeArbiter {
         screen.owner = Entity.CONTROLLER
         screen.permanent = Entity.CONTROLLER
         screen.borrowed = false
-        screenBorrowTicket = null
         screenHandoffTicket = null
         val rebuild = screenRelinquished
         return UiRequest("请求显示 UI，拿回主屏（车机约束 $constraint ≤ userInitiated）$audioNote", retake = false, rebuildStream = rebuild)
     }
 
-    /** 用户发起重进 CarPlay 时顺带拿回主音频；约束高于 userInitiated（如倒车提示音）时不抢。 */
+    /** 用户请求时按约束接管音频；无入参，返回接管或拒绝的诊断后缀。 */
     private fun retakeMainAudioForUserRequest(): String {
         val audio = resources.getValue(MAIN_AUDIO)
         if (audio.owner == Entity.CONTROLLER) return ""
@@ -126,9 +163,16 @@ internal class ModeArbiter {
         return "；同时拿回主音频（约束 $constraint）"
     }
 
-    /** [claimed] = 是否真的改成手机持有；车机约束高于 userInitiated 时保持原归属。 */
+    /**
+     * 音频接管结果。
+     * @constructor 保存接管操作结果。
+     * @param note 脱敏诊断说明。
+     * @param claimed 是否已由手机持有。
+     */
     class AudioClaim(
+        /** 音频接管操作的诊断说明。 */
         val note: String,
+        /** 手机是否实际持有主音频。 */
         val claimed: Boolean,
     )
 
@@ -139,6 +183,7 @@ internal class ModeArbiter {
      * 若 `/info` 里主音频仍归车机（take）或被车机借用（borrow），直接发音频 `SETUP` 时
      * VW4131 会以 `400 Bad Request` 拒绝三档候选；先报归手机可避免把资源仲裁失败误判成编码或格式问题。
      * 但车机以高于 userInitiated 的约束持有或借用（例如倒车提示音）时不能抢占，如实保持原归属。
+     * 无入参；返回音频是否接管及对应说明。
      */
     @Synchronized
     fun onAudioStreamStarting(): AudioClaim {
@@ -163,6 +208,7 @@ internal class ModeArbiter {
     /**
      * claim 因约束被拒后，约束已解除或主音频已归还时返回 true，调用方应重试建立音频流。
      * 只消费一次；主音频仍被高约束占用时保持待重试状态。
+     * 无入参；返回是否可重试。
      */
     @Synchronized
     fun consumeAudioClaimRetry(): Boolean {
@@ -180,11 +226,11 @@ internal class ModeArbiter {
      * 用户在 CarWith 或自绘 UI 点了「返回车机」：主屏与主音频都报归车机，与真 iPhone 点车机原生图标回到车机界面一致。
      * takeConstraint 放宽到 anytime，用户之后再点 CarPlay 图标（requestUI）仍可拿回。
      * 若主屏由手机让出给车机，同时签发一次本地让屏票据，使显式启用的释放流实验按同一路径拆掉 type-110 屏幕流。
+     * 无入参；返回当前资源说明。
      */
     @Synchronized
     fun onUserReturnedToCar(): String {
         val relinquishing = resources.getValue(SCREEN).owner == Entity.CONTROLLER
-        screenBorrowTicket = null
         for (resource in resources.values) {
             resource.owner = Entity.ACCESSORY
             resource.permanent = Entity.ACCESSORY
@@ -200,6 +246,7 @@ internal class ModeArbiter {
         return describe()
     }
 
+    /** 屏幕流恢复成功时清除待重建标记；无入参、无返回值，车机仍持屏时保持等待。 */
     @Synchronized
     fun onScreenStreamRestored() {
         if (phoneOwnsScreen) screenRelinquished = false
@@ -217,6 +264,7 @@ internal class ModeArbiter {
             )
         }
 
+    /** 生成当前归属与约束的诊断摘要；无入参，返回脱敏文本。 */
     @Synchronized
     fun describe(): String =
         resources.entries.joinToString(" ") { (id, resource) ->
@@ -246,10 +294,16 @@ internal class ModeArbiter {
             if (rawId.toDouble() != resourceId.toDouble()) continue
             val resource = resources[resourceId] ?: continue
             val previousOwner = resource.owner
-            val type = (request["transferType"] as? Number)?.toInt() ?: continue
+            val type = (request["transferType"] as? Number)?.toInt() ?: return "缺少有效资源操作，保持 ${describe()}"
             val rawTransferType = (request["transferType"] as? Number)?.toDouble()
-            val rawPriority = (request["transferPriority"] as? Number)?.toDouble()
-            val rawUnborrowConstraint = (request["unborrowConstraint"] as? Number)?.toDouble()
+            val numericFields = listOf("transferType", "transferPriority", "takeConstraint", "borrowConstraint", "unborrowConstraint")
+            if (numericFields.any { key ->
+                    request.containsKey(key) &&
+                        ((request[key] as? Number)?.toDouble()?.let { !it.isFinite() || it != it.toInt().toDouble() } != false)
+                }
+            ) {
+                return "非法资源数值已拒绝，保持 ${describe()}"
+            }
             val priority = (request["transferPriority"] as? Number)?.toInt() ?: PRIORITY_NICE_TO_HAVE
             val takeConstraint = (request["takeConstraint"] as? Number)?.toInt() ?: CONSTRAINT_ANYTIME
             val borrowConstraint = (request["borrowConstraint"] as? Number)?.toInt() ?: CONSTRAINT_ANYTIME
@@ -291,22 +345,9 @@ internal class ModeArbiter {
                 if (!initial) screenTransfer = type
                 val relinquishing = !initial && previousOwner == Entity.CONTROLLER && resource.owner == Entity.ACCESSORY
                 if (relinquishing) screenRelinquished = true
-                screenBorrowTicket =
-                    when {
-                        initial ||
-                            rawTransferType != TRANSFER_BORROW.toDouble() ||
-                            rawPriority != PRIORITY_USER_INITIATED.toDouble() ||
-                            rawUnborrowConstraint != CONSTRAINT_NEVER.toDouble() -> null
-                        relinquishing -> ScreenHandoffRelease.Ticket()
-                        else -> screenBorrowTicket
-                    }
                 val releasableTransfer =
                     rawTransferType == TRANSFER_TAKE.toDouble() ||
-                        (
-                            rawTransferType == TRANSFER_BORROW.toDouble() &&
-                                rawPriority == PRIORITY_USER_INITIATED.toDouble() &&
-                                rawUnborrowConstraint == CONSTRAINT_NEVER.toDouble()
-                        )
+                        rawTransferType == TRANSFER_BORROW.toDouble()
                 screenHandoffTicket =
                     when {
                         initial || type == TRANSFER_UNTAKE || type == TRANSFER_UNBORROW -> null
@@ -320,15 +361,43 @@ internal class ModeArbiter {
     }
 
     companion object {
+        /** 手机实体编码，无单位，用于modesChanged。 */
+        private const val CONTROLLER_ENTITY_CODE = 1L
+
+        /** 车机实体编码，无单位，用于modesChanged。 */
+        private const val ACCESSORY_ENTITY_CODE = 2L
+
+        /** 主屏资源编号，无单位。 */
         const val SCREEN = 1L
+
+        /** 主音频资源编号，无单位。 */
         const val MAIN_AUDIO = 2L
+
+        /** 永久接管资源的操作编码，无单位。 */
         const val TRANSFER_TAKE = 1
+
+        /** 解除永久接管的操作编码，无单位。 */
         const val TRANSFER_UNTAKE = 2
+
+        /** 临时借用资源的操作编码，无单位。 */
         const val TRANSFER_BORROW = 3
+
+        /** 归还临时借用的操作编码，无单位。 */
         const val TRANSFER_UNBORROW = 4
+
+        /** 低优先级资源请求值，无单位。 */
         const val PRIORITY_NICE_TO_HAVE = 100
+
+        /** 用户发起请求的优先级值，无单位。 */
         const val PRIORITY_USER_INITIATED = 500
+
+        /** 允许任意时刻接管资源的约束值，无单位。 */
         const val CONSTRAINT_ANYTIME = 100
+
+        /** 允许用户发起请求收回借用的约束值，无单位，与对应优先级一致。 */
+        const val CONSTRAINT_USER_INITIATED = PRIORITY_USER_INITIATED
+
+        /** 禁止主动收回资源的约束值，无单位，须等待明确归还。 */
         const val CONSTRAINT_NEVER = 1000
     }
 }

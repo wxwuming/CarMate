@@ -206,7 +206,7 @@ internal class ScreenOwnership<C : Any>(
             }
             // 用户点图标时主屏本就归手机：车机停在原车界面却不认这个归属，先报让出、再报拿回
             val handoff = runtime.screenHandoff(client)
-            val rebuildOnResourceReturn = runtime.receiverPolicy(client).rebuildScreenOnResourceReturn || handoff?.awaitingRebuild == true
+            val rebuildOnResourceReturn = runtime.receiverPolicy(client).rebuildScreenOnResourceReturn || handoff != null
             if (request.retakeScreen &&
                 clients.phoneOwnsScreen(client) &&
                 !(rebuildOnResourceReturn && clients.screenNeedsRebuild(client))
@@ -226,7 +226,7 @@ internal class ScreenOwnership<C : Any>(
                 return@control
             }
             val ticket = handoff?.ticket
-            val returningHandoff = handoff?.awaitingRebuild == true && clients.phoneOwnsScreen(client)
+            val declaringPhoneOwnership = clients.phoneOwnsScreen(client)
             val asserted = clients.assertModes(client, releaseScreen = false, expectedEpoch = connectionGeneration)
             if (runtime.connectCancelled ||
                 runtime.currentClient !== client ||
@@ -234,7 +234,12 @@ internal class ScreenOwnership<C : Any>(
             ) {
                 return@control
             }
-            if (handoff != null && ticket != null && asserted && !runtime.sessionStarting && runtime.videoRunning) {
+            val returningHandoff = handoff?.awaitingRebuild == true && declaringPhoneOwnership && clients.phoneOwnsScreen(client)
+            if (handoff != null && ticket != null && !asserted && !clients.phoneOwnsScreen(client)) {
+                failHandoff(client, handoff, "让出声明未获确认")
+                return@control
+            }
+            if (handoff != null && ticket != null && asserted && !runtime.sessionStarting) {
                 when (handoff.releaseAfterAck(ticket, connectionGeneration)) {
                     ScreenHandoffRelease.Outcome.Skipped -> Unit
                     ScreenHandoffRelease.Outcome.Released -> {
@@ -256,7 +261,10 @@ internal class ScreenOwnership<C : Any>(
             }
             val rebuildScreen = if (rebuildOnResourceReturn) clients.screenNeedsRebuild(client) else request.rebuildStream
             val restoreScreen =
-                (request.requestKeyFrame || (rebuildOnResourceReturn && rebuildScreen)) && asserted && clients.phoneOwnsScreen(client)
+                (request.requestKeyFrame || (rebuildOnResourceReturn && rebuildScreen)) &&
+                    asserted &&
+                    (handoff == null || declaringPhoneOwnership) &&
+                    clients.phoneOwnsScreen(client)
             val recovery = runtime.readRecovery()
             if (restoreScreen && rebuildScreen && recovery != null) {
                 when (recovery()) {
@@ -286,7 +294,7 @@ internal class ScreenOwnership<C : Any>(
             }
             if (restoreScreen && clients.phoneOwnsScreen(client)) {
                 runtime.reprime()
-                scheduleTakeBackCheck(client, reason, takeBackRetried || request.forcedRetry)
+                if (!returningHandoff) scheduleTakeBackCheck(client, reason, takeBackRetried || request.forcedRetry)
             }
             // 自己补的 I 帧不计入车机要帧风暴（用户连点图标不能被当成解码失败）
             val keyFrame = restoreScreen && clients.phoneOwnsScreen(client) && runtime.requestLocalKeyFrame()
@@ -298,8 +306,11 @@ internal class ScreenOwnership<C : Any>(
     }
 
     /**
-     * 拿回主屏 3 s 后记一笔车机反应：有触控 = 已切到 CarPlay；无触控也无要帧 = 车机没理这次归属变化。
-     * 帕萨特回原车主界面后再点图标属于后者（2026-11-01 23:22），需要据此区分是仲裁还是解码问题。
+     * 归还主屏后用触控和关键帧请求检查响应，日志只保留关键帧与归属信息。
+     * @param client 归还主屏时的客户端。
+     * @param reason 本次归还原因。
+     * @param alreadyRetried 是否已执行过策略允许的重试。
+     * @return 无返回值。
      */
     private fun scheduleTakeBackCheck(
         client: C,
@@ -316,8 +327,8 @@ internal class ScreenOwnership<C : Any>(
             }
             if (runtime.currentClient !== client) return@check
             log(
-                "SESSION: 拿回主屏 ${TAKE_BACK_CHECK_MS}ms 后：车机触控 +${runtime.touchCount - touchesBefore} 条、" +
-                    "要关键帧 +${runtime.forceKeyFrameCount - keyFramesBefore} 次（${clients.modesDescription(client)}；起因 $reason）",
+                "SESSION: 拿回主屏 ${TAKE_BACK_CHECK_MS}ms 后：要关键帧 +${runtime.forceKeyFrameCount - keyFramesBefore} 次" +
+                    "（${clients.modesDescription(client)}；起因 $reason）",
             )
             applyScreenReturnStrategy(
                 client,

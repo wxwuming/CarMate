@@ -7,9 +7,11 @@
     </linearGradient>
   </defs>
   <rect x="4" y="4" width="100" height="100" rx="24" fill="url(#bg)" stroke="#DCE6EB" stroke-width="1.5"/>
-  <circle cx="54" cy="54" r="36" fill="none" stroke="#0E7C90" stroke-opacity="0.10" stroke-width="1.2"/>
-  <path d="M67 37 L48 37 C38.6 37 31 44.6 31 54 C31 63.4 38.6 71 48 71 L67 71" fill="none" stroke="#161B22" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M48 54 L71 54" fill="none" stroke="#0E7C90" stroke-width="5.4" stroke-linecap="round"/>
-  <path d="M63.5 46.5 L72 54 L63.5 61.5" fill="none" stroke="#0E7C90" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="45" cy="54" r="3.6" fill="#168A62"/>
+  <circle cx="54" cy="54" r="29" fill="none" stroke="#0E7C90" stroke-opacity="0.09" stroke-width="1.2"/>
+  <g transform="translate(2.5 0)">
+    <path d="M67 37 L48 37 C38.6 37 31 44.6 31 54 C31 63.4 38.6 71 48 71 L67 71" fill="none" stroke="#161B22" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M48 54 L71 54" fill="none" stroke="#0E7C90" stroke-width="5.4" stroke-linecap="round"/>
+    <path d="M63.5 46.5 L72 54 L63.5 61.5" fill="none" stroke="#0E7C90" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="45" cy="54" r="3.6" fill="#168A62"/>
+  </g>
 </svg>
