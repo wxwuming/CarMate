@@ -304,8 +304,11 @@ internal class ScreenOwnership<C : Any>(
     }
 
     /**
-     * 拿回主屏 3 s 后记一笔车机反应：有触控 = 已切到 CarPlay；无触控也无要帧 = 车机没理这次归属变化。
-     * 帕萨特回原车主界面后再点图标属于后者（2026-11-01 23:22），需要据此区分是仲裁还是解码问题。
+     * 归还主屏后用触控和关键帧请求检查响应，日志只保留关键帧与归属信息。
+     * @param client 归还主屏时的客户端。
+     * @param reason 本次归还原因。
+     * @param alreadyRetried 是否已执行过策略允许的重试。
+     * @return 无返回值。
      */
     private fun scheduleTakeBackCheck(
         client: C,
@@ -322,8 +325,8 @@ internal class ScreenOwnership<C : Any>(
             }
             if (runtime.currentClient !== client) return@check
             log(
-                "SESSION: 拿回主屏 ${TAKE_BACK_CHECK_MS}ms 后：车机触控 +${runtime.touchCount - touchesBefore} 条、" +
-                    "要关键帧 +${runtime.forceKeyFrameCount - keyFramesBefore} 次（${clients.modesDescription(client)}；起因 $reason）",
+                "SESSION: 拿回主屏 ${TAKE_BACK_CHECK_MS}ms 后：要关键帧 +${runtime.forceKeyFrameCount - keyFramesBefore} 次" +
+                    "（${clients.modesDescription(client)}；起因 $reason）",
             )
             applyScreenReturnStrategy(
                 client,

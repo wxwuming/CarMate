@@ -4,8 +4,6 @@ package com.wxwuming.carmate.ui.car.projection
 import com.wxwuming.carmate.input.TouchGesture
 import com.wxwuming.carmate.input.TouchReports
 import com.wxwuming.carmate.shizuku.ICarInput
-import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTouchCancelReason
-import com.wxwuming.carmate.ui.car.projection.diagnostics.DashboardTouchReporter
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -47,9 +45,6 @@ internal class DashboardTouchInput(
     /** 被页面切换取消后，等待全部真实抬指再接受新手势。 */
     private var waitForRelease = false
 
-    /** 只记录触点峰值、路由变化与取消结果，不按MOVE逐帧输出。 */
-    private val diagnostics = DashboardTouchReporter(log)
-
     /**
      * 将当前整帧映射到首次按下时固定的显示屏。
      * @param contacts 编码车屏中的全部触点及按下状态。
@@ -61,16 +56,15 @@ internal class DashboardTouchInput(
                 contacts.map { it.slot }.distinct().size == contacts.size &&
                     contacts.all { it.slot in 0 until TouchGesture.MAX_POINTERS }
             if (!valid) {
-                cancelLocked(DashboardTouchCancelReason.INVALID_REPORT)
+                cancelLocked()
                 waitForRelease = contacts.any { it.down }
                 throw IllegalArgumentException("Invalid dashboard touch slots")
             }
             val pressed = contacts.filter { it.down }
-            diagnostics.observed(pressed.size)
             val inputEpoch = epoch.get()
             val currentService = controllerProvider()
             if (target != null && (gestureEpoch != epoch.get() || controller !== currentService)) {
-                cancelLocked(DashboardTouchCancelReason.STALE_CONTEXT)
+                cancelLocked()
                 waitForRelease = true
             }
             if (waitForRelease) {
@@ -98,7 +92,7 @@ internal class DashboardTouchInput(
             target = destination
             gestureEpoch = inputEpoch
             if (epoch.get() != inputEpoch) {
-                cancelLocked(DashboardTouchCancelReason.STALE_CONTEXT)
+                cancelLocked()
                 waitForRelease = pressed.isNotEmpty()
                 return@synchronized false
             }
@@ -106,7 +100,6 @@ internal class DashboardTouchInput(
                 runCatching { service.touchFrame(destination.id, ids, xs, ys) }
                     .onFailure { log("DASHBOARD: 多指输入失败 error=${it.javaClass.simpleName}") }
                     .getOrDefault(false)
-            diagnostics.routed(destination.id, accepted.size, written)
             if (written) {
                 admitted = ids.toSet()
                 if (accepted.isEmpty()) {
@@ -115,7 +108,7 @@ internal class DashboardTouchInput(
                 }
             } else {
                 log("DASHBOARD: 多指输入未被系统接受，取消本次手势")
-                cancelLocked(DashboardTouchCancelReason.REJECTED)
+                cancelLocked()
                 waitForRelease = pressed.isNotEmpty()
             }
             written
@@ -127,7 +120,7 @@ internal class DashboardTouchInput(
         enqueue {
             synchronized(displayLock) {
                 if (target != null && gestureEpoch < invalidated) {
-                    cancelLocked(DashboardTouchCancelReason.REGION_CHANGED)
+                    cancelLocked()
                     waitForRelease = true
                 }
             }
@@ -138,20 +131,19 @@ internal class DashboardTouchInput(
     fun cancel() {
         synchronized(displayLock) {
             val hadGesture = target != null
-            cancelLocked(DashboardTouchCancelReason.EXPLICIT_RELEASE)
+            cancelLocked()
             waitForRelease = waitForRelease || hadGesture
         }
     }
 
-    /** 取消固定服务的当前手势；@param reason 固定取消原因；@return 无返回值，持有显示锁调用。 */
-    private fun cancelLocked(reason: String) {
+    /** 持有显示锁时取消固定服务的当前手势，仅报告失败；无入参、无返回值。 */
+    private fun cancelLocked() {
         target?.let { previous ->
             val cancelled =
                 runCatching { controller?.cancelTouchFrame(previous.id) == true }
                     .onFailure { log("DASHBOARD: 取消多指输入失败 error=${it.javaClass.simpleName}") }
                     .getOrDefault(false)
             if (!cancelled) log("DASHBOARD: 系统未确认多指手势已取消")
-            diagnostics.cancelled(reason, previous.id, cancelled)
         }
         clearLocked()
     }

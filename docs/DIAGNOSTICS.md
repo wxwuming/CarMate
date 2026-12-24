@@ -1,14 +1,8 @@
 # Connection Diagnostics
 
-1224反馈后的触控结构诊断增加`HID-TOUCH schema=1`：连接内设备序号、固定格式、描述符长度、Finger集合数、
-显式声明的Report ID、报告长度分布、解码槽数及活动峰值。无ID描述符不读取Tip字节作为ID，未知布局不猜测。
-新增字段不包含UUID、坐标或报告载荷；变化时限频输出，稳定输入每250条汇总。详见
-[输入模块](../app/src/main/java/com/wxwuming/carmate/input/README.md)与[本次证据](VEHICLE-FEEDBACK-20261221-1224.md)。
-
-2026-12-23进一步补充`layout`位结构摘要：Input项起始位/单字段宽度/Report Count、常量/Variable/相对属性、
-描述符声明的Tip、接触ID、Count、Scan和X/Y用途，以及各报告总位数。字段没有报告载荷、坐标值或设备身份。
-`ready`只表示结构观察完整，不表示已解析出多指；`truncated_item`、`invalid_item`、`limited`明确表示摘要不完整。
-这用于区分相同五字节报告中的填充与接触ID，不根据长度或时间窗口猜测第二指。见[12月23日记录](VEHICLE-FEEDBACK-20261223.md)。
+自 v1.0.1 起，正常触摸不再输出坐标、按下/抬起、触点峰值、报告布局和路由统计。
+旧报告中的 `HID-TOUCH` 和 `DASHBOARD: TOUCH` 见[历史复测说明](VEHICLE-FEEDBACK-20261224-1227.md)。
+新报告没有这些行并不表示触摸失效。注入和取消失败仍会记录，借屏归还判断继续使用内部帧数。
 
 [English README](../README.en.md) | [中文说明](../README.md)
 
@@ -57,10 +51,9 @@ Do not drive or repeatedly select reverse to obtain logs.
   Permission denial, stale measurements and unrecognized snapshots remain unknown.
   This status-only restoration does not retain the later Bluetooth, HID or Wi-Fi
   changes; scope is recorded in the [1220 restore record](RESTORE-1220-20261221.md).
-- Vehicle retests add `BT-C: OPTIONS` for the selected Bluetooth experiments and
-  `DASHBOARD: TOUCH` for parsed contact peaks, routed contact counts, input-call
-  acceptance and cancellation reasons. Stable moves do not emit a line per frame.
-  These fields contain counts and local display IDs, without coordinates or app names.
+- `BT-C: OPTIONS` identifies the Bluetooth experiments in use. Starting with v1.0.1,
+  normal touches do not produce coordinate samples, HID layout reports or dashboard
+  routing logs. Input injection and cancellation failures remain visible.
 - `shizuku.mainAudio` is read only when exporting a report, from the already-bound
   independent audio service. It keeps at most eight fixed lifecycle events with
   volume indices and restore outcomes, so a surviving shell process can describe

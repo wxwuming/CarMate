@@ -17,6 +17,16 @@ import org.junit.Test
  *  - DiPlay 测试台 Touchscreen：双槽 12 字节，描述符含两个 Finger Collection
  */
 class TouchReportsTest {
+    /** 不完整的结束项不能覆盖之前已解析出的格式和坐标范围。无入参，无返回值。 */
+    @Test
+    fun malformedTailPreservesKnownTouchLayout() {
+        val base = audiTouchDescriptor
+        for (descriptor in listOf(base.dropLast(1).toByteArray(), base + byteArrayOf(0xc0.toByte()), base + byteArrayOf(0x75))) {
+            assertEquals(TouchReports.formatFromDescriptor(base), TouchReports.formatFromDescriptor(descriptor))
+            assertEquals(TouchReports.coordinateRange(base), TouchReports.coordinateRange(descriptor))
+        }
+    }
+
     @Test
     fun audiSingleTouchDescriptorDetected() {
         assertEquals(

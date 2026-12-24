@@ -1,4 +1,4 @@
-/** 按既有单指/双槽固定布局解析触点，并复用描述符扫描结果提供无载荷结构诊断。 */
+/** 按既有单指或双槽固定布局解析触点，并提供坐标映射所需的逻辑范围。 */
 package com.wxwuming.carmate.input
 
 import com.wxwuming.carmate.input.descriptor.FixedTouchDescriptorScanner
@@ -115,9 +115,6 @@ object TouchReports {
     ) {
         /** 两个轴是否都有正向跨度。 */
         val isValid: Boolean get() = maxX > minX && maxY > minY
-
-        /** 描述逻辑坐标范围；无入参，返回用于已有映射日志的文本。 */
-        fun describe(): String = "$minX..$maxX × $minY..$maxY"
     }
 
     /**
@@ -163,8 +160,8 @@ object TouchReports {
         }
     }
 
-    /** 扫描固定格式及结构元数据。@param descriptor HID描述符。@return 不含载荷的结构摘要。 */
-    internal fun inspectDescriptor(descriptor: ByteArray): TouchDescriptorSummary = FixedTouchDescriptorScanner(descriptor).scan()
+    /** 扫描映射所需的固定布局。@param descriptor HID描述符。@return 固定格式及逻辑坐标范围。 */
+    private fun inspectDescriptor(descriptor: ByteArray): TouchDescriptorSummary = FixedTouchDescriptorScanner(descriptor).scan()
 
     /** 还原单轴补码。@param value 无符号坐标。@param minimum 逻辑最小值。@return 还原后的坐标。 */
     private fun signedAxis(

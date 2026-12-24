@@ -23,7 +23,8 @@ class DashboardTouchInputTest {
     fun pinchMapsBothFingersAndKeepsItsOriginalDisplay() {
         val service = ServiceFixture()
         var destination = target(APP_DISPLAY)
-        val router = DashboardTouchInput(Any(), { service.proxy }, { _, _ -> destination }, { true }, {})
+        val logs = mutableListOf<String>()
+        val router = DashboardTouchInput(Any(), { service.proxy }, { _, _ -> destination }, { true }, logs::add)
         assertTrue(router.send(listOf(contact(0, 150, 50), contact(1, 250, 150))))
         assertEquals(APP_DISPLAY, service.frames.last().display)
         assertEquals(listOf(0, 1), service.frames.last().ids)
@@ -36,6 +37,8 @@ class DashboardTouchInputTest {
         assertTrue(router.send(listOf(contact(1, 250, 150, false))))
         assertTrue(router.send(listOf(contact(0, 150, 50))))
         assertEquals(DASHBOARD_DISPLAY, service.frames.last().display)
+        router.cancel()
+        assertTrue("正常双指、抬指及主动取消均不记录操作", logs.isEmpty())
     }
 
     /** 页面更新只入队，旧取消任务不清新手势，取消后须真实抬指；无入参、无返回值。 */

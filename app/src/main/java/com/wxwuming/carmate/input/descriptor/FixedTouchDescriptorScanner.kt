@@ -1,12 +1,9 @@
-/** 扫描既有触控固定布局及无载荷结构摘要，不提供通用HID位布局解码。 */
+/** 从 HID 描述符读取既有固定触控格式和绝对坐标范围。 */
 package com.wxwuming.carmate.input.descriptor
 
 import com.wxwuming.carmate.input.TouchReports.CoordinateRange
 import com.wxwuming.carmate.input.TouchReports.Format
 import com.wxwuming.carmate.input.types.TouchDescriptorSummary
-import com.wxwuming.carmate.input.types.TouchInputItem
-import com.wxwuming.carmate.input.types.TouchInputStatus
-import com.wxwuming.carmate.input.types.TouchInputUsage
 
 /** HID长项前缀，无单位，用于跳过厂商扩展。 */
 private const val LONG_ITEM_PREFIX = 0xFE
@@ -80,39 +77,6 @@ private const val MAXIMUM_TAG = 0x2
 /** Report Size全局项标签，无单位。 */
 private const val REPORT_SIZE_TAG = 0x7
 
-/** Report ID全局项标签，无单位。 */
-private const val REPORT_ID_TAG = 0x8
-
-/** Report Count全局项标签，无单位。 */
-private const val REPORT_COUNT_TAG = 0x9
-
-/** 可保留的Input主项数量，无单位，避免异常描述符扩大日志。 */
-private const val MAX_INPUT_ITEMS = 32
-
-/** 结构诊断最多跟踪的报告种类，无单位。 */
-private const val MAX_INPUT_REPORTS = 16
-
-/** 每个报告最多累计的位数，单位bit，超出时明确标记不完整。 */
-private const val MAX_INPUT_BITS = 65_536L
-
-/** HID Contact Identifier用途编号，无单位。 */
-private const val CONTACT_ID_USAGE = 0x51
-
-/** HID Transducer Index用途编号，无单位，也表示接触身份。 */
-private const val TRANSDUCER_USAGE = 0x38
-
-/** HID Contact Count用途编号，无单位。 */
-private const val CONTACT_COUNT_USAGE = 0x54
-
-/** HID Scan Time用途编号，无单位。 */
-private const val SCAN_TIME_USAGE = 0x56
-
-/** HID Tip Switch用途编号，无单位。 */
-private const val TIP_USAGE = 0x42
-
-/** HID Touch用途编号，无单位。 */
-private const val TOUCH_USAGE = 0x33
-
 /** Digitizer用法页，无单位。 */
 private const val DIGITIZER_PAGE = 0x0D
 
@@ -169,8 +133,6 @@ internal class FixedTouchDescriptorScanner(
      * @param logicalMaxRaw 最大值原始整数。
      * @param logicalMaxBytes 最大值占用字节数。
      * @param reportSize 输入字段位宽。
-     * @param reportCount 输入项字段数量。
-     * @param reportId 当前报告编号。
      */
     private data class GlobalState(
         /** 当前用法页，无单位。 */
@@ -185,10 +147,6 @@ internal class FixedTouchDescriptorScanner(
         val logicalMaxBytes: Int,
         /** 输入字段宽度，单位bit。 */
         val reportSize: Int,
-        /** Report Count，无单位。 */
-        val reportCount: Int,
-        /** 当前报告编号，零表示无前缀。 */
-        val reportId: Int,
     )
 
     /** 当前全局用法页。 */
@@ -196,21 +154,6 @@ internal class FixedTouchDescriptorScanner(
 
     /** 当前Report Size，单位bit。 */
     private var reportSize = 0
-
-    /** 当前Report Count，无单位，只用于结构观察。 */
-    private var reportCount = 0
-
-    /** 当前合法Report ID，零表示无编号。 */
-    private var reportId = 0
-
-    /** 输入报告累计位数，不含输出或Feature项。 */
-    private val inputBits = linkedMapOf<Int, Long>()
-
-    /** 有界的触控Input主项结构，不保存字段值。 */
-    private val inputItems = mutableListOf<TouchInputItem>()
-
-    /** 只记录首次结构错误或诊断容量限制。 */
-    private var inputStatus = TouchInputStatus.READY
 
     /** 当前逻辑最小值的原始整数。 */
     private var logicalMinRaw = 0
@@ -254,9 +197,6 @@ internal class FixedTouchDescriptorScanner(
     /** 首个纵向坐标闭区间。 */
     private var yRange: Pair<Int, Int>? = null
 
-    /** 描述符显式声明的Report ID；无编号时保持空集合。 */
-    private val reportIds = linkedSetOf<Int>()
-
     /** 执行一次现有固定格式扫描；无入参，返回结构摘要，不输出原始载荷。 */
     fun scan(): TouchDescriptorSummary {
         var index = 0
@@ -264,16 +204,10 @@ internal class FixedTouchDescriptorScanner(
             val prefix = descriptor[index].toInt() and BYTE_MASK
             if (prefix == LONG_ITEM_PREFIX) {
                 // Long Item: 0xFE, dataSize, longItemTag, data...
-                if (index + LONG_HEADER_BYTES > descriptor.size) {
-                    noteInputStatus(TouchInputStatus.TRUNCATED)
-                    break
-                }
+                if (index + LONG_HEADER_BYTES > descriptor.size) break
                 val longSize = descriptor[index + 1].toInt() and BYTE_MASK
                 val next = index + LONG_HEADER_BYTES + longSize
-                if (next > descriptor.size) {
-                    noteInputStatus(TouchInputStatus.TRUNCATED)
-                    break
-                }
+                if (next > descriptor.size) break
                 index = next
                 continue
             }
@@ -287,10 +221,7 @@ internal class FixedTouchDescriptorScanner(
                     Short.SIZE_BYTES -> Short.SIZE_BYTES
                     else -> Int.SIZE_BYTES
                 }
-            if (index + 1 + dataBytes > descriptor.size) {
-                noteInputStatus(TouchInputStatus.TRUNCATED)
-                break
-            }
+            if (index + 1 + dataBytes > descriptor.size) break
             val value = readValue(index + 1, dataBytes)
             index += 1 + dataBytes
             when (type) {
@@ -308,7 +239,7 @@ internal class FixedTouchDescriptorScanner(
                             clearLocal()
                         }
                         END_COLLECTION_TAG -> {
-                            if (collections.isNotEmpty()) collections.removeLast() else noteInputStatus(TouchInputStatus.INVALID)
+                            if (collections.isNotEmpty()) collections.removeLast()
                             clearLocal()
                         }
                         else -> clearLocal()
@@ -316,12 +247,7 @@ internal class FixedTouchDescriptorScanner(
                 GLOBAL_ITEM ->
                     when (tag) {
                         PUSH_TAG -> globalStack.addLast(snapshotGlobals())
-                        POP_TAG ->
-                            if (globalStack.isNotEmpty()) {
-                                restoreGlobals(globalStack.removeLast())
-                            } else {
-                                noteInputStatus(TouchInputStatus.INVALID)
-                            }
+                        POP_TAG -> if (globalStack.isNotEmpty()) restoreGlobals(globalStack.removeLast())
                         USAGE_TAG -> usagePage = value and WORD_MASK
                         MINIMUM_TAG -> {
                             logicalMinRaw = value
@@ -332,11 +258,6 @@ internal class FixedTouchDescriptorScanner(
                             logicalMaxBytes = dataBytes
                         }
                         REPORT_SIZE_TAG -> reportSize = value
-                        REPORT_COUNT_TAG -> reportCount = value
-                        REPORT_ID_TAG -> {
-                            reportIds += value
-                            if (value in 1..BYTE_MASK) reportId = value else noteInputStatus(TouchInputStatus.INVALID)
-                        }
                     }
                 LOCAL_ITEM ->
                     when (tag) {
@@ -346,7 +267,6 @@ internal class FixedTouchDescriptorScanner(
                     }
             }
         }
-        if (collections.isNotEmpty()) noteInputStatus(TouchInputStatus.INVALID)
         val format =
             if (has16BitAbsoluteXy) {
                 if (fingerCollections <= 1) Format.SingleAbsolute else Format.MultiSlot
@@ -361,16 +281,7 @@ internal class FixedTouchDescriptorScanner(
             } else {
                 null
             }
-        return TouchDescriptorSummary(
-            format,
-            range,
-            descriptor.size,
-            fingerCollections,
-            reportIds.toSet(),
-            inputItems.toList(),
-            inputBits.toMap(),
-            inputStatus,
-        )
+        return TouchDescriptorSummary(format, range)
     }
 
     /** 保存全局状态；无入参，返回Push快照。 */
@@ -382,8 +293,6 @@ internal class FixedTouchDescriptorScanner(
             logicalMaxRaw = logicalMaxRaw,
             logicalMaxBytes = logicalMaxBytes,
             reportSize = reportSize,
-            reportCount = reportCount,
-            reportId = reportId,
         )
 
     /** 恢复全局状态。@param state Pop快照。@return 无返回值。 */
@@ -394,8 +303,6 @@ internal class FixedTouchDescriptorScanner(
         logicalMaxRaw = state.logicalMaxRaw
         logicalMaxBytes = state.logicalMaxBytes
         reportSize = state.reportSize
-        reportCount = state.reportCount
-        reportId = state.reportId
     }
 
     /** 进入局部用法指定的集合；无入参、无返回值。 */
@@ -408,7 +315,6 @@ internal class FixedTouchDescriptorScanner(
 
     /** 读取当前输入字段范围。@param flags Input属性位。@return 无返回值。 */
     private fun input(flags: Int) {
-        observeInput(flags)
         if (!(collections.peekLast() ?: false)) return
         val data = (flags and CONSTANT_FLAG) == 0
         val variable = (flags and VARIABLE_FLAG) != 0
@@ -421,64 +327,6 @@ internal class FixedTouchDescriptorScanner(
         if (hasX || hasY) has16BitAbsoluteXy = true
         if (hasX && xRange == null) xRange = min to max
         if (hasY && yRange == null) yRange = min to max
-    }
-
-    /**
-     * 累计所有Input位数，记录触控集合的结构；不改变既有格式判定。
-     * @param flags Input属性位。
-     * @return 无返回值。
-     */
-    private fun observeInput(flags: Int) {
-        val bits = reportSize.toLong() * reportCount
-        if (reportSize !in 1..Int.SIZE_BITS || reportCount <= 0 || bits > MAX_INPUT_BITS) {
-            noteInputStatus(TouchInputStatus.INVALID)
-            return
-        }
-        if (reportId !in inputBits && inputBits.size >= MAX_INPUT_REPORTS) {
-            noteInputStatus(TouchInputStatus.LIMITED)
-            return
-        }
-        val offset = inputBits[reportId] ?: if (reportId == 0) 0L else Byte.SIZE_BITS.toLong()
-        if (offset + bits > MAX_INPUT_BITS) {
-            noteInputStatus(TouchInputStatus.LIMITED)
-            return
-        }
-        inputBits[reportId] = offset + bits
-        if (!(collections.peekLast() ?: false)) return
-        if (inputItems.size >= MAX_INPUT_ITEMS) {
-            noteInputStatus(TouchInputStatus.LIMITED)
-            return
-        }
-        val purposes = mutableListOf<String>()
-        val variable = flags and VARIABLE_FLAG != 0
-        val constant = flags and CONSTANT_FLAG != 0
-        val mixedLocalUsages = usages.isNotEmpty() && usageRanges.isNotEmpty()
-        if (mixedLocalUsages) noteInputStatus(TouchInputStatus.LIMITED)
-        val limit = if (variable && !constant && !mixedLocalUsages) reportCount else 0
-        if (hasUsage(DIGITIZER_PAGE, TIP_USAGE, limit) || hasUsage(DIGITIZER_PAGE, TOUCH_USAGE, limit)) purposes += TouchInputUsage.TIP
-        if (hasUsage(DIGITIZER_PAGE, CONTACT_ID_USAGE, limit) || hasUsage(DIGITIZER_PAGE, TRANSDUCER_USAGE, limit)) {
-            purposes += TouchInputUsage.CONTACT_ID
-        }
-        if (hasUsage(DIGITIZER_PAGE, CONTACT_COUNT_USAGE, limit)) purposes += TouchInputUsage.CONTACT_COUNT
-        if (hasUsage(DIGITIZER_PAGE, SCAN_TIME_USAGE, limit)) purposes += TouchInputUsage.SCAN_TIME
-        if (hasUsage(DESKTOP_PAGE, X_USAGE, limit)) purposes += TouchInputUsage.X
-        if (hasUsage(DESKTOP_PAGE, Y_USAGE, limit)) purposes += TouchInputUsage.Y
-        inputItems +=
-            TouchInputItem(
-                reportId,
-                offset,
-                reportSize,
-                reportCount,
-                constant = constant,
-                variable = variable,
-                relative = flags and RELATIVE_FLAG != 0,
-                usages = purposes,
-            )
-    }
-
-    /** 保存首个结构状态。@param status 固定状态。@return 无返回值。 */
-    private fun noteInputStatus(status: String) {
-        if (inputStatus == TouchInputStatus.READY) inputStatus = status
     }
 
     /** 还原最大值符号。@param min 已还原最小值。@return 有符号或无符号最大值。 */
@@ -523,33 +371,13 @@ internal class FixedTouchDescriptorScanner(
         return Usage(page, value and WORD_MASK)
     }
 
-    /**
-     * 匹配局部用法；兼容旧判定时不限制，结构诊断只确认Variable实际消费的前若干用途。
-     * @param page 用法页。
-     * @param id 用法编号。
-     * @param fieldLimit 结构观察可消费的字段数量，空值保留旧声明集合判定。
-     * @return 用法是否位于可确认的声明或消费范围。
-     */
+    /** 匹配局部用法及用法区间。@param page 用法页。@param id 用法编号。@return 声明中是否包含此用法。 */
     private fun hasUsage(
         page: Int,
         id: Int,
-        fieldLimit: Int? = null,
-    ): Boolean {
-        if (fieldLimit == null) {
-            return usages.any { it.page == page && it.id == id } ||
-                usageRanges.any { it.page == page && id in it.min..it.max }
-        }
-        if (fieldLimit <= 0) return false
-        if (usages.isNotEmpty()) return usages.take(fieldLimit).any { it.page == page && it.id == id }
-        var remaining = fieldLimit
-        for (range in usageRanges) {
-            val consumed = minOf(remaining, range.max - range.min + 1)
-            if (range.page == page && id >= range.min && id < range.min + consumed) return true
-            remaining -= consumed
-            if (remaining <= 0) break
-        }
-        return false
-    }
+    ): Boolean =
+        usages.any { it.page == page && it.id == id } ||
+            usageRanges.any { it.page == page && id in it.min..it.max }
 
     /** 检查局部用法页。@param page 用法页。@return 是否存在该页。 */
     private fun hasUsagePage(page: Int): Boolean = usages.any { it.page == page } || usageRanges.any { it.page == page }
