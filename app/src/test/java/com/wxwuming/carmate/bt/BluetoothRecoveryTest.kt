@@ -4,6 +4,7 @@ package com.wxwuming.carmate.bt
 import android.bluetooth.BluetoothDevice
 import com.wxwuming.carmate.compat.VehiclePreset
 import com.wxwuming.carmate.compat.VehiclePresetRuntime
+import com.wxwuming.carmate.diagnostics.DiagnosticExportPolicy
 import com.wxwuming.carmate.transport.Iap2LinkChannel
 import com.wxwuming.carmate.transport.InMemoryStreamPair
 import org.junit.Assert.assertFalse
@@ -57,6 +58,8 @@ class BluetoothRecoveryTest {
                 assertTrue(phone.awaitReady(READY_TIMEOUT_MILLIS))
                 assertTrue(peer.awaitReady(READY_TIMEOUT_MILLIS))
                 assertFalse(lines.any { it.contains("执行一次协商探测") })
+                assertTrue("协商仍保留链路摘要", lines.any { it.startsWith("LINK rx:") })
+                assertTrue("原始链路报文仅限远程调试包", lines.any { it.startsWith("RAW ") } == DiagnosticExportPolicy.unredacted)
             }
         }
         val silent = InMemoryStreamPair()

@@ -1,6 +1,7 @@
 /** 驱动单条双工流的 iAP2 链路，串行处理输入、节拍、关闭与可选蓝牙静默探测。 */
 package com.wxwuming.carmate.transport
 
+import com.wxwuming.carmate.diagnostics.DiagnosticExportPolicy
 import com.wxwuming.carmate.iap2.Iap2LinkEngine
 import java.io.Closeable
 import java.io.IOException
@@ -60,9 +61,11 @@ class Iap2LinkChannel(
     @Volatile
     private var lastPeerFrameAtMillis = -1L
 
-    /** 原始字节转储预算（每方向每连接），真车字节级对照用。 */
-    private var rxDumpBudget = RAW_DUMP_LIMIT
-    private var txDumpBudget = RAW_DUMP_LIMIT_TX
+    /** 仅允许原始诊断的变体转储入站字节，其他构建跳过格式化。 */
+    private var rxDumpBudget = if (DiagnosticExportPolicy.unredacted) RAW_DUMP_LIMIT else 0
+
+    /** 出站与入站各有独立的初始字节预算。 */
+    private var txDumpBudget = rxDumpBudget
 
     /** 逐帧摘要日志预算（每方向每连接）。 */
     private var rxFrameLogs = 0
@@ -219,8 +222,9 @@ class Iap2LinkChannel(
     }
 
     /**
-     * 原始字节抓包（真车字节级对照的唯一手段）：每方向仅转储前
-     * [RAW_DUMP_LIMIT] 字节，防止长期会话日志爆炸。
+     * 在允许原始诊断时按字节预算采集入站前缀。
+     * @param bytes 本次读取的入站数据。
+     * @return 无返回值。
      */
     private fun dumpInbound(bytes: ByteArray) {
         if (bytes.isEmpty() || rxDumpBudget <= 0) return
@@ -299,6 +303,7 @@ class Iap2LinkChannel(
         signalReadyLocked()
     }
 
+    /** 在允许原始诊断时采集出站前缀。@param bytes 本次写入的数据。@return 无返回值。 */
     private fun dumpOutbound(bytes: ByteArray) {
         if (txDumpBudget <= 0) return
         val shown = minOf(bytes.size, txDumpBudget)
@@ -339,12 +344,8 @@ class Iap2LinkChannel(
         const val PACER_POLL_MILLIS = 20L
         const val PROBE_READ_LOG_LIMIT = 8
 
-        /** 原始字节转储预算：rx 需覆盖车机全部协商帧（Audi 实测约 140B），给 512B 余量。 */
-        // 预算按字节计。曾为 512/256：一次完整 bring-up 都盖不住（0x1D01 单帧即 565B），
-        // 提取重放 fixture（tools/extract_car_fixtures.py）会缺尾部——提到 4096 覆盖
-        // 整个识别/MFi/凭据交换，长会话靠预算封顶防日志爆炸
+        /** remote/debug 提取回放夹具时每条链路、每个方向的最大转储量，单位字节。 */
         const val RAW_DUMP_LIMIT = 4096
-        const val RAW_DUMP_LIMIT_TX = 4096
 
         /** 逐帧摘要日志上限（每方向每连接）。 */
         const val FRAME_LOG_LIMIT = 40

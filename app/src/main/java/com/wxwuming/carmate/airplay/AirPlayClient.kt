@@ -13,6 +13,7 @@ import com.wxwuming.carmate.compat.ReceiverCompatibility
 import com.wxwuming.carmate.compat.ReceiverDetectionRuntime
 import com.wxwuming.carmate.compat.ReceiverProbePlan
 import com.wxwuming.carmate.diagnostics.ConnectionMilestone
+import com.wxwuming.carmate.diagnostics.DiagnosticExportPolicy
 import com.wxwuming.carmate.iap2.Iap2Csm
 import com.wxwuming.carmate.iap2.Iap2MessageIds
 import com.wxwuming.carmate.iap2.Iap2SenderSession
@@ -880,19 +881,21 @@ class AirPlayClient(
         if (started) logLivenessTransitionIfChanged()
     }
 
-    /** 解析并打印 /feedback 应答（bplist）。字段对照 catplay `StreamFeedback`：
-     *  sr / type / streamConnectionID / sampleTime / timestamp / timestampRawNs
-     *  （没有包计数——车机回的是自己侧的播放时钟，可据此判断音频流是否被推进）。 */
+    /**
+     * 提取车机播放时钟用于判断音频是否推进，避免重复输出整个应答。
+     * @param body 接收端的 /feedback 应答正文。
+     * @return 无返回值。
+     */
     private fun logFeedbackBody(body: ByteArray) {
         val root =
             runCatching { BinaryPlist.parse(body) as? Map<*, *> }.getOrNull()
         if (root == null) {
-            log("AIRPLAY: feedback body 解析失败（${body.size}B）hex=${body.joinToString("") { "%02x".format(it) }}")
+            log("AIRPLAY: feedback body 解析失败（${body.size}B）")
             return
         }
         val streams = root["streams"] as? List<*>
         if (streams == null) {
-            log("AIRPLAY: feedback 无 streams 键（keys=${root.keys}）全字段=$root")
+            log("AIRPLAY: feedback 无 streams 键（keys=${root.keys}）")
             return
         }
         streams.forEachIndexed { index, entry ->
@@ -900,7 +903,7 @@ class AirPlayClient(
             log(
                 "AIRPLAY: feedback.stream[$index] type=${stream["type"]} sr=${stream["sr"]} " +
                     "connId=${stream["streamConnectionID"]} sampleTime=${stream["sampleTime"]} " +
-                    "ts=${stream["timestamp"]} tsRawNs=${stream["timestampRawNs"]} 全字段=$stream",
+                    "ts=${stream["timestamp"]} tsRawNs=${stream["timestampRawNs"]}",
             )
         }
     }
@@ -1596,20 +1599,12 @@ class AirPlayClient(
                 },
             )
         }
-        // /info 全量转储：找奥迪私有的数据流 UUID（type-130 的 clientTypeUUID 候选）、
-        // HID 设备描述（触摸）、以及任何我们没实现的能力声明
         // uuid 原样保留（奥迪发字符串 "0"/"1"，DiPlay 用整数——hidSetInputMode 原样回传）
         val parsedHidUuids = ArrayList<String>()
         // uuid → HID 描述符（媒体键记录需按下标取 Usage，触摸记录不需要但一并留存）
         val parsedHidDescriptors = HashMap<String, ByteArray>()
         infoRoot?.let { root ->
-            val skipped = setOf("displays", "displayPanels")
-            val summary =
-                root.entries.joinToString("; ") { (key, value) ->
-                    if (key in skipped) "$key=[${(value as? List<*>)?.size ?: "?"}项]" else "$key=${value.toString().take(200)}"
-                }
-            log("AIRPLAY: /info 字段: $summary")
-            // modes 决定车机如何仲裁主屏/主音频（requestUI 后能否切到 CarPlay），上一行被截断，单独完整记录
+            // 能力摘要在读取 /info 时记录一次；此处保留实际参与资源仲裁的 modes。
             root["modes"]?.let { log("AIRPLAY: /info modes=$it") }
             log("AIRPLAY: 资源仲裁初始 → ${modes.applyInitial(root["modes"] as? Map<*, *>)}")
             val explicitStart = explicitStartScreenClaim?.isPending() == true
@@ -1629,32 +1624,8 @@ class AirPlayClient(
             } else if (explicitStartScreenClaim?.isPending() != true) {
                 initialScreenClaimAwaitingAck.set(false)
             }
-            // displays / displayPanels 已在 logInfoSummary 里逐条打印（含键值与几何对照），此处不再重复
-            // 音频能力逐条打印（整行 /info 被 take(200) 截断，audioFormats 恰好断在中间）：
-            // 决定 audioType 只能靠这里——奥迪 type=100 到底声明了 compatibility 还是 media
-            (root["audioFormats"] as? List<*>)?.forEachIndexed { index, entry ->
-                val format = entry as? Map<*, *> ?: return@forEachIndexed
-                val output = (format["audioOutputFormats"] as? Number)?.toLong() ?: 0L
-                val input = (format["audioInputFormats"] as? Number)?.toLong() ?: 0L
-                log(
-                    "AIRPLAY: audioFormat[$index] type=${format["type"]} audioType=${format["audioType"]} " +
-                        "output=0x${output.toString(16)} input=0x${input.toString(16)}" +
-                        "（PCM44.1k/48k stereo=" +
-                        "${if ((output and (1L shl 11)) != 0L) "✓" else "✗"}" +
-                        "${if ((output and (1L shl 15)) != 0L) "✓" else "✗"}，" +
-                        "AAC-LC 44.1k=${if ((output and (1L shl 22)) != 0L) "✓" else "✗"}）",
-                )
-            }
-            (root["audioLatencies"] as? List<*>)?.forEachIndexed { index, entry ->
-                val latency = entry as? Map<*, *> ?: return@forEachIndexed
-                log(
-                    "AIRPLAY: audioLatency[$index] type=${latency["type"]} audioType=${latency["audioType"]} " +
-                        "in=${latency["inputLatencyMicros"]} out=${latency["outputLatencyMicros"]}",
-                )
-            }
             for (hidKey in listOf("hidDevices", "hids", "hid")) {
-                (root[hidKey] as? List<*>)?.forEachIndexed { index, h ->
-                    log("AIRPLAY: /info $hidKey[$index]=$h")
+                (root[hidKey] as? List<*>)?.forEach { h ->
                     if (h is Map<*, *>) {
                         // 奥迪实测：uuid 是字符串 "0"/"1"（13:38 诊断 uuidClass=String）；
                         // DiPlay 是整数。统一转字符串，hidSetInputMode/hidSendReport 原样回传
@@ -1666,10 +1637,6 @@ class AirPlayClient(
                             }
                         if (uuid != null) parsedHidUuids += uuid
                         (h["hidDescriptor"] as? ByteArray)?.let { descriptor ->
-                            log(
-                                "AIRPLAY: hidDescriptor[$index] ${descriptor.size}B hex=" +
-                                    descriptor.take(96).joinToString(" ") { "%02x".format(it) },
-                            )
                             // 媒体键（Consumer Control）的 Usage 数组顺序只能从描述符得到：
                             // Array 报告的字节是「下标」而非 Usage ID（见 ConsumerKeys 注释）
                             if (uuid != null) parsedHidDescriptors[uuid] = descriptor
@@ -1709,10 +1676,10 @@ class AirPlayClient(
     }
 
     /**
-     * 拉 `/info` 并做完整取证（状态行 / body 长度 / 解析异常 / 原始 hex）。
+     * 拉 `/info` 并记录状态、正文长度和解析异常，原始字节仅供远程调试。
      *
      * 此前的写法是 `catch (_: Exception) { null }`——车机一拒绝就彻底静默（2026-10-20
-     * 宝马 iD9：`/info 字段` 那行日志根本没出现，只有 `uuids=[]` 和 `displayUuid=null`）。
+     * 宝马 iD9：缺少 /info 摘要，只有 `uuids=[]` 和 `displayUuid=null`）。
      * 会话内被拒时再补一次**独立短连接**探测：接收端的 AirPlay 服务通常允许未绑定
      * 会话的 `/info`（能力查询），而活跃会话内的 `/info` 反而常被按 455/403 拒掉。
      */
@@ -1798,7 +1765,9 @@ class AirPlayClient(
                 result.value as? Map<*, *>
             } catch (error: IllegalArgumentException) {
                 log("AIRPLAY: /info plist 解析失败 - ${error.message}")
-                log("AIRPLAY: /info 原始体（${body.size}B）hex=" + hexDump(body, 320))
+                if (DiagnosticExportPolicy.unredacted) {
+                    log("AIRPLAY: /info 原始体（${body.size}B）hex=" + hexDump(body, INFO_DUMP_LIMIT_BYTES))
+                }
                 null
             }
         if (info == null) return null
@@ -2484,6 +2453,9 @@ class AirPlayClient(
     private fun portOf(value: Any?): Int = ((value as? Long) ?: 0L).toInt() and 0xFFFF
 
     private companion object {
+        /** 远程调试包解析 /info 失败时允许输出的正文前缀长度，单位字节。 */
+        const val INFO_DUMP_LIMIT_BYTES = 320
+
         /** 主屏视频流类型（对照接收端 STREAM_TYPE_MAIN_SCREEN；100 是音频、130 是数据/iAP 隧道）。 */
         const val SCREEN_STREAM_TYPE = 110L
 
@@ -3377,7 +3349,9 @@ class AirPlayClient(
                                         "EVENT: 命令报文头=" +
                                             message.head.replace("\r\n", " | ").take(300),
                                     )
-                                    log("EVENT: 命令报文体（${message.body.size}B）hex=" + hexDump(message.body))
+                                    if (DiagnosticExportPolicy.unredacted) {
+                                        log("EVENT: 命令报文体（${message.body.size}B）hex=" + hexDump(message.body))
+                                    }
                                 }
                                 if (badEventCommands % 120 == 0) {
                                     log("EVENT: 累计 $badEventCommands 条 /command 解析失败（已静默，仅计数）")
@@ -4089,6 +4063,7 @@ class AirPlayClient(
             else -> value.toString().takeIf { it.isNotBlank() }
         }
 
+    /** 汇总接收端和音频能力，避免重复转储设备列表。@param root 本次 /info 根字典。@return 无返回值。 */
     private fun logInfoSummary(root: Map<*, *>) {
         // 顶层字段全量清单（键: 类型）——车机把能力藏在哪个键下一目了然，避免只认得
         // Apple 官方那几个键（宝马 iD9 的 HID 声明可能就在我们没解析的键上）
@@ -4096,27 +4071,14 @@ class AirPlayClient(
             "AIRPLAY: /info 顶层字段(${root.size})=" +
                 root.entries.joinToString(" ") { (key, value) -> "$key:${typeName(value)}" },
         )
-        // 任何名字里带 hid 的键都完整打印（设备清单 + 描述符是触摸通路的前提）
-        root.entries
-            .filter { (key, _) -> key.toString().contains("hid", ignoreCase = true) }
-            .forEach { (key, value) -> log("AIRPLAY: /info $key=$value") }
         val features = root["features"] as? Long
         log(
-            "AIRPLAY: /info 摘要 name=${root["name"]} model=${root["model"]} " +
-                "deviceID=${root["deviceID"]}" +
+            "AIRPLAY: /info 摘要 model=${root["model"]} firmware=${root["firmwareRevision"]} srcvers=${root["sourceVersion"]}" +
                 if (features != null) " features=0x${features.toString(16)}" else "",
         )
         val displays = root["displays"] as? List<*>
         displays?.forEachIndexed { index, display ->
             log("AIRPLAY: /info displays[$index]=$display")
-            if (display is Map<*, *>) {
-                log(
-                    "AIRPLAY: /info displays[$index] 键值=" +
-                        display.entries.joinToString(" ") { (key, value) ->
-                            "$key=${value.toString().take(80)}"
-                        },
-                )
-            }
         }
         // displayPanels 是车机自述的物理面板与它期望接收视频流的表面（initialVideoStreams），
         // 可能与 displays[0] 的高度不同（issue #62 奔驰 MB_E-P-4：1728 vs 1278）。我们按
@@ -4127,18 +4089,17 @@ class AirPlayClient(
         }
         log("AIRPLAY: /info C4-0 显示能力 → ${DisplaySurfaceReport.describeCapabilities(root)}")
         log("AIRPLAY: /info C4-2 shadow 几何 → ${DisplaySurfaceReport.describeShadowDiff(root)}")
-        // 音频能力逐条打印（整行 /info 的日志会被截断，audioFormats 恰好落在截断处）：
-        // 各车机为 type=100 声明的 audioType 档位与位图差异很大，协商依赖这些明细
+        // 保留协商所需的音频格式位图，时延明细仅供远程调试。
         (root["audioFormats"] as? List<*>)?.forEachIndexed { index, entry ->
             val format = entry as? Map<*, *> ?: return@forEachIndexed
             val output = (format["audioOutputFormats"] as? Number)?.toLong() ?: 0L
             val input = (format["audioInputFormats"] as? Number)?.toLong() ?: 0L
             log(
                 "AIRPLAY: audioFormat[$index] type=${format["type"]} audioType=${format["audioType"]} " +
-                    "output=0x${output.toString(16)} input=0x${input.toString(16)}" +
-                    "（PCM48k立体声 bit15=${if ((output and (1L shl 15)) != 0L) "✓" else "✗"}）",
+                    "output=0x${output.toString(16)} input=0x${input.toString(16)}",
             )
         }
+        if (!DiagnosticExportPolicy.unredacted) return
         (root["audioLatencies"] as? List<*>)?.forEachIndexed { index, entry ->
             val latency = entry as? Map<*, *> ?: return@forEachIndexed
             log(

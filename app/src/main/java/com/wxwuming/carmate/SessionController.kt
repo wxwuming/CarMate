@@ -2557,9 +2557,6 @@ object SessionController {
                 override val requestUi: Int
                     get() = requestUiCount
 
-                override val touches: Int
-                    get() = touchLogCount
-
                 override val consumerReleases: Int
                     get() = consumerReleaseCount
 
@@ -5700,7 +5697,7 @@ object SessionController {
         return true
     }
 
-    /** 触摸/隧道事件低频计数（迁移自 MainActivity 字段，保持日志节流行为一致）。 */
+    /** 当前会话收到的触摸帧数，用于回屏响应判定，不输出触摸明细。 */
     @Volatile
     private var touchLogCount = 0
 

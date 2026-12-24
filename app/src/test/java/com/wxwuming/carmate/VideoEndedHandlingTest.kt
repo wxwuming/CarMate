@@ -1,3 +1,4 @@
+/** 验证视频流结束时的资源归属、清理顺序和异常传播。 */
 package com.wxwuming.carmate
 
 import org.junit.Assert.assertEquals
@@ -27,7 +28,6 @@ class VideoEndedHandlingTest {
         val contextState = AtomicReference<String?>("context")
         var forceKeyFramesValue = 0
         var requestUiValue = 0
-        var touchesValue = 0
         var consumerReleasesValue = 0
         var environmentSampleAtValue = 1L
         var carLifeOutputCleared = false
@@ -61,9 +61,6 @@ class VideoEndedHandlingTest {
 
                 override val requestUi: Int
                     get() = requestUiValue
-
-                override val touches: Int
-                    get() = touchesValue
 
                 override val consumerReleases: Int
                     get() = consumerReleasesValue
@@ -348,19 +345,18 @@ class VideoEndedHandlingTest {
         )
     }
 
+    /** 视频结束统计不修改当前会话计数。无入参、无返回值。 */
     @Test
     fun counterReadsHappenDuringLog() {
         val fixture = Fixture()
         fixture.forceKeyFramesValue = 3
         fixture.requestUiValue = 4
-        fixture.touchesValue = 5
         fixture.consumerReleasesValue = 6
         fixture.run(fixture.capture())
 
         assertTrue(fixture.recorder.events.contains("log-stats"))
         assertEquals(3, fixture.forceKeyFramesValue)
         assertEquals(4, fixture.requestUiValue)
-        assertEquals(5, fixture.touchesValue)
         assertEquals(6, fixture.consumerReleasesValue)
     }
 

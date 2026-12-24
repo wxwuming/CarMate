@@ -1,3 +1,4 @@
+/** 处理当前视频流结束后的资源回收、恢复蓝牙监听和会话收尾。 */
 package com.wxwuming.carmate
 
 internal interface VideoEndSlots<S : Any, T : Any, B : Any, K : Any> {
@@ -14,8 +15,6 @@ internal interface VideoEndSlots<S : Any, T : Any, B : Any, K : Any> {
     val forceKeyFrames: Int
 
     val requestUi: Int
-
-    val touches: Int
 
     val consumerReleases: Int
 
@@ -87,13 +86,14 @@ internal class VideoEndedHandling<S : Any, L : Any, T : Any, B : Any, K : Any>(
     private val slots: VideoEndSlots<S, T, B, K>,
     private val actions: VideoEndActions<S, L, T, B, K>,
 ) {
+    /** 核对发送端归属后收尾。@param capture 本次视频结束时捕获的资源。@return 无返回值。 */
     fun handle(capture: VideoEndCapture<S, L>) {
         val sender = capture.senderIdentity()
         if (slots.currentSender !== sender) return
 
         actions.log(
             "SESSION: 本轮车机交互统计 forceKeyFrame=${slots.forceKeyFrames} requestUI=${slots.requestUi} " +
-                "触摸报文=${slots.touches} 媒体键释放=${slots.consumerReleases}",
+                "媒体键释放=${slots.consumerReleases}",
         )
         slots.resetEnvironmentSampleAt()
         actions.videoEndedTimeline(capture.attempt)

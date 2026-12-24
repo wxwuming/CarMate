@@ -49,8 +49,7 @@ Do not drive or repeatedly select reverse to obtain logs.
   `DASHBOARD: SIM sample` compares numeric system/display levels and freshness;
   fixed capability results omit subscriber identity, numbers and raw SystemUI output.
   Permission denial, stale measurements and unrecognized snapshots remain unknown.
-  This status-only restoration does not retain the later Bluetooth, HID or Wi-Fi
-  changes; scope is recorded in the [1220 restore record](RESTORE-1220-20261221.md).
+  The [1220 restore record](RESTORE-1220-20261221.md) describes the earlier test baseline.
 - `BT-C: OPTIONS` identifies the Bluetooth experiments in use. Starting with v1.0.1,
   normal touches do not produce coordinate samples, HID layout reports or dashboard
   routing logs. Input injection and cancellation failures remain visible.
@@ -253,9 +252,9 @@ Do not drive or repeatedly select reverse to obtain logs.
   - `TIMING:` drift of the receiver's clock against the phone's monotonic clock, and the timesync request interval;
   - `EVENT: 首次收到车机命令` (the structure of each new command type, never its values), `EVENT: 本轮车机命令统计`,
     non-200 event replies, the `modesChanged` reply shape and the full `/info modes`;
-  - `EVENT: 触摸坐标范围 minX..maxX × minY..maxY` on the first mapped touch, showing whether the HID descriptor's
-    logical range or the `/info displays[0]` fallback is in use; followed by the existing throttled raw touch lines;
-  - `SESSION: 本轮车机交互统计` (forceKeyFrame / requestUI / touch counts) and `CARLIFE: 入流门控` rejoin lines;
+  - `SESSION: 本轮车机交互统计` (forceKeyFrame, requestUI and media key releases) and `CARLIFE: 入流门控` rejoin lines;
+  - AirPlay receiver, display and audio capabilities are summarized once per /info result.
+    Bluetooth link byte dumps and detailed audio latency lists are reserved for remote/debug;
   - `AUTO:` manual-disconnect cooldown skips, including already queued service and controller starts. The 30 s cooldown is
     scoped to the selected receiver; a manual connection overrides it. A new connection waits for the previous teardown;
   - `PAIRING: stage=SETUP/VERIFY reuse=…` distinguishes registration from verification with a saved receiver identity.
@@ -263,7 +262,7 @@ Do not drive or repeatedly select reverse to obtain logs.
     receiver identity records remain in app preferences and are not added to the support report;
   - `AIRPLAY: TEARDOWN` records separate screen-stream and full-session responses before Bluetooth/Wi-Fi cleanup.
     `SCREEN:` logs a screen-only SETUP/RECORD after a mid-session screen relinquishment and a later `requestUI`.
-    A 200 reply or fresh video writes do not prove that the receiver returned to CarPlay; check touch counts and user feedback;
+    A 200 reply or fresh video writes do not prove that the receiver returned to CarPlay; check the observed display and user feedback;
   - `ENV:` at the first frame and every 60 s: Wi-Fi RSSI, frequency, standard and link speeds, estimated
     bandwidth, thermal status, interactive, power-save and battery level. SSID and BSSID are not recorded.
 - Uncaught stacks and up to five exit records from this app only; an available
